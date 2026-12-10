@@ -2207,11 +2207,11 @@ VIEWS.year=()=>{
 /* The certificate's status on every plan page, at every level (the expiry is never hidden), and the coordinator's
    reminder in the semester it expires. */
 const npcName=c=>`${c.hon[LANG]||c.hon.en} ${c.name}`;
-function npcMsg(who,role,text){return`<div class="npcmsg"><b>${who}</b> · ${T(role)}: “${text}”</div>`;}
+function npcMsg(who,role,text){return`<div class="npcmsg"><b>${who}</b> · ${role}: “${text}”</div>`;}  // role already in the player's language
 function slhsLine(pk,y,p){const w=G.world;
   if(pk.certified&&y<w.slhsValidTo)return w.slhsValidTo>NP()?'':`<p class="mute">${T('Your hygiene certificate (SLHS) is valid until the end of {p}.',{p:periodLabel(w.slhsValidTo)})}</p>`;
   if(pk.certified&&y===w.slhsValidTo)return`<p>${T('Your hygiene certificate (SLHS) expires at the end of this semester.')} ${p.renew?T('You are renewing it.'):T('It will lapse unless you renew it.')}</p>`+
-    npcMsg(npcName(CAST.coordinator),CAST.coordinator.role,T('{who}, your hygiene certificate expires at the end of this semester. Renewing it costs {x}.',{who:youName(),x:fmtRp(P('COST_SLHS_KITCHEN'))}));
+    npcMsg(npcName(CAST.coordinator),T(CAST.coordinator.role),T('{who}, your hygiene certificate expires at the end of this semester. Renewing it costs {x}.',{who:youName(),x:fmtRp(P('COST_SLHS_KITCHEN'))}));
   return`<p class="bad">${T('Your hygiene certificate (SLHS) has lapsed. Without it, an enforcement sweep can suspend your kitchen.')}</p>`;}
 function planView(y){
   const p=G.draft,w=G.world,prev=G.results[y-2],regs=G.dec.regions;
@@ -2394,6 +2394,26 @@ function incDriver(inc,c){const x=incCause(inc,c);if(!x)return'';
   const base=x.risk>0?T('Cause: food held past its safe window ({p} of this kitchen\'s portions over the week were at risk), made worse by process non-compliance ({nc}), on top of the baseline incident rate.',{p:pct(x.risk),nc:pct(x.nc)})+(x.cs>1?' '+T('Crowding multiplied the holding risk by {c}.',{c:dec(x.cs,1)}):'')
     :T('Cause: the baseline incident rate, {b} a kitchen-year, which applies even when holding is safe.',{b:dec(P('HAZARD_BASE'),3)});
   return base+mult;}
+/* Sari's schools on the engine's runs, for display only (the engine keeps one drive time per kitchen): in route order
+   the nearest go first; with "nearest schools last" the farthest go first. Schools taken in from a request ride the
+   last run, which is where the engine lengthens the drive (REDIRECT_LEG_MULT). A school sits on the run its first
+   child goes out on. */
+const schoolOrder=lastRun=>{const s=PERSONA.schools.slice().sort((a,b)=>a.km-b.km);return lastRun==='nearest'?s.reverse():s;};
+function runSchools(runs,lastRun,extra){const q=schoolOrder(lastRun).map(x=>Object.assign({},x)).concat((extra||[]).map(x=>Object.assign({},x,{taken:true})));
+  const out=runs.map(()=>[]);let ri=0,room=runs.length?runs[0].portions:0;
+  for(const sc of q){while(ri<runs.length-1&&room<=0){ri++;room=runs[ri].portions;}out[ri].push(sc);room-=sc.n;}
+  return out;}
+const takenSchools=c=>{const ev=c&&(c.events||[]).concat(c.queue||[]).find(e=>e.type==='whoeats'&&e.taken);return ev?ev.taken.map(i=>ev.schools[i]):[];};
+/* Messages from the people around Sari: 1–2 sentences, only at consequence moments, every number from the engine. */
+function principalMsg(inc,c){const pk=playerKitchen(),plan=c.plan,ops=kitchenOps(pk,plan,null,inc.dow||0),rs=runSchools(ops.runs,plan.lastRun,takenSchools(c))[inc.run-1]||[];
+  const sc=rs[0];if(!sc)return'';const pr=Object.values(CAST).find(x=>x.school&&rs.some(r=>r.name===x.school));
+  return npcMsg(pr?npcName(pr):T('The principal'),pr?T(pr.role):sc.name,T('Children from {school} were among the {n} who fell ill after {day}\'s meal. Parents are asking what happened.',{school:pr?pr.school:sc.name,n:num(inc.victims),day:dayName(inc.dow||0)}));}
+function semesterMsgs(c){const L=c.ledger,out=[],w=G.world;
+  out.push(npcMsg(npcName(CAST.owner),T(CAST.owner.role),T('{who}, the incentive came to {i} this semester, {n} after your costs. We are paid by the portion: every child you feed adds {r}.',{who:youName(),i:fmtRp(L.income),n:fmtRp(L.net),r:'Rp'+num(P('INCENTIVE_PER_PORTION'))})));
+  for(const inc of c.incidents.filter(i=>i.npc)){const n=NEIGHBOURS.find(x=>x.kitchen===inc.kid);out.push(npcMsg(npcName({hon:n.hon,name:n.head}),inc.kid,T('{n} children fell ill at our kitchen this semester. The regulator suspends us next semester.',{n:num(inc.victims)})));}
+  const rq=c.request;if(rq&&rq.rest&&rq.to){const n=NEIGHBOURS.find(x=>x.kitchen===rq.to),ch=w.chains.find(x=>x.origin===rq.from&&x.year===c.y),r=ch&&ch.redirects.filter(x=>x.to===rq.to).pop();
+    if(n&&r)out.push(npcMsg(npcName({hon:n.hon,name:n.head}),rq.to,T('We took {n} of {from}\'s children. Our last run is now eaten {m} minutes after cooking.',{n:num(rq.rest),from:rq.from,m:Math.round(r.holdAfter)})));}
+  return out.join('');}
 const incExplain=(inc,c)=>`<div class="incwhy"><b>${inc.kid}</b> · ${placeOf(inc.rid)}: <b>${incWindow(inc,c)}.</b> ${incDriver(inc,c)}</div>`;
 function fireIncident(inc){const a=G.anim;a.ill+=inc.victims;a.nInc++;markIncident(inc,true);
   const box=a.dom&&a.dom.illbox;if(box){box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');}
@@ -2454,7 +2474,7 @@ const EVENT_TEXT={
     opts:[['detour',T('Run the detour for the rest of the semester')],['shelf',T('Serve the sealed emergency pack in cut-off schools for three weeks')],['skip',T('Suspend service to cut-off schools for three weeks')]]}),
   price:ev=>({title:T('Price spike: eggs and chicken'),body:T('Kitchen demand has pushed farm-gate egg and chicken prices up, and distributors favour buyers who pay cash fast (this happened in late 2025). Affected days: {runs}.',{runs:ev.slots.map(dayName).join(', ')}),
     opts:[['absorb',T('Absorb the higher price this semester')],['swap',T('Switch those days to the fish menu this semester')],['trim',T('Keep the menu, cut the protein portion')]]}),
-  incident:ev=>({title:T(ev.list.length>1?'Food-poisoning incidents':'Food-poisoning incident'),body:`<table><tr><th>${T('Kitchen')}</th><th>${T('Children ill')}</th><th>${T('Day')}</th><th>${T('Run')}</th><th>${T('Cook to eat')}</th><th>${T('Menu')}</th><th>${T('Hygiene cert.')}</th></tr>${ev.list.map(i=>`<tr><td>${i.kid}<br><span class="mute">${placeOf(i.rid)}</span>${i.chainIds.length?` <span class="tag r">${T('took redirected children')} (${i.chainIds.join(', ')})</span>`:''}</td><td>${num(i.victims)}${i.major?` <b class="bad">${T('major')}</b>`:''}</td><td>${dayName(i.dow||0)}</td><td>${T('{a} of {b}',{a:i.run,b:i.nRuns})}</td><td>${i.hold.toFixed?Math.round(i.hold):i.hold} min</td><td>${menuName(i.menu)}</td><td>${T(i.certified?'certified':'none')}</td></tr>`).join('')}</table>${ev.list.map(i=>incExplain(i)).join('')}${ev.list.some(i=>i.wasCorrective)?`<div class="note">${T('Your kitchen was already on a corrective plan: the regulator suspends it for next semester whatever you choose.')}</div>`:''}`,
+  incident:ev=>({title:T(ev.list.length>1?'Food-poisoning incidents':'Food-poisoning incident'),body:`${ev.list.map(i=>principalMsg(i,G.ctx)).join('')}<table><tr><th>${T('Kitchen')}</th><th>${T('Children ill')}</th><th>${T('Day')}</th><th>${T('Run')}</th><th>${T('Cook to eat')}</th><th>${T('Menu')}</th><th>${T('Hygiene cert.')}</th></tr>${ev.list.map(i=>`<tr><td>${i.kid}<br><span class="mute">${placeOf(i.rid)}</span>${i.chainIds.length?` <span class="tag r">${T('took redirected children')} (${i.chainIds.join(', ')})</span>`:''}</td><td>${num(i.victims)}${i.major?` <b class="bad">${T('major')}</b>`:''}</td><td>${dayName(i.dow||0)}</td><td>${T('{a} of {b}',{a:i.run,b:i.nRuns})}</td><td>${i.hold.toFixed?Math.round(i.hold):i.hold} min</td><td>${menuName(i.menu)}</td><td>${T(i.certified?'certified':'none')}</td></tr>`).join('')}</table>${ev.list.map(i=>incExplain(i)).join('')}${ev.list.some(i=>i.wasCorrective)?`<div class="note">${T('Your kitchen was already on a corrective plan: the regulator suspends it for next semester whatever you choose.')}</div>`:''}`,
     /* Each response states its own consequences, with the engine's numbers. The quick fix changes nothing in how the
        kitchen cooks or delivers (no cost, no closure). The corrective plan is a batch per run (the per-portion batch cost
        applies, as everywhere) plus COST_CORRECTIVE_KITCHEN (retraining) a year, ×CORRECTIVE_MULT on the hazard; another
@@ -2463,7 +2483,7 @@ const EVENT_TEXT={
       ['corrective',T('Corrective plan: cook one batch per run and retrain the staff. Costs {c} a year for retraining, plus {p} a portion for the extra batches, and lowers incident risk (×{m}). Another incident under the plan suspends the kitchen for a semester.',{c:fmtRp(P('COST_CORRECTIVE_KITCHEN')).replace(/ /g,'\u00a0'),p:rpFull(P('COST_STAGGER_PORTION')),m:dec(P('CORRECTIVE_MULT'),1)})]]}),
   whoeats:ev=>{const w=G.world,pk=playerKitchen(),weak=weakestOpen(ev.from),wn=weak?NEIGHBOURS.find(n=>n.kitchen===weak.id):null,tot=sum(ev.schools.map(x=>x.n));
     const wname=weak?`${weak.id} (${npcName({hon:wn.hon,name:wn.head})})`:T('no open kitchen: they go unfed'),pick=whoTake(ev,'cap',pk),picked=sum(pick.map(i=>ev.schools[i].n));
-    return{title:T('Who eats? {k} is suspended',{k:ev.from}),body:npcMsg(npcName(CAST.coordinator),CAST.coordinator.role,T(ev.sweep?'{who}, the regulator has suspended {k} in an enforcement sweep: it has no hygiene certificate. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?':'{who}, the regulator has suspended {k} after an incident. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?',{who:youName(),k:ev.from,n:num(tot),s:ev.schools.length}))+whoTable(ev,pk,weak)+whoPicker(ev,pk),
+    return{title:T('Who eats? {k} is suspended',{k:ev.from}),body:npcMsg(npcName(CAST.coordinator),T(CAST.coordinator.role),T(ev.sweep?'{who}, the regulator has suspended {k} in an enforcement sweep: it has no hygiene certificate. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?':'{who}, the regulator has suspended {k} after an incident. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?',{who:youName(),k:ev.from,n:num(tot),s:ev.schools.length}))+whoTable(ev,pk,weak)+whoPicker(ev,pk),
     opts:[['all',T('Take everyone: all {n} children. Your kitchen goes over its cap of {cap}; the coordinator files a written exception in your name, {who}.',{n:num(tot),cap:num(pk.cap),who:youName()})],
       ['cap',T('Fill to your cap: the schools ticked below, {t} children. The other {r} go to {weak}.',{t:num(picked),r:num(tot-picked),weak:wname})],
       ['hold',T('Hold: take none. All {n} children go to {weak}.',{n:num(tot),weak:wname})]]};},
@@ -2501,7 +2521,7 @@ function resultsView(c,review){
   const L=c.ledger,y=c.y,cu=(v,f)=>`data-cu="${v}" data-f="${f}"`;
   const rows=c.rows.map(r=>`<tr><td>${r.id}</td><td>${T(r.status)}${r.corrective?' · '+T('corrective'):''}</td><td>${r.certified?'✓':''}</td><td>${r.status==='active'?num(r.load)+' / '+num(r.cap):''}</td><td>${r.nRuns||''}</td><td>${r.lastHold?Math.round(r.lastHold)+' min':''}</td><td>${r.lastMenu?menuName(r.lastMenu).split(' · ')[0]:''}</td><td>${r.lastS!=null?pct(r.lastS):''}</td><td>${r.incident?`<b class="bad">${T('{n} ill',{n:num(r.incident)})}</b>`:''}${r.chainIds&&r.chainIds.length?' <span class="tag r">'+r.chainIds.join(',')+'</span>':''}</td></tr>`).join('');
   const chains=G.world.chains.filter(ch=>ch.year===y||ch.second.some(s=>s.y===y));
-  return card(`<h2>${T('{p}: results',{p:periodLabel(y)})}</h2>${pairChart()}
+  return card(`<h2>${T('{p}: results',{p:periodLabel(y)})}</h2>${semesterMsgs(c)}${pairChart()}
 <div class="kv" style="margin-top:10px"><div>${T('Children fed')} ${info('ledger')}<br><b ${cu(L.reach/100,'pct')}>${pct(L.reach/100)}</b> ${T('of target child-days')}</div><div>${T('Spent')}<br><b ${cu(L.spend,'rp')}>${fmtRp(L.spend)}</b></div><div>${T('Children ill')} ${info('hazard')}<br><b ${cu(L.victims,'int')}>${num(L.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div></div>
 <h3>${T('Kitchen finances')}</h3>${financeTable({income:L.income,costs:L.costs,net:L.net,potential:L.potential})}<p class="mute hint">${T('In the area this semester: {m} meals missed, {i} children ill.',{m:num(L.missed),i:num(L.regionIll)})}</p>${c.request?`<p>${T(c.request.rest?'{from} was suspended: you took {t} of its {n} children; {r} went to {to}.':'{from} was suspended: you took all {n} of its children.',{from:c.request.from,t:num(c.request.taken),n:num(c.request.total),r:num(c.request.rest),to:c.request.to||T('no open kitchen')})}</p>`:''}${weatherSummary(c)}${c.events.length?`<h3>${T('Events this semester')}</h3><div class="evlist">${c.events.map(e=>`<div class="evitem ${e.type}">${eventArt(e,'sm')}<div><b>${EVENT_TEXT[e.type](e).title}</b><br><span class="mute">${T('You chose')}: ${choiceLabel(e,e.choice)}</span></div></div>`).join('')}</div>`:''}
 ${c.incidents.length?`<h3>${T('Incidents this semester')} ${info('hazard')}</h3>${c.incidents.map(i=>incExplain(i,c)).join('')}`:''}
@@ -3391,6 +3411,15 @@ const I18N={
 "East Nusa Tenggara":{id:"Nusa Tenggara Timur"},
 "kcal":{id:"kkal"},
 "Papua":{id:"Papua"},
+"incident at a neighbouring kitchen":{id:"insiden di dapur tetangga"},
+"Children from {school} were among the {n} who fell ill after {day}'s meal. Parents are asking what happened.":{id:"Anak-anak dari {school} termasuk di antara {n} anak yang jatuh sakit setelah makan hari {day}. Para orang tua menanyakan apa yang terjadi."},
+"{who}, the incentive came to {i} this semester, {n} after your costs. We are paid by the portion: every child you feed adds {r}.":{id:"{who}, insentif semester ini {i}, {n} setelah biaya Anda. Kita dibayar per porsi: setiap anak yang Anda beri makan menambah {r}."},
+"{n} children fell ill at our kitchen this semester. The regulator suspends us next semester.":{id:"{n} anak jatuh sakit di dapur kami semester ini. Regulator menghentikan kami semester depan."},
+"We took {n} of {from}'s children. Our last run is now eaten {m} minutes after cooking.":{id:"Kami menerima {n} anak dari {from}. Pengantaran terakhir kami kini dimakan {m} menit setelah dimasak."},
+"The principal":{id:"Kepala sekolah"},
+"Principal":{id:"Kepala sekolah"},
+"Foundation owner":{id:"Pemilik yayasan"},
+"Kitchen nutritionist":{id:"Ahli gizi dapur"},
 "Fill to your cap: the schools ticked below, {t} children. The other {r} go to {weak}.":{id:"Isi hingga kapasitas: sekolah yang dicentang di bawah, {t} anak. {r} lainnya pergi ke {weak}."},
 "Hold: take none. All {n} children go to {weak}.":{id:"Tahan: tidak menerima siapa pun. Semua {n} anak pergi ke {weak}."},
 "If you fill to your cap: which schools? {t} of {r} places ticked.":{id:"Jika Anda mengisi hingga kapasitas: sekolah mana? {t} dari {r} tempat dicentang."},
