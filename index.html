@@ -1531,7 +1531,8 @@ const sc=x=>x==null?'n/a':Math.round(x);
 /* Rupiah: en Rp1.23bn · id Rp1,23 M (miliar) */
 const RP_UNITS={en:['T','bn','M'],id:[' T',' M',' jt']};
 function fmtRp(n){const a=Math.abs(n),u=RP_UNITS[LANG];if(a>=1e12)return'Rp'+dec(n/1e12,2)+u[0];if(a>=1e9)return'Rp'+dec(n/1e9,2)+u[1];if(a>=1e6)return'Rp'+num(n/1e6)+u[2];return'Rp'+num(n);}
-function hhmm(m){m=Math.round(m);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+/* Clock times, the one formatter: EN 07:45, BI 07.45 (the standard Indonesian form). */
+function hhmm(m){m=Math.round(m);return String(Math.floor(m/60)%24).padStart(2,'0')+(LANG==='id'?'.':':')+String(m%60).padStart(2,'0');}
 /* Place names: provinces are real, regencies invented. */
 const PROV=p=>LANG==='id'?p.local:T(p.province);
 const KABBASE=r=>r.kab.replace(' Regency','');
@@ -2231,7 +2232,7 @@ function planView(y){
 <div class="row" style="margin-top:8px">${chip(p.training[rid],T('+ food-handler training'),`A.setDraft('training.${rid}',${!p.training[rid]})`)}${due?chip(p.renew,T('Renew the hygiene certificate (SLHS): {x}',{x:fmtRp(P('COST_SLHS_KITCHEN'))}),`A.setDraft('renew',${!p.renew})`):''}</div>`;
   const delivery=`<table><tr><th></th>${regs.map(r=>`<th>${KAB(region(r))}</th>`).join('')}</tr>
 <tr><td>${T('Cooking')} ${info('postpone')}</td>${regs.map(r=>`<td>${seg([['single',T('Cook everything at once')],['staggered',T('Cook again before each run')]],p.batch[r],v=>`A.setDraft('batch.${r}','${v}')`)}</td>`).join('')}</tr></table>
-<details class="why2"><summary>${T('What do the cooking options mean?')}</summary><div class="batchx"><div><b>${T('Cook everything at once')}</b><p>${T('The whole day\'s food is cooked in one batch from 02:00. Run 1 leaves when it is packed; the food for run 2 waits in trays until the vehicles come back, so each later run is held one round trip longer. No extra cost.')}</p></div><div><b>${T('Cook again before each run')}</b><p>${T('The kitchen cooks a fresh batch timed to each run\'s departure, so later runs wait only about 20 minutes more than the first. Costs Rp300 a portion for extra cook shifts, from the Meals envelope.')}</p></div></div></details>
+<details class="why2"><summary>${T('What do the cooking options mean?')}</summary><div class="batchx"><div><b>${T('Cook everything at once')}</b><p>${T('The whole day\'s food is cooked in one batch from {t}. Run 1 leaves when it is packed; the food for run 2 waits in trays until the vehicles come back, so each later run is held one round trip longer. No extra cost.',{t:hhmm(P('COOK_START_MIN'))})}</p></div><div><b>${T('Cook again before each run')}</b><p>${T('The kitchen cooks a fresh batch timed to each run\'s departure, so later runs wait only about 20 minutes more than the first. Costs Rp300 a portion for extra cook shifts, from the Meals envelope.')}</p></div></div></details>
 <div class="ctl" style="margin-top:8px"><span>${T('Who eats last')} ${info('sequence')}</span>${seg([['farthest',T('Route order')],['nearest',T('Nearest schools')]],p.lastRun,v=>`A.setDraft('lastRun','${v}')`)}</div>
 ${timelineSvg(p.menu,{batch:p.batch,lastRun:p.lastRun})}`;
   const UNLOCK={safety:[T('Safety and process'),T('After a semester of running you can see where your kitchen slips. QA checks and training cut process failures; the certificate satisfies the regulator. All of it is paid from your kitchen\'s income.'),safety],
@@ -2286,7 +2287,7 @@ function simView(c){
 <div class="track"><div class="trackfill" id="sim-bar"></div>${a.preDays.map(d=>`<span class="pin" style="left:${d/P('PERIOD_DAYS')*100}%" title="${esc(T('A decision will be needed here'))}"></span>`).join('')}</div>
 <div class="trackl">${monthsFor(c.y).map(m=>`<span>${m}</span>`).join('')}</div>
 <div class="hud">
-<div class="hday"><small>${T('School day')}</small><span class="dayrow"><b id="h-day">0</b><svg viewBox="0 0 40 40" width="34" height="34" class="dial" aria-hidden="true"><circle cx="20" cy="20" r="17"/><line id="h-hand" x1="20" y1="20" x2="20" y2="7"/><circle cx="20" cy="20" r="2.4" class="hub"/></svg></span><small><span id="h-time">02:00</span> · ${T('of {n}',{n:P('PERIOD_DAYS')})}</small></div>
+<div class="hday"><small>${T('School day')}</small><span class="dayrow"><b id="h-day">0</b><svg viewBox="0 0 40 40" width="34" height="34" class="dial" aria-hidden="true"><circle cx="20" cy="20" r="17"/><line id="h-hand" x1="20" y1="20" x2="20" y2="7"/><circle cx="20" cy="20" r="2.4" class="hub"/></svg></span><small><span id="h-time">${hhmm(P('COOK_START_MIN'))}</span> · ${T('of {n}',{n:P('PERIOD_DAYS')})}</small></div>
 <div id="h-servedbox"><small>${T('Meals served')}</small><b id="h-served">0</b><small>${T('to schoolchildren')}</small></div>
 <div><small>${T('Spent')}</small><b id="h-spent">Rp0</b><div class="minibar"><i id="h-spentbar"></i></div><small>${T('of {n}',{n:fmtRp(c.A)})}</small></div>
 <div id="h-illbox"><small>${T('Children ill')}</small><b id="h-ill">0</b><small id="h-inc">${T('no incidents')}</small></div>
@@ -2738,11 +2739,10 @@ const XPL_SCENES=[
   'For the next two years, every decision is yours, and so is every tray. First, a few questions to see where you should start.',
 ];
 const youName=()=>`${PERSONA.hon[LANG]||PERSONA.hon.en} ${PLAYER_HEAD_NAME}`;  // "Ms. Sari" / "Bu Sari"
-const clockTxt=m=>LANG==='id'?hhmm(m).replace(':','.'):hhmm(m);  // BI writes times as 07.45
 function xplVars(){const reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
   return{m:num(P('REAL_BENEFICIARIES')/1e6),cap:num(P('CAP_STD')),capc:num(P('CAP_CERT_COOK')),inc:'Rp'+num(P('INCENTIVE_PER_PORTION')),
     name:PLAYER_HEAD_NAME,kitchen:PLAYER_KITCHEN,province:PROV(reg),s:PERSONA.schools.length,n:num(personaLoad()),
-    start:clockTxt(P('COOK_START_MIN')),first:clockTxt(Math.round(personaFirstArrival()/5)*5)};}
+    start:hhmm(P('COOK_START_MIN')),first:hhmm(Math.round(personaFirstArrival()/5)*5)};}
 const xplText=i=>T(XPL_SCENES[i],xplVars());
 const XPL={i:-1,playing:false,muted:false,timer:null,safety:null,utter:null,tok:0};
 function xplArt(i){
@@ -2755,7 +2755,7 @@ function xplArt(i){
   if(i===2)return`<rect width="640" height="360" fill="#1D2B4A"/><circle cx="540" cy="70" r="26" fill="#F6E7B0"/><circle cx="552" cy="62" r="24" fill="#1D2B4A"/>${[60,140,230,420,470,600].map((x,k)=>`<circle cx="${x}" cy="${30+(k*37)%90}" r="1.8" fill="#fff" opacity=".8"/>`).join('')}<rect x="0" y="292" width="640" height="68" fill="#2C3A5A"/>
 <path d="M170 300V170l150-70 150 70v130z" fill="#F2F4F5"/><rect x="290" y="220" width="60" height="80" fill="#FFD27A"/><rect x="200" y="190" width="60" height="44" fill="#FFD27A"/><rect x="380" y="190" width="60" height="44" fill="#FFD27A"/><text x="320" y="160" text-anchor="middle" font-size="20" font-weight="700" fill="#007D0E" font-family="var(--font-display)">SPPG</text>
 ${[0,1,2].map(k=>`<path class="xsteam" style="animation-delay:${k*.5}s" d="M${290+k*30} 96q10-14 0-28q-10-14 0-28" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`).join('')}
-<g class="xrise" style="animation-delay:1.2s"><rect x="470" y="226" width="140" height="60" rx="12" fill="#00AA13"/><text x="540" y="262" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" font-family="var(--font-display)" class="xcount" data-to="${P('CAP_STD')}">0</text><text x="540" y="280" text-anchor="middle" font-size="12" fill="#E2F4E4" font-family="var(--font)">${esc(T('portions'))}</text></g><text x="40" y="44" font-size="22" fill="#F6E7B0" font-family="var(--font-display)" font-weight="700">${clockTxt(P('COOK_START_MIN'))}</text>`;
+<g class="xrise" style="animation-delay:1.2s"><rect x="470" y="226" width="140" height="60" rx="12" fill="#00AA13"/><text x="540" y="262" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" font-family="var(--font-display)" class="xcount" data-to="${P('CAP_STD')}">0</text><text x="540" y="280" text-anchor="middle" font-size="12" fill="#E2F4E4" font-family="var(--font)">${esc(T('portions'))}</text></g><text x="40" y="44" font-size="22" fill="#F6E7B0" font-family="var(--font-display)" font-weight="700">${hhmm(P('COOK_START_MIN'))}</text>`;
   if(i===3)return`<rect width="640" height="360" fill="#EAF6FB"/>${ground}<path d="M60 300C200 300 260 250 380 250S560 290 600 290" stroke="#9AA3A9" stroke-width="22" fill="none" stroke-linecap="round"/><path d="M60 300C200 300 260 250 380 250S560 290 600 290" stroke="#fff" stroke-width="2" stroke-dasharray="10 12" fill="none"/>
 <g transform="translate(40 190)"><path d="M0 110V50l50-26 50 26v60z" fill="#F2F4F5" stroke="#5E6368" stroke-width="2"/><text x="50" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#007D0E" font-family="var(--font-display)">SPPG</text></g>
 <g transform="translate(520 170)"><path d="M0 120V40h90v80z" fill="#FDE7C8" stroke="#5E6368" stroke-width="2"/><path d="M-6 42l51-30 51 30" fill="#E07B39"/><rect x="34" y="80" width="22" height="40" fill="#9b7a55"/><rect x="38" y="16" width="14" height="10" fill="#E70011"/><rect x="38" y="26" width="14" height="10" fill="#fff" stroke="#5E6368" stroke-width=".6"/></g>
@@ -3715,7 +3715,7 @@ const I18N={
 "Pick a second province and choose its regency to set up its kitchens here.":{id:"Pilih provinsi kedua dan kabupatennya untuk menyiapkan dapurnya di sini."},
 "Controls against leakage":{id:"Kendali terhadap kebocoran"},
 "Effect":{id:"Dampak"},
-"The whole day's food is cooked in one batch from 02:00. Run 1 leaves when it is packed; the food for run 2 waits in trays until the vehicles come back, so each later run is held one round trip longer. No extra cost.":{id:"Semua makanan hari itu dimasak sekaligus mulai pukul 02.00. Putaran 1 berangkat setelah dikemas; makanan untuk putaran 2 menunggu di ompreng sampai kendaraan kembali, jadi setiap putaran berikutnya tertahan satu perjalanan pulang-pergi lebih lama. Tanpa biaya tambahan."},
+"The whole day's food is cooked in one batch from {t}. Run 1 leaves when it is packed; the food for run 2 waits in trays until the vehicles come back, so each later run is held one round trip longer. No extra cost.":{id:"Semua makanan hari itu dimasak sekaligus mulai pukul {t}. Putaran 1 berangkat setelah dikemas; makanan untuk putaran 2 menunggu di ompreng sampai kendaraan kembali, jadi setiap putaran berikutnya tertahan satu perjalanan pulang-pergi lebih lama. Tanpa biaya tambahan."},
 "The kitchen cooks a fresh batch timed to each run's departure, so later runs wait only about 20 minutes more than the first. Costs Rp300 a portion for extra cook shifts, from the Meals envelope.":{id:"Dapur memasak batch baru yang diatur sesuai keberangkatan tiap putaran, jadi putaran berikutnya hanya menunggu sekitar 20 menit lebih lama dari yang pertama. Biayanya Rp300 per porsi untuk sif masak tambahan, dari amplop Makanan."},
 "Regency":{id:"Kabupaten"},
 "runs":{id:"putaran"},
