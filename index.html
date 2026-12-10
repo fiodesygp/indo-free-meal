@@ -1198,6 +1198,7 @@ function semesterNetwork(y,plan){
     const st=ks.map(k=>({k,active:k.active,suspended:k.suspendedYear===y,load:k.baseLoad,redirectIn:0}));
     const act=st.filter(s=>s.active&&!s.suspended&&s.k.npc);  // automatic redirects go to the neighbours, never to Ratna
     for(const s of st.filter(s=>s.active&&s.suspended&&s.k.requestY!==y)){
+      if(s.k.liableY===y){out.moves.push({from:s.k,to:null});continue;}  // over-cap liability: her children are not moved
       const nb=act.slice().sort((a,b)=>Math.hypot(a.k.x-s.k.x,a.k.y-s.k.y)-Math.hypot(b.k.x-s.k.x,b.k.y-s.k.y)||a.k.idx-b.k.idx).slice(0,2);
       if(!nb.length){out.moves.push({from:s.k,to:null});continue;}
       const share=Math.round(s.k.baseLoad/nb.length);
@@ -1417,6 +1418,10 @@ function applyPostChoice(ctx,ev,ch){
     if(inc.wasCorrective){suspendKitchen(k,ny,'repeat incident under corrective plan');k.corrective=false;}  // the regulator's rule
     else if(ch==='corrective')k.corrective=true;  // 'quick': a deep-clean, nothing else changes
   }
+  /* Over-cap liability: an incident in Ratna's kitchen while she runs over her cap on a written exception in her name
+     suspends her kitchen next semester (the usual one-semester suspension), and none of her children are moved:
+     they all lose their meals for that semester (semesterNetwork). */
+  if(ev.type==='incident'&&ctx.request&&ctx.request.over&&ev.list.some(i=>!i.npc)){const pk=w.kitchens.find(k=>!k.npc);suspendKitchen(pk,ny,'incident while over cap on a written exception');pk.liableY=ny;ctx.request.liable=true;}
 }
 
 function finalizeYear(ctx){
@@ -2497,7 +2502,7 @@ const EVENT_TEXT={
     opts:[['absorb',T('Absorb the higher price this semester')],['swap',T('Switch those days to the fish menu this semester')],['trim',T('Keep the menu, cut the protein portion')]]}),
   /* Bodies that read the display level are getters, so the engine and autoplay can read an event's options without
      touching the level (A7; npm test counts every read while scenarios play). */
-  incident:ev=>({title:T(ev.list.length>1?'Food-poisoning incidents':'Food-poisoning incident'),get body(){return`${ev.list.map(i=>principalMsg(i,G.ctx)).join('')}<table><tr><th>${T('Kitchen')}</th><th>${T('Children ill')}</th><th>${T('Day')}</th><th>${T('Run')}</th><th>${T('Cook to eat')}</th><th>${T('Menu')}</th><th>${T('Hygiene cert.')}</th></tr>${ev.list.map(i=>`<tr><td>${i.kid}<br><span class="mute">${placeOf(i.rid)}</span>${i.chainIds.length?` <span class="tag r">${T('took redirected children')} (${i.chainIds.join(', ')})</span>`:''}</td><td>${num(i.victims)}${i.major?` <b class="bad">${T('major')}</b>`:''}</td><td>${dayName(i.dow||0)}</td><td>${T('{a} of {b}',{a:i.run,b:i.nRuns})}</td><td>${i.hold.toFixed?Math.round(i.hold):i.hold} min</td><td>${menuName(i.menu)}</td><td>${T(i.certified?'certified':'none')}</td></tr>`).join('')}</table>${ev.list.map(i=>incExplain(i)).join('')}${ev.list.some(i=>i.wasCorrective)?`<div class="note">${T('Your kitchen was already on a corrective plan: the regulator suspends it for next semester whatever you choose.')}</div>`:''}`;},
+  incident:ev=>({title:T(ev.list.length>1?'Food-poisoning incidents':'Food-poisoning incident'),get body(){return`${ev.list.map(i=>principalMsg(i,G.ctx)).join('')}<table><tr><th>${T('Kitchen')}</th><th>${T('Children ill')}</th><th>${T('Day')}</th><th>${T('Run')}</th><th>${T('Cook to eat')}</th><th>${T('Menu')}</th><th>${T('Hygiene cert.')}</th></tr>${ev.list.map(i=>`<tr><td>${i.kid}<br><span class="mute">${placeOf(i.rid)}</span>${i.chainIds.length?` <span class="tag r">${T('took redirected children')} (${i.chainIds.join(', ')})</span>`:''}</td><td>${num(i.victims)}${i.major?` <b class="bad">${T('major')}</b>`:''}</td><td>${dayName(i.dow||0)}</td><td>${T('{a} of {b}',{a:i.run,b:i.nRuns})}</td><td>${i.hold.toFixed?Math.round(i.hold):i.hold} min</td><td>${menuName(i.menu)}</td><td>${T(i.certified?'certified':'none')}</td></tr>`).join('')}</table>${ev.list.map(i=>incExplain(i)).join('')}${G.ctx&&G.ctx.request&&G.ctx.request.over?`<div class="note">${T('Your kitchen was over its cap on a written exception in your name. The regulator suspends it for next semester, and none of your children can be moved: they all go without meals for that semester.')}</div>`+npcMsg(npcName(CAST.coordinator),T(CAST.coordinator.role),T('{who}, the exception carried your name. With an incident on top of it, your kitchen is suspended next semester and your children go without meals.',{who:youName()})):''}${ev.list.some(i=>i.wasCorrective)?`<div class="note">${T('Your kitchen was already on a corrective plan: the regulator suspends it for next semester whatever you choose.')}</div>`:''}`;},
     /* Each response states its own consequences, with the engine's numbers. The quick fix changes nothing in how the
        kitchen cooks or delivers (no cost, no closure). The corrective plan is a batch per run (the per-portion batch cost
        applies, as everywhere) plus COST_CORRECTIVE_KITCHEN (retraining) a year, ×CORRECTIVE_MULT on the hazard; another
@@ -2592,7 +2597,7 @@ const PATTERN_ORDER=['menu','cert','patch','window'];
    took, where the rest went, what happened there that semester, and whether her name was on an exception. */
 function whoEatsSummary(){const R=G.results.filter(c=>c.request);if(!R.length)return'';
   return`<h3>${T('Who ate')}</h3>`+R.map(c=>{const q=c.request,ill=q.to?sum(c.incidents.filter(i=>i.kid===q.to).map(i=>i.victims)):0;
-    return`<p>${T(q.rest?'{p}: {from} was suspended. You took {t} of its {n} children; {r} went to {to}.':'{p}: {from} was suspended. You took all {n} of its children.',{p:periodLabel(c.y),from:q.from,t:num(q.taken),n:num(q.total),r:num(q.rest),to:q.to||T('no open kitchen')})}${ill?' '+T('{n} children fell ill at {to} that semester.',{n:num(ill),to:q.to}):''}${q.over?' '+T('Your kitchen ran over its cap; your name was on the written exception.'):''}</p>`;}).join('');}
+    return`<p>${T(q.rest?'{p}: {from} was suspended. You took {t} of its {n} children; {r} went to {to}.':'{p}: {from} was suspended. You took all {n} of its children.',{p:periodLabel(c.y),from:q.from,t:num(q.taken),n:num(q.total),r:num(q.rest),to:q.to||T('no open kitchen')})}${ill?' '+T('{n} children fell ill at {to} that semester.',{n:num(ill),to:q.to}):''}${q.over?' '+T('Your kitchen ran over its cap; your name was on the written exception.'):''}${q.liable?' '+T('An incident followed in your kitchen: it was suspended the next semester, and all of your children went without meals.'):''}</p>`;}).join('');}
 function trapReport(){
   const R=G.results,w=G.world,out=[];
   const incs=R.flatMap(c=>c.incidents.filter(i=>!i.npc));  // Ratna's kitchen: the patterns judge her decisions
@@ -3446,6 +3451,10 @@ const I18N={
 "East Nusa Tenggara":{id:"Nusa Tenggara Timur"},
 "kcal":{id:"kkal"},
 "Papua":{id:"Papua"},
+"Your kitchen was over its cap on a written exception in your name. The regulator suspends it for next semester, and none of your children can be moved: they all go without meals for that semester.":{id:"Dapur Anda melampaui kapasitasnya dengan pengecualian tertulis atas nama Anda. Regulator menghentikannya selama semester depan, dan tidak satu pun anak Anda bisa dipindahkan: mereka semua tidak mendapat makan selama semester itu."},
+"{who}, the exception carried your name. With an incident on top of it, your kitchen is suspended next semester and your children go without meals.":{id:"{who}, pengecualian itu atas nama Anda. Dengan insiden di atasnya, dapur Anda dihentikan semester depan dan anak-anak Anda tidak mendapat makan."},
+"An incident followed in your kitchen: it was suspended the next semester, and all of your children went without meals.":{id:"Sebuah insiden kemudian terjadi di dapur Anda: dapur dihentikan pada semester berikutnya, dan semua anak Anda tidak mendapat makan."},
+"incident while over cap on a written exception":{id:"insiden saat melampaui kapasitas dengan pengecualian tertulis"},
 "What the ledger tracks":{id:"Apa yang dicatat buku besar"},
 "Your two years":{id:"Dua tahun Anda"},
 "of {n} asked for":{id:"dari {n} yang diminta"},
