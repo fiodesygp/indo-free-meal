@@ -775,7 +775,7 @@ const PARAMS = {
   COST_CORRECTIVE_KITCHEN:{get v(){return PARAMS.COST_TRAINING_KITCHEN.v;},unit:'Rp/yr/kitchen',src:'estimate',note:'Corrective plan: handler retraining only, priced as COST_TRAINING_KITCHEN. Its one batch per run is charged per portion (COST_STAGGER_PORTION), the single batch-per-run price everywhere. Was Rp150M for batches plus retraining, which double-counted: the batch cost alone is Rp300 × 2,500 × 200 = Rp150M a year at a standard kitchen.'},
   // ---- Safety model
   HAZARD_BASE:{v:0.015,unit:'per kitchen-year',src:'estimate',note:'Irreducible incident base rate. Was 0.03: at that rate about a quarter of untouched Beginner paths had an S1 incident with every portion safe.'},
-  HAZARD_K:{v:1.3,unit:'scale',src:'estimate',note:'Converts holding risk into incident hazard.'},
+  HAZARD_K:{v:2.5,unit:'scale',src:'estimate',note:'Converts holding risk into incident hazard. Chosen for one kitchen as the compromise between taking everyone in the "who eats" request ending in suspension (54% of seeds) and the cheap patch firing on its trap (49%); see CLAUDE.md.'},
   NC_FLOOR_WEIGHT:{v:0.4,unit:'weight',src:'estimate',note:'Holding risk bites even at perfect process compliance.'},
   NC_NEW:{v:0.35,unit:'share',src:'estimate',note:"Process non-compliance in a kitchen's first operating year. Anchor: 18 of 19 problem kitchens had operated under a month (sourced)."},
   NC_SECOND:{v:0.25,unit:'share',src:'estimate',note:'Second year.'},
