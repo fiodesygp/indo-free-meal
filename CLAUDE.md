@@ -9,6 +9,14 @@ Single-file educational simulation (index.html) about Indonesia's Makan Bergizi 
 - Section 4: dev panel, enabled with ?dev=1.
 - Translations: I18N, GLOSS_L, INFO_L (en / id). English is the source; Bahasa Indonesia is the only translation. Every player-facing string goes through T().
 
+## Design rules
+From the design record (not in the repo). Code comments cite them by code.
+- **R3:** certification is necessary but not sufficient. Buying or renewing SLHS must not buy safety; process compliance drives incidents.
+- **R5:** the seed comes from a hash of the decision vector. Same decisions → same run.
+- **A7:** levels change presentation only, never the model.
+- **A9:** live forecasts only for deterministic physical quantities (holding slack vs λ, portions at risk, cost). Never for hidden or event-driven outcomes.
+- **O4:** real provinces; invented kabupaten, kitchens, schools and people.
+
 ## Flow
 An entry, then the MBG Project's three stages, played in order (internally the stages stay Ch3–5):
 - **Entry (Ch0):** Intro (the "What is MBG?" explainer: the narrated, animated scenes, not a video file) → Calibration → Your level. "Start MBG" (`A.startMbg()`) starts Stage 1.
