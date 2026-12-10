@@ -33,7 +33,8 @@ const IN_PAGE = async (N, CRN, PAIRS) => {
   const play = k => {
     const a = M.autoplay(M.SCENARIOS[k]), R = M.G.results, L = R[R.length - 1].ledger;
     return { score: L.score, pairs: Object.keys(M.PAIRS).map(k => L[k]), ill: R.reduce((t, c) => t + c.ledger.victims, 0),
-      incidents: R.reduce((t, c) => t + c.incidents.length, 0), second: a.secondOrder, traps: a.traps };
+      incidents: R.reduce((t, c) => t + c.incidents.length, 0), second: a.secondOrder, traps: a.traps,
+      areaIll: R.reduce((t, c) => t + (c.ledger.regionIll || 0), 0), missed: R.reduce((t, c) => t + (c.ledger.missed || 0), 0), income: R.reduce((t, c) => t + (c.ledger.income || 0), 0), reach: R.reduce((t, c) => t + c.ledger.reach, 0) / R.length };
   };
   const keys = Object.keys(M.SCENARIOS), runs = {};
   try {
@@ -45,7 +46,7 @@ const IN_PAGE = async (N, CRN, PAIRS) => {
       const fire = {};
       for (const r of runs[k]) for (const t of r.traps) fire[t] = (fire[t] || 0) + 1;
       return { k, label: M.SCENARIOS[k].label, score: mean(k, 'score'), pairs: Object.keys(M.PAIRS).map((_, j) => runs[k].reduce((t, r) => t + r.pairs[j], 0) / N),
-        ill: mean(k, 'ill'), incidents: mean(k, 'incidents'), second: mean(k, 'second'), fire, single: single[k] };
+        ill: mean(k, 'ill'), incidents: mean(k, 'incidents'), second: mean(k, 'second'), areaIll: mean(k, 'areaIll'), missed: mean(k, 'missed'), income: mean(k, 'income'), reach: mean(k, 'reach'), fire, single: single[k] };
     });
     const pairs = PAIRS.map(([t, c]) => ({ trap: t, control: c,
       scoreWin: runs[t].filter((r, i) => runs[c][i].score > r.score).length / N,
@@ -85,6 +86,7 @@ try {
   for (const s of scen) {
     console.log(`${s.k}  (${s.label})`);
     console.log(`  score ${f1(s.score)}  ${pairNames.map(n => n[0]).join('/')} ${s.pairs.map(f1).join('/')}  ill ${f0(s.ill)}  incidents ${f1(s.incidents)}  second-order ${f1(s.second)}`);
+    console.log(`  reach ${f1(s.reach)}  income Rp${f0(s.income / 1e6)}M  area: ill ${f0(s.areaIll)}, meals missed ${f0(s.missed)}`);
     const fire = Object.entries(s.fire).map(([t, n]) => `${t} ${pc(n / N)}`).join(', ');
     console.log(`  patterns fired: ${fire || 'none'}\n`);
   }
