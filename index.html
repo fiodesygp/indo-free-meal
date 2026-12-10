@@ -1032,7 +1032,6 @@ const PF=()=>P('PERIOD_DAYS')/P('OPERATING_DAYS');  // share of a year in one pe
 const CH=()=>CHAPTER_SCOPE[(G&&G.chapter)||5];
 const NP=()=>CH().periods||P('PERIODS');
 const yearOf=p=>Math.ceil(p/2),semOf=p=>(p-1)%2+1;
-/* Priority weights: the pair ranked first counts 50%, second 30%, third 20% of the overall score. */
 /* Internal score, for traps and tests only, never rendered: the equal-weight mean of Reach, Nutrition delivered and
    Food safety (DIMS). Kitchen finances are not part of it. */
 const overallScore=L=>sum(Object.keys(DIMS).map(d=>L[d]))/Object.keys(DIMS).length;
@@ -1519,7 +1518,7 @@ function T(s,v){
 }
 T.missing=new Set();
 const LOCALE={en:'en-US',id:'id-ID'};
-let PHASES=[['brief','Brief'],['kitchens','Your kitchen'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Scorecard'],['debrief','Debrief']];
+let PHASES=[['brief','Brief'],['kitchens','Your kitchen'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Your two years'],['debrief','Debrief']];
 /* Semester p (1..4) lives at G.phase = YEAR_PHASE0 + p; the engine's ctx.y is the semester index. Both this and the
    nav categories are read off PHASES, so removing a set-up page cannot shift them out of step. */
 let YEAR_PHASE0=PHASES.findIndex(p=>p[0]==='year')-1;
@@ -1909,7 +1908,7 @@ function missionCard(){
   return`<div class="card mission fade"><p class="eyebrow">${T('Your mission')}</p><h3>${T('Feed your children well and safely for four semesters.')}</h3>
 <p>${T('You decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe. Then you live with the consequences, one semester at a time.')}</p>
 <h4>${T('You are responsible for making sure that:')}</h4><ul class="musts">${must.map(([ic,t])=>`<li>${ICONS[ic]('')}<span>${T(t)}</span></li>`).join('')}</ul>
-<h4>${T('How you will be judged')}</h4><div class="teaser"><div><b>${T(PAIRS.delivered.label)}</b><span>${T('Did the food arrive, and was it eaten?')}</span></div><div><b>${T(PAIRS.exposure.label)}</b><span>${T('Who got hurt?')}</span></div><div><b>${T('Kitchen finances')}</b><span>${T('What your kitchen earned and spent, shown beside the ledger. It is not scored.')}</span></div></div>
+<h4>${T('What the ledger tracks')}</h4><div class="teaser"><div><b>${T(PAIRS.delivered.label)}</b><span>${T('Did the food arrive, and was it eaten?')}</span></div><div><b>${T(PAIRS.exposure.label)}</b><span>${T('Who got hurt?')}</span></div><div><b>${T('Kitchen finances')}</b><span>${T('What your kitchen earned and spent, shown beside the ledger. It is not scored.')}</span></div></div>
 <p class="mute">${T('Each score is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.')}</p></div>`;
 }
 function clockSvg(){
@@ -2556,8 +2555,12 @@ ${chains.length?`<h3>${T('Redirect chains')} ${info('pooling')}</h3><p class="mu
 function finalLedger(){return G.results[NP()-1].ledger;}
 VIEWS.score=()=>{const L=finalLedger();const R=G.results;
   const tbl=`<table><tr><th></th>${R.map(c=>`<th>${periodShort(c.y)}</th>`).join('')}</tr>${Object.keys(DIMS).map(d=>`<tr><td>${T(DIMS[d])}</td>${R.map(c=>`<td>${sc(c.ledger[d])}</td>`).join('')}</tr>`).join('')}
-  <tr><td><b>${T('Your overall score')}</b></td>${R.map(c=>`<td><b>${sc(c.ledger.score)}</b></td>`).join('')}</tr><tr><td>${T('Children ill')}</td>${R.map(c=>`<td>${num(c.ledger.victims)}</td>`).join('')}</tr></table>`;
-  return card(`<h2>${T('Scorecard')}</h2><div class="scorebig"><div><small>${T('Your overall score')}</small><b data-cu="${L.score}">${sc(L.score)}</b><span>/ 100</span></div><p>${T('The average of the {n} measures, each weighted equally.',{n:Object.keys(DIMS).length})}</p></div>${pairChart()}<div class="kv" style="margin-top:10px">${Object.keys(PAIRS).map(id=>`<div>${T(PAIRS[id].label)}<br><b>${sc(L[id])}</b></div>`).join('')}</div><h3>${T('Semester by semester')}</h3>${tbl}
+  <tr><td>${T('Children ill')}</td>${R.map(c=>`<td>${num(c.ledger.victims)}</td>`).join('')}</tr></table>`;
+  /* No overall score for players (it would hand them a verdict on the case's dilemma): the ledger, and the
+     consequences in people. The internal score (overallScore) is for traps and tests only. */
+  const fed=sum(R.map(c=>c.ledger.served)),asked=sum(R.map(c=>c.ledger.asked)),own=sum(R.map(c=>c.ledger.victims)),area=sum(R.map(c=>c.ledger.regionIll||0)),missed=sum(R.map(c=>c.ledger.missed||0)),exc=R.filter(c=>c.request&&c.request.over).length;
+  const people=`<div class="kv"><div>${T('Meals served')}<br><b>${num(fed)}</b> ${T('of {n} asked for',{n:num(asked)})}</div><div>${T('Children ill from your kitchen')}<br><b>${num(own)}</b></div><div>${T('Children ill in the area')}<br><b>${num(area)}</b></div><div>${T('Meals missed in the area')}<br><b>${num(missed)}</b></div>${exc?`<div>${T('Semesters over your cap')}<br><b>${exc}</b> ${T('on an exception in your name')}</div>`:''}</div>`;
+  return card(`<h2>${T('Your two years')}</h2>${people}${pairChart()}<div class="kv" style="margin-top:10px">${Object.keys(PAIRS).map(id=>`<div>${T(PAIRS[id].label)}<br><b>${sc(L[id])}</b></div>`).join('')}</div><h3>${T('Semester by semester')}</h3>${tbl}
 <h3>${T('Your kitchen and its neighbours at the end of Year 2')}</h3>${mapsRow(rid=>regencyMap(rid,{ks:statusFromRows(R[NP()-1],rid),arrows:arrowsFor(NP(),rid)}),true)}<div class="row" style="margin-top:12px"><button class="ghost" onclick="A.downloadLog()">${T('Download run log (JSON)')}</button><span class="mute" style="font-size:12px">${T('Decision hash {h}',{h:seedHex('final')})}</span></div>`+navRow(nextLbl(YEAR_PHASE0+NP()+2)));};
 
 /* The causes that actually applied to the player's incidents (incCause: the engine's values), in a fixed order. */
@@ -2585,6 +2588,11 @@ function quickFixRepeats(){const R=G.results||[],held=(i,c)=>{const x=incCause(i
    semester runs), then certification (the SLHS renewal), then incident responses (made during the runs); last, incidents inside the safe window, which judges no
    decision. trapReport() sorts by this list; it is the only place the order is set. */
 const PATTERN_ORDER=['menu','cert','patch','window'];
+/* The "who eats" outcome as consequences, no rank and no "best choice": who was suspended, how many children Ratna
+   took, where the rest went, what happened there that semester, and whether her name was on an exception. */
+function whoEatsSummary(){const R=G.results.filter(c=>c.request);if(!R.length)return'';
+  return`<h3>${T('Who ate')}</h3>`+R.map(c=>{const q=c.request,ill=q.to?sum(c.incidents.filter(i=>i.kid===q.to).map(i=>i.victims)):0;
+    return`<p>${T(q.rest?'{p}: {from} was suspended. You took {t} of its {n} children; {r} went to {to}.':'{p}: {from} was suspended. You took all {n} of its children.',{p:periodLabel(c.y),from:q.from,t:num(q.taken),n:num(q.total),r:num(q.rest),to:q.to||T('no open kitchen')})}${ill?' '+T('{n} children fell ill at {to} that semester.',{n:num(ill),to:q.to}):''}${q.over?' '+T('Your kitchen ran over its cap; your name was on the written exception.'):''}</p>`;}).join('');}
 function trapReport(){
   const R=G.results,w=G.world,out=[];
   const incs=R.flatMap(c=>c.incidents.filter(i=>!i.npc));  // Ratna's kitchen: the patterns judge her decisions
@@ -2613,7 +2621,7 @@ VIEWS.debrief=()=>{const w=G.world,R=G.results;const traps=trapReport();
   const used=[...new Set(R.flatMap(c=>Object.keys(c.menuUse)))];
   const menuTbl=`<table><tr><th>${T('Menu')}</th><th>${T('Weakest component')}</th><th>${T('Safe until')}</th><th>${T('Then halves every')}</th></tr>${used.map(m=>{const b=bindingComp(m,'none');return`<tr><td>${menuName(m)}</td><td>${compName(b)}</td><td>${b.lam} min</td><td>${b.h} min</td></tr>`;}).join('')}</table><p class="mute hint">${T('Add-ons can lower these: cut fruit caps a meal at 90 minutes, fresh sambal at 120. All of these values are pedagogical estimates; the drivers are real food science.')}</p>`;
   return card(`<h2>${T('Debrief')}</h2><p class="lead">${T('What happened, what you could not see, and how the real programme compares.')}</p>
-<h3>${T('Patterns in your run')}</h3>${traps.length?traps.map(([t,x])=>`<div class="note"><b>${t}.</b> ${x}</div>`).join(''):`<p>${T('None of the flagged patterns fired in this run.')}</p>`}
+${whoEatsSummary()}<h3>${T('Patterns in your run')}</h3>${traps.length?traps.map(([t,x])=>`<div class="note"><b>${t}.</b> ${x}</div>`).join(''):`<p>${T('None of the flagged patterns fired in this run.')}</p>`}
 <h3>${T('Your redirect chains')}</h3>${w.chains.length?w.chains.map(chainHtml).join(''):`<p class="mute">${T('No kitchen was suspended.')}</p>`}
 <h3>${T('What you could not see')}</h3>${menuTbl}
 <p>${T('Compliance with the 4-hour window is not safety. A menu safe for 95 minutes is already growing bacteria at minute 96 while it stays legal for another 145.')}</p>
@@ -3438,6 +3446,17 @@ const I18N={
 "East Nusa Tenggara":{id:"Nusa Tenggara Timur"},
 "kcal":{id:"kkal"},
 "Papua":{id:"Papua"},
+"What the ledger tracks":{id:"Apa yang dicatat buku besar"},
+"Your two years":{id:"Dua tahun Anda"},
+"of {n} asked for":{id:"dari {n} yang diminta"},
+"Children ill from your kitchen":{id:"Anak sakit dari dapur Anda"},
+"Semesters over your cap":{id:"Semester melampaui kapasitas"},
+"on an exception in your name":{id:"dengan pengecualian atas nama Anda"},
+"Who ate":{id:"Siapa yang makan"},
+"{p}: {from} was suspended. You took {t} of its {n} children; {r} went to {to}.":{id:"{p}: {from} dihentikan. Anda menerima {t} dari {n} anaknya; {r} pergi ke {to}."},
+"{p}: {from} was suspended. You took all {n} of its children.":{id:"{p}: {from} dihentikan. Anda menerima seluruh {n} anaknya."},
+"{n} children fell ill at {to} that semester.":{id:"{n} anak jatuh sakit di {to} pada semester itu."},
+"Your kitchen ran over its cap; your name was on the written exception.":{id:"Dapur Anda melampaui kapasitasnya; nama Anda tercantum pada pengecualian tertulis."},
 "Income":{id:"Pendapatan"},
 "Costs":{id:"Biaya"},
 "this semester: incentive − your costs":{id:"semester ini: insentif − biaya Anda"},
@@ -3555,7 +3574,6 @@ const I18N={
 "{n} run a day":{id:"{n} putaran sehari"},
 "{n} runs a day":{id:"{n} putaran sehari"},
 "Every school is reached within 6 km and 30 minutes, and your kitchen is not pushed past what it can cook.":{id:"Setiap sekolah terjangkau dalam 6 km dan 30 menit, dan dapur Anda tidak dipaksa melampaui kemampuan memasaknya."},
-"The average of the {n} measures, each weighted equally.":{id:"Rata-rata dari {n} ukuran, masing-masing berbobot sama."},
 "Each score is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.":{id:"Setiap skor disusun dari ukuran di bawahnya. Sebagian terbaca jelas sejak semester pertama; yang lain baru terlihat saat terjadi masalah."},
 "Show each dimension":{id:"Tampilkan setiap dimensi"},
 "Next, two years in your kitchen: four semesters, and the decisions that come with them.":{id:"Berikutnya, dua tahun di dapur Anda: empat semester, dan keputusan-keputusan yang menyertainya."},
@@ -3603,7 +3621,6 @@ const I18N={
 "A landslide has cut the main road. The repair will take about three weeks; a detour exists but is long, and it stays the only reliable route for the rest of the semester.":{id:"Longsor memutus jalan utama. Perbaikan butuh sekitar tiga minggu; ada jalan memutar tetapi jauh, dan jalur itu tetap satu-satunya rute andal sampai akhir semester."},
 "Run the detour for the rest of the semester":{id:"Pakai jalan memutar sampai akhir semester"},
 "Y{y} S{s}":{id:"T{y} S{s}"},
-"Your overall score":{id:"Skor keseluruhan Anda"},
 "Year {y} · Semester {s}":{id:"Tahun {y} · Semester {s}"},
 "{p}: results":{id:"{p}: hasil"},
 "Your kitchens this semester":{id:"Dapur Anda semester ini"},
@@ -3709,7 +3726,6 @@ const I18N={
 "You are responsible for making sure that:":{id:"Anda bertanggung jawab memastikan bahwa:"},
 "Every meal is eaten within 4 hours of the end of cooking, on every run, every day.":{id:"Setiap porsi dimakan dalam 4 jam setelah memasak selesai, di setiap putaran, setiap hari."},
 "Children are fed on as many school days as possible, with meals they will actually eat.":{id:"Anak-anak diberi makan pada sebanyak mungkin hari sekolah, dengan makanan yang benar-benar mereka makan."},
-"How you will be judged":{id:"Bagaimana Anda dinilai"},
 "Did the food arrive, and was it eaten?":{id:"Apakah makanan sampai, dan dimakan?"},
 "Next: budget →":{id:"Berikutnya: anggaran →"},
 "operations":{id:"operasional"},
