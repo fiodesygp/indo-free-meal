@@ -58,10 +58,9 @@ const IN_PAGE = async () => {
   const forecasts = {};
   for (const lv of LEVELS) {
     trapLevel(); value = lv;
-    M.startChapter(5);  // Stage 3 with this level's pre-fill, then the same decisions for every level
+    M.startChapter(5);  // Stage 2 with this level's pre-fill, then the same decisions for every level
     const G = M.G;
-    Object.assign(G.dec, JSON.parse(JSON.stringify({ posture: 'balanced', regions: ['JT', 'KB'], regency: { JT: 0, KB: 0 }, radius: { JT: 6, KB: 4.5 },
-      siting: { JT: { target: 2500, tenure: 'build', fleet: 2 }, KB: { target: 3000, tenure: 'rent', fleet: 1 } },
+    Object.assign(G.dec, JSON.parse(JSON.stringify({ fleet: 4,
       menu: [{ m: 'M2', a: 'cutFruit' }, { m: 'M1', a: 'none' }, { m: 'M3', a: 'none' }, { m: 'M5', a: 'sambal' }, { m: 'M7', a: 'none' }], delivery: { batch: 'single', lastRun: 'farthest' } })));
     const out = [];
     window.decisionVector = (...a) => { spy.dv++; return dv0(...a); };
@@ -102,7 +101,7 @@ const IN_PAGE = async () => {
         if (lv !== 'beginner' && plans[lv][k + y] !== plans.beginner[k + y]) fail.push(`scenario "${k}": the Semester ${y} plan page left a different plan at "${lv}" than at beginner`);
         open.push(unlockAt('safety') <= y ? 1 : 0);
         if (y > 1 && unlockAt('safety') === y && !document.querySelector('.unlockcard')) fail.push(`scenario "${k}" at "${lv}": safety opened in Semester ${y} without its card`);
-        for (const g of ['activation', 'menu', 'delivery', 'safety']) if (unlockAt(g) !== LV_UNLOCK[lv][g]) fail.push(`scenario "${k}" at "${lv}": ${g} opens in Semester ${unlockAt(g)}, not the fixed Semester ${LV_UNLOCK[lv][g]}`);
+        for (const g of ['menu', 'delivery', 'safety']) if (unlockAt(g) !== LV_UNLOCK[lv][g]) fail.push(`scenario "${k}" at "${lv}": ${g} opens in Semester ${unlockAt(g)}, not the fixed Semester ${LV_UNLOCK[lv][g]}`);
         reads = 0;
         G.plans[y - 1] = clone(G.draft); G.draft = null; beginYear(y, G.plans[y - 1]);
         while (G.ctx.stage !== 'results') { const ev = G.ctx.queue[0]; const opts = EVENT_TEXT[ev.type](ev).opts.map(o => o[0]); const want = (scn.choose || {})[ev.type]; resolveEvent(opts.includes(want) ? want : opts[0]); }

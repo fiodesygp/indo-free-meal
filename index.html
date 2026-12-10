@@ -756,20 +756,16 @@ const PARAMS = {
   CAP_CERT_COOK:{v:3000,unit:'portions/day',src:'sourced',note:'Maximum with a BNSP/LSP-certified cook.'},
   VEHICLE_PORTIONS:{v:750,unit:'portions/vehicle/run',src:'derived',note:'Record: 3,000/day needs 4 vehicles for one run, so 750 each.'},
   // ---- Money
-  PORTION_CEILING:{v:15000,unit:'Rp/portion',src:'sourced',note:'Total per portion (grade 4 up).'},
   FOOD_CEILING:{v:10000,unit:'Rp/portion',src:'sourced',note:'Raw-material ceiling.'},
   OPS_PER_PORTION:{v:3000,unit:'Rp/portion',src:'sourced',note:'Operations line.'},
   INCENTIVE_PER_PORTION:{v:2000,unit:'Rp/portion',src:'sourced',note:'Partner incentive per portion served, BGN Reg. 13/2026, eff. 5 Oct 2026.'},
-  PAYBACK_HORIZON_YR:{v:2.25,unit:'yr',src:'derived',note:"Midpoint of BGN's stated 2–2.5 year payback horizon."},
-  CAPEX_RENT:{v:1.0e9,unit:'Rp',src:'estimate',note:'Equipment-only capex for a partner who rents the facility (record).'},
-  NONVIABLE_ACTIVATION_CAP:{v:0.6,unit:'share',src:'estimate',note:'Share of planned kitchens that find a partner when the partner cannot recover capex inside the horizon.'},
   // ---- Prices of purchasable levers
   COST_INSPECTOR:{v:180e6,unit:'Rp/yr',src:'estimate',note:'Per inspector, salary and travel.'},
   INSPECTOR_KITCHENS:{v:8,unit:'kitchens/inspector',src:'estimate',note:'Kitchens one inspector can cover in a year.'},
   COST_TRAINING_KITCHEN:{v:60e6,unit:'Rp/yr/kitchen',src:'estimate',note:'Handler training to at least 50% of staff (anchor: Sambas standard, sourced).'},
   COST_SLHS_KITCHEN:{v:25e6,unit:'Rp/kitchen',src:'estimate',note:'Certificate application and remediation.'},
   SLHS_RUSH_MULT:{v:2,unit:'×',src:'estimate',note:'Rush certification cost multiplier.'},
-  COST_EXTRA_VEHICLE:{v:90e6,unit:'Rp/yr',src:'estimate',note:'Each vehicle beyond the siting fleet.'},
+  COST_EXTRA_VEHICLE:{v:90e6,unit:'Rp/yr',src:'estimate',note:'Each vehicle beyond the starting fleet (PERSONA.fleet: Sari\'s three vans).'},
   COST_STAGGER_PORTION:{v:300,unit:'Rp/portion',src:'estimate',note:'Extra cook shifts for per-run batches.'},
   COST_CORRECTIVE_KITCHEN:{get v(){return PARAMS.COST_TRAINING_KITCHEN.v;},unit:'Rp/yr/kitchen',src:'estimate',note:'Corrective plan: handler retraining only, priced as COST_TRAINING_KITCHEN. Its one batch per run is charged per portion (COST_STAGGER_PORTION), the single batch-per-run price everywhere. Was Rp150M for batches plus retraining, which double-counted: the batch cost alone is Rp300 × 2,500 × 200 = Rp150M a year at a standard kitchen.'},
   // ---- Safety model
@@ -782,8 +778,6 @@ const PARAMS = {
   INSPECTION_EFFECT:{v:0.55,unit:'share',src:'estimate',note:'Max reduction from full inspection coverage.'},
   TRAINING_EFFECT:{v:0.08,unit:'share',src:'estimate',note:'Reduction from handler training.'},
   CERT_EFFECT:{v:0.02,unit:'share',src:'estimate',note:'Certification barely moves process compliance (R3: almost all 2026 incident kitchens already held SLHS, sourced).'},
-  RENT_PENALTY:{v:0.06,unit:'share',src:'estimate',note:'Less control over facility standards when renting.'},
-  NONVIABLE_PENALTY:{v:0.10,unit:'share',src:'estimate',note:'Partners who cannot pay back cut corners.'},
   NC_MIN:{v:0.03,unit:'share',src:'estimate',note:'Clamp.'},
   NC_MAX:{v:0.9,unit:'share',src:'estimate',note:'Clamp.'},
   CAPSTRESS_KNEE:{v:0.85,unit:'utilisation',src:'estimate',note:'Utilisation above which crowding stress starts.'},
@@ -859,14 +853,6 @@ const REGIONS = {
   ]
 };
 
-const POSTURES = {
-  _src:{ramp:'estimate (share of planned kitchens active by year)'},
-  rows:[
-    {id:'cautious',label:'Certify first, ramp slowly',ramp:[0.35,0.70,1.0],slhs:'all',inspectors:2,desc:'Kitchens open only as fast as inspectors and certificates can follow.'},
-    {id:'balanced',label:'Steady ramp',ramp:[0.65,0.90,1.0],slhs:'drive',inspectors:1,desc:'Most kitchens open in year one; certification drive runs alongside.'},
-    {id:'aggressive',label:'Absorb the allocation',ramp:[1.0,1.0,1.0],slhs:'applied',inspectors:1,desc:'Every planned kitchen opens in year one. Certificates follow as kitchens apply.'},
-  ]
-};
 
 const SLHS_LEVELS = {
   _src:{p:'estimate (yearly chance an uncertified active kitchen gets certified). Anchor: ~52% of kitchens held SLHS by Apr 2026 (sourced).'},
@@ -924,8 +910,6 @@ const ADDONS = {
 };
 const ADDON_IDS = ['none','wholeFruit','cutFruit','uht','sambal'];
 const SHELF_PACK = {name:'Emergency pack: biscuits + sealed UHT milk',cost:6500,kcal:420,protein:10,fit:0.55,src:'estimate'};
-const ACTIVATION_STEPS = [0.35,0.5,0.65,0.8,0.9,1.0];
-const RADIUS_OPTIONS = [3,4.5,6,8];
 const TARGET_OPTIONS = [1000,1500,2000,2500,3000];
 
 const PAIRS = {
@@ -973,6 +957,9 @@ const NEIGHBOURS=[
   {id:'B',kitchen:'SPPG Batu Lima',head:'Agnes',hon:{en:'Ms.',id:'Bu'},cap:'std',fleet:2,certCooks:false,slhs:true,yearsActive:0,pastIncident:true,load:2200},
   {id:'C',kitchen:'SPPG Padang Sabu',head:'Frans',hon:{en:'Mr.',id:'Pak'},cap:'cert',fleet:3,certCooks:true,slhs:true,yearsActive:4,pastIncident:false,load:2400},
 ];
+/* The neighbours' fixed plan: a typical varied week, one batch, route order, no extra vehicles (estimate). */
+const NPC_WEEK=[{m:'M1',a:'none'},{m:'M3',a:'none'},{m:'M2',a:'none'},{m:'M4',a:'none'},{m:'M3',a:'none'}];
+const NPC_PLAN={extraFleet:{},batch:{},lastRun:'farthest',menu:NPC_WEEK};
 /* Recurring characters. Each speaks in 1–2 sentences, only at consequence moments (a request, an incident, a redirect,
    the end of a semester), with numbers filled in from the engine. */
 const CAST={
@@ -988,11 +975,11 @@ const CAST={
    morning, then the full two-year run. Before them, the entry (chapter 0) plays the explainer and the calibration, which assigns a display
    level (LEVELS, Section 3). The level changes presentation only; the engine never reads it.
    CHAPTER_SCOPE scopes the MBG engine per chapter: periods (null = PARAMS.PERIODS), whether events and weather are
-   drawn, and how many provinces the player runs. Chapter 3 does not use the semester engine. */
+   drawn. Chapter 3 does not use the semester engine. */
 const CHAPTER_IDS=[3,5];
 const CHAPTER_SCOPE={
-  3:{periods:null,events:false,regions:0},
-  5:{periods:null,events:true,regions:2},
+  3:{periods:null,events:false},
+  5:{periods:null,events:true},
 };
 
 /* ============ SECTION 2 · ENGINE ============ */
@@ -1002,7 +989,7 @@ let G;
 function resetGame(){
   const keep=G?{chapter:G.chapter,carry:G.carry,chTimes:G.chTimes}:{chapter:0,carry:{},chTimes:{}};
   G = {...keep,wu:null,phase:0,
-    dec:{posture:null,regions:[],regency:{},radius:{},siting:{},
+    dec:{regions:[],regency:{},radius:{},fleet:null,
       menu:[0,1,2,3,4].map(()=>({m:'M1',a:'none'})),  // Monday..Friday; repeats every week
       delivery:{batch:'single',lastRun:'farthest'}},
     plans:[],world:null,ctx:null,draft:null,eventLog:[],results:[],showDims:false,lastPhase:-1,ui:{activeRun:0,nRuns:1},review:null,anim:null,cuPending:false};
@@ -1012,7 +999,8 @@ function resetGame(){
 function chapterDefaults(){
   const n=G.chapter;
   if(n===3)G.wu={plan:{runs:3,runMenu:[0,1,2,3].map(()=>({m:'M1',a:'none'}))}};  // estimate: three runs, one menu
-  if(n===5){const m3=G.carry.menu3;if(m3&&m3.length)G.dec.menu=WEEK().map(d=>clone(m3[d%m3.length]));}  // Stage 1's run menus become the week
+  if(n===5){Object.assign(G.dec,{regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet});
+    const m3=G.carry.menu3;if(m3&&m3.length)G.dec.menu=WEEK().map(d=>clone(m3[d%m3.length]));}  // Stage 1's run menus become the week
 }
 /* Chapter end: what a finished chapter hands forward. */
 function chapterCarry(n){
@@ -1045,23 +1033,7 @@ function seedHex(salt){return fnv(decisionVector(salt)).toString(16).padStart(8,
 function region(id){const p=REGIONS.rows.find(r=>r.id===id);const ri=(G&&G.dec&&G.dec.regency&&G.dec.regency[id])||0;return Object.assign({},p.regencies[ri],{id,province:p.province,local:p.local,lon:p.lon,lat:p.lat});}
 const legMin=(rid,radius)=>radius/region(rid).speedKmh*60;
 const reachable=(rid,radius)=>Math.floor(region(rid).density*Math.PI*radius*radius);
-const capFor=target=>target>P('CAP_STD')?P('CAP_CERT_COOK'):P('CAP_STD');
 
-/* Structural plan for a region (counts follow directly from the player's own choices). */
-function regionPlan(rid){
-  const rad=G.dec.radius[rid], s=G.dec.siting[rid], reg=region(rid);
-  const reach=reachable(rid,rad);
-  const per=Math.max(50,Math.min(s.target,reach));
-  const n=Math.max(1,Math.ceil(reg.students/per));
-  const load=Math.round(reg.students/n);
-  const capex=s.tenure==='rent'?P('CAPEX_RENT'):reg.capexBuild;
-  const annual=load*P('OPERATING_DAYS')*P('INCENTIVE_PER_PORTION');
-  const payback=capex/annual;
-  const runs=Math.ceil(load/(s.fleet*P('VEHICLE_PORTIONS')));
-  const leg=legMin(rid,rad);
-  return {n,load,cap:capFor(s.target),capex,annual,payback,viable:payback<=P('PAYBACK_HORIZON_YR'),runs,leg,constrained:reach<s.target,legBreach:leg>P('LEG_CAP_MIN'),radiusBreach:rad>P('RADIUS_CAP_KM')};
-}
-function maxPlannedRuns(){return Math.max(1,...G.dec.regions.map(r=>regionPlan(r).runs));}
 
 /* ---- Geography: schematic, generated per invented regency (O4). Deterministic from the region id.
    Settled area = students / density, so the map agrees with the engine's reach arithmetic.
@@ -1104,9 +1076,9 @@ function regionGeo(rid){
 }
 /* Kitchen sites: weighted k-means on schools, ordered west to east along a nearest-neighbour path,
    then a capacitated assignment so each site carries about the engine's per-kitchen load. */
-function kitchenLayout(rid){
-  const rp=regionPlan(rid),key=rid+'|'+region(rid).rgid+'|'+rp.n;if(LAYOUT_CACHE[key])return LAYOUT_CACHE[key];
-  const S=regionGeo(rid).schools,n=rp.n,d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);let C;
+function kitchenLayout(rid,n,load){
+  const key=rid+'|'+region(rid).rgid+'|'+n+'|'+load;if(LAYOUT_CACHE[key])return LAYOUT_CACHE[key];
+  const S=regionGeo(rid).schools,d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);let C;
   if(n>=S.length){C=S.map(s=>({x:s.x,y:s.y}));let j=0;while(C.length<n){const s=S[j%S.length];j++;C.push({x:s.x+0.35*Math.cos(j),y:s.y+0.35*Math.sin(j)});}}
   else{
     const first=S.reduce((a,b)=>b.s>a.s?b:a);C=[{x:first.x,y:first.y}];const md=S.map(s=>d(s,C[0]));
@@ -1117,7 +1089,7 @@ function kitchenLayout(rid){
   }
   const left=C.slice(),ord=[];let cur=left.reduce((a,b)=>b.x<a.x?b:a);
   while(left.length){left.splice(left.indexOf(cur),1);ord.push(cur);if(!left.length)break;const c0=cur;cur=left.reduce((a,b)=>d(b,c0)<d(a,c0)?b:a);}
-  const capL=rp.load*1.25,sites=ord.map(c=>({x:c.x,y:c.y,schools:[]}));let asg;
+  const capL=load*1.25,sites=ord.map(c=>({x:c.x,y:c.y,schools:[]}));let asg;
   for(let it=0;it<6;it++){ // capacity-aware Lloyd: assign under the cap, then re-centre each site on its schools
     const load=sites.map(()=>0),pairs=[];asg=new Array(S.length).fill(-1);
     S.forEach((s,i)=>sites.forEach((k,j)=>pairs.push([d(s,k),i,j])));pairs.sort((a,b)=>a[0]-b[0]);
@@ -1141,8 +1113,8 @@ function varietyMult(menu,swap){const ids=new Set(menu.map((d,i)=>(swap&&swap[i]
 const WEEK=()=>[0,1,2,3,4];
 /* One kitchen's day: runs, holds, safe fractions */
 function kitchenOps(k,plan,ctx,day,legMult){
-  day=day||0;
-  const fleet=k.fleet+(plan.extraFleet[k.rid]||0);
+  day=day||0;if(k.npc)plan=NPC_PLAN;  // the neighbours run their own fixed plan
+  const fleet=k.fleet+((plan.extraFleet&&plan.extraFleet[k.rid])||0);
   const vp=P('VEHICLE_PORTIONS');
   const load=Math.max(0,k.load);
   const runs=Math.max(1,Math.ceil(load/(fleet*vp)));
@@ -1159,7 +1131,7 @@ function kitchenOps(k,plan,ctx,day,legMult){
     const hold=P('COOL_MIN')+P('PACK_MIN')+L+i*gap+early;
     const slot=day;  // every run that day carries the day's meal
     const rm=plan.runMenu&&plan.runMenu[i];  // Chapter 3 only: a meal chosen per run
-    const menu=rm?rm.m:(ctx&&ctx.menuSwap&&ctx.menuSwap[day])||plan.menu[day].m;
+    const menu=rm?rm.m:(ctx&&!k.npc&&ctx.menuSwap&&ctx.menuSwap[day])||plan.menu[day].m;
     const addon=rm?rm.a:plan.menu[day].a;
     const S=mealS(menu,addon,hold);
     out.push({i,slot,portions,leg:L,hold,menu,addon,S,overLimit:hold>P('HOLD_LIMIT_MIN'),legBreach:L>P('LEG_CAP_MIN')});
@@ -1170,41 +1142,41 @@ function kitchenOps(k,plan,ctx,day,legMult){
 function noncompliance(k,plan,ctx){
   const ya=Math.floor(k.yearsActive/2);  // yearsActive counts semesters
   const base=ya===0?P('NC_NEW'):ya===1?P('NC_SECOND'):P('NC_MATURE');
+  if(k.npc)return clamp(base-(k.certified?P('CERT_EFFECT'):0),P('NC_MIN'),P('NC_MAX'));  // neighbours: no inspectors or training
   const cov=Math.min(1,(plan.inspectors[k.rid]*P('INSPECTOR_KITCHENS'))/Math.max(1,ctx.activeCount[k.rid]));
   let nc=base*(1-P('INSPECTION_EFFECT')*cov);
   if(plan.training[k.rid])nc-=P('TRAINING_EFFECT');
   if(k.certified)nc-=P('CERT_EFFECT');
-  if(G.dec.siting[k.rid].tenure==='rent')nc+=P('RENT_PENALTY');
-  if(!G.world.viable[k.rid])nc+=P('NONVIABLE_PENALTY');
   return clamp(nc,P('NC_MIN'),P('NC_MAX'));
 }
 function capStress(u){const kn=P('CAPSTRESS_KNEE');let s=1;if(u>kn)s+=2*(Math.min(u,1)-kn)/(1-kn);if(u>1)s+=2*(u-1)/0.2;return s;}
 function hazard(k,ops,nc){let hz=P('HAZARD_BASE')+P('HAZARD_K')*ops.riskShare*(P('NC_FLOOR_WEIGHT')+nc)*capStress(ops.util);if(ops.breach)hz*=P('BREACH_MULT');if(k.corrective)hz*=P('CORRECTIVE_MULT');return hz;}
 
+/* The world: Sari's kitchen (PERSONA) and her neighbours (NEIGHBOURS), all open from the first semester, on the same
+   physics. Sari's kitchen is the one the player runs; the neighbours (npc: their letter) follow NPC_PLAN. */
+function kitchenProfiles(){return[{id:PLAYER_KITCHEN,npc:false,load:personaLoad(),cap:P('CAP_CERT_COOK'),fleet:G.dec.fleet||PERSONA.fleet,certified:PERSONA.slhs,yearsActive:PERSONA.yearsActive},
+  ...NEIGHBOURS.map(n=>({id:n.kitchen,npc:n.id,load:n.load||sum(n.schools.map(s=>s.n)),cap:P(n.cap==='cert'?'CAP_CERT_COOK':'CAP_STD'),fleet:n.fleet,certified:n.slhs,yearsActive:n.yearsActive}))];}
+function layoutFor(rid){const pr=kitchenProfiles();return kitchenLayout(rid,pr.length,Math.round(sum(pr.map(p=>p.load))/pr.length));}
 function initWorld(){
-  const w={kitchens:[],viable:{},trust:{},chains:[],regionFix:{},forceCert:false,menuPortions:{}};
-  for(const rid of G.dec.regions){
-    const rp=regionPlan(rid);w.viable[rid]=rp.viable;w.trust[rid]=1;
-    const lay=kitchenLayout(rid);
-    for(let i=0;i<rp.n;i++)w.kitchens.push({x:lay.sites[i].x,y:lay.sites[i].y,id:`K-${rid}-${String(i+1).padStart(2,'0')}`,rid,idx:i,baseLoad:rp.load,load:rp.load,cap:rp.cap,fleet:G.dec.siting[rid].fleet,certified:false,active:false,activatedYear:null,yearsActive:0,suspendedYear:null,suspended:false,pendingChain:null,corrective:false,redirectIn:0,chainIds:[],incidents:[]});
-  }
-  w.students=sum(G.dec.regions.map(r=>region(r).students));
+  const rid=PLAYER_RID,w={kitchens:[],trust:{[rid]:1},chains:[],regionFix:{},forceCert:false,menuPortions:{}},lay=layoutFor(rid);
+  kitchenProfiles().forEach((p,i)=>w.kitchens.push({x:lay.sites[i].x,y:lay.sites[i].y,id:p.id,npc:p.npc,rid,idx:i,baseLoad:p.load,load:p.load,cap:p.cap,fleet:p.fleet,certified:p.certified,active:true,activatedYear:0,yearsActive:p.yearsActive,suspendedYear:null,suspended:false,pendingChain:null,corrective:false,redirectIn:0,chainIds:[],incidents:[]}));
   G.world=w;
 }
+const playerKitchen=()=>G.world.kitchens.find(k=>!k.npc);
+/* Sari's kitchen as planned, before the world exists or for a forecast: her children, cap and chosen fleet. */
+const planKitchen=()=>({rid:PLAYER_RID,load:personaLoad(),cap:P('CAP_CERT_COOK'),fleet:G.dec.fleet||PERSONA.fleet,corrective:false,redirectIn:0});
 
 /* Posture ramps are given per year; semester p sits at year (p+1)/2, so interpolate. */
-function rampAt(post,p){const t=(p-1)/2,i=Math.floor(t),f=t-i,r=post.ramp;return i>=r.length-1?r[r.length-1]:r[i]+(r[i+1]-r[i])*f;}
 function defaultPlan(y){
-  const post=POSTURES.rows.find(p=>p.id===G.dec.posture)||POSTURES.rows[1];const regs=G.dec.regions;const w=G.world;
-  if(y===1)return{activation:rampAt(post,1),inspectors:Object.fromEntries(regs.map(r=>[r,post.inspectors])),training:Object.fromEntries(regs.map(r=>[r,false])),slhs:post.slhs,extraFleet:Object.fromEntries(regs.map(r=>[r,0])),batch:Object.fromEntries(regs.map(r=>[r,G.dec.delivery.batch])),lastRun:G.dec.delivery.lastRun,menu:clone(G.dec.menu)};
+  const regs=G.dec.regions,w=G.world;
+  if(y===1)return{inspectors:Object.fromEntries(regs.map(r=>[r,1])),training:Object.fromEntries(regs.map(r=>[r,false])),slhs:'drive',batch:Object.fromEntries(regs.map(r=>[r,G.dec.delivery.batch])),lastRun:G.dec.delivery.lastRun,menu:clone(G.dec.menu)};
   const p=clone(G.plans[y-2]);
-  p.activation=Math.max(p.activation,rampAt(post,y));
   for(const rid of Object.keys(w.regionFix))p.batch[rid]='staggered';
   return p;
 }
 
 /* ---- Year cycle: begin -> pre-events -> simulate -> post-events -> finalize ---- */
-/* The network a semester runs on, without touching the world: who is open (activation, capped by partner viability),
+/* The network a semester runs on, without touching the world: who is open,
    who is suspended this semester, and each open kitchen's load after the suspended kitchens' children are redirected
    to their two nearest open kitchens (R4). beginYear() applies it and prices it with mealsAtFullService(). moves lists
    each redirect in order (to:null = no open kitchen nearby, the children go unfed). */
@@ -1212,9 +1184,7 @@ function semesterNetwork(y,plan){
   const w=G.world,out={kitchens:[],moves:[]};
   for(const rid of G.dec.regions){
     const ks=w.kitchens.filter(k=>k.rid===rid);
-    const capShare=w.viable[rid]?1:P('NONVIABLE_ACTIVATION_CAP');
-    const target=Math.ceil(ks.length*Math.min(plan.activation,capShare));
-    const st=ks.map((k,i)=>({k,active:k.active||i<target,suspended:k.suspendedYear===y,load:k.baseLoad,redirectIn:0}));
+    const st=ks.map(k=>({k,active:k.active,suspended:k.suspendedYear===y,load:k.baseLoad,redirectIn:0}));
     const act=st.filter(s=>s.active&&!s.suspended);
     for(const s of st.filter(s=>s.active&&s.suspended)){
       const nb=act.slice().sort((a,b)=>Math.hypot(a.k.x-s.k.x,a.k.y-s.k.y)-Math.hypot(b.k.x-s.k.x,b.k.y-s.k.y)||a.k.idx-b.k.idx).slice(0,2);
@@ -1237,19 +1207,17 @@ function beginYear(y,plan){
   const ctx={y,plan,stage:'pre',queue:[],events:[],detour:{},lostDays:{},shelfDays:{},costMult:{},menuSwap:null,priceAbsorb:null,proteinTrim:null,activeCount:{},unservedRedirect:0,newlyCert:0,certCost:0,notes:[]};
   ctx.preRng=rngFrom(fnv(decisionVector('pre'+y)));
   const net=semesterNetwork(y,plan);
-  // 1. Activation, limited by partner viability
-  for(const s of net.kitchens)if(s.active&&!s.k.active){s.k.active=true;s.k.activatedYear=y;}
-  // 2. Suspensions decided last year take effect now
+  // 1. Suspensions decided last year take effect now
   w.kitchens.forEach(k=>{k.suspended=k.suspendedYear===y;k.load=k.baseLoad;k.redirectIn=0;k.chainIds=[];});
-  // 3. Certification
+  // 2. Certification: Sari's kitchen only (the neighbours' certificates are fixed)
   const pc=1-Math.pow(1-SLHS_LEVELS[plan.slhs].p,PF());  // yearly chance, per semester
-  for(const k of w.kitchens.filter(k=>k.active&&!k.suspended&&!k.certified)){
+  for(const k of w.kitchens.filter(k=>!k.npc&&k.active&&!k.suspended&&!k.certified)){
     const rush=w.forceCert||plan.slhs==='all';
     if(ctx.preRng()<(w.forceCert?1:pc)){k.certified=true;ctx.newlyCert++;ctx.certCost+=P('COST_SLHS_KITCHEN')*(rush?P('SLHS_RUSH_MULT'):1);}
   }
   w.forceCert=false;
-  // 4. Redirect: suspended kitchens' children go to the nearest open kitchens (R4), as semesterNetwork() worked out
-  for(const rid of G.dec.regions)ctx.activeCount[rid]=w.kitchens.filter(k=>k.rid===rid&&k.active&&!k.suspended).length;
+  // 3. Redirect: suspended kitchens' children go to the nearest open kitchens (R4), as semesterNetwork() worked out
+  for(const rid of G.dec.regions)ctx.activeCount[rid]=w.kitchens.filter(k=>!k.npc&&k.rid===rid&&k.active&&!k.suspended).length;  // Sari's open kitchens: what her inspectors cover
   for(const x of net.moves){
     const s=x.from,chain=w.chains.find(c=>c.id===s.pendingChain);
     if(!x.to){ctx.unservedRedirect+=s.baseLoad;if(chain)chain.lost=(chain.lost||0)+s.baseLoad;continue;}
@@ -1262,17 +1230,18 @@ function beginYear(y,plan){
     const b=kitchenOps(Object.assign({},kn,{load:r.loadBefore,redirectIn:0}),plan,null),a=kitchenOps(kn,plan,null);
     Object.assign(r,{loadAfter:kn.load,runsBefore:b.nRuns,runsAfter:a.nRuns,holdBefore:b.lastHold,holdAfter:a.lastHold,menuLast:a.runs[a.runs.length-1].menu,overCap:kn.load>kn.cap});
   }
-  // 5. Costs: oversight (inspectors, training, extra vehicles, corrective plans, certificates) and meals are funded in full
+  // 4. Sari's costs beyond meals (inspectors, training, vans beyond her starting fleet, corrective plans, certificates)
   const regs=G.dec.regions;let ov=ctx.certCost;
   for(const rid of regs){
     const n=ctx.activeCount[rid];
-    ov+=plan.inspectors[rid]*P('COST_INSPECTOR')+(plan.training[rid]?n*P('COST_TRAINING_KITCHEN'):0)+plan.extraFleet[rid]*n*P('COST_EXTRA_VEHICLE');
+    ov+=plan.inspectors[rid]*P('COST_INSPECTOR')+(plan.training[rid]?n*P('COST_TRAINING_KITCHEN'):0);
   }
-  ov+=w.kitchens.filter(k=>k.active&&!k.suspended&&k.corrective).length*P('COST_CORRECTIVE_KITCHEN');
+  ov+=Math.max(0,(G.dec.fleet||PERSONA.fleet)-PERSONA.fleet)*P('COST_EXTRA_VEHICLE');
+  ov+=w.kitchens.filter(k=>!k.npc&&k.active&&!k.suspended&&k.corrective).length*P('COST_CORRECTIVE_KITCHEN');
   ov=ctx.certCost+(ov-ctx.certCost)*PF();  // yearly running costs, charged per semester; certificates are one-off
   ctx.oversight=ov;
-  const planned=mealsAtFullService(w.kitchens.filter(k=>k.active&&!k.suspended),plan);
-  ctx.plannedCost=planned;ctx.plannedServed=sum(w.kitchens.filter(k=>k.active&&!k.suspended).map(k=>k.load));
+  const mine=w.kitchens.filter(k=>!k.npc&&k.active&&!k.suspended),planned=mealsAtFullService(mine,plan);
+  ctx.plannedCost=planned;ctx.plannedServed=sum(mine.map(k=>k.load));
   ctx.queue=drawPreEvents(ctx);
   ctx.weather=drawWeather(ctx);
   G.ctx=ctx;advance();
@@ -1319,7 +1288,7 @@ const nutrientScore=(kcal,protein)=>0.5*Math.min(1,kcal/P('KCAL_TARGET'))+0.5*Ma
 function simulateYear(ctx){
   const w=G.world,plan=ctx.plan,D=P('PERIOD_DAYS'),YD=P('OPERATING_DAYS');
   ctx.simRng=rngFrom(fnv(decisionVector('sim'+ctx.y)));const r=ctx.simRng;
-  let served=0,nutr=0,food=0,ops=0,victims=0,eventCost=0;
+  let served=0,nutr=0,food=0,ops=0,victims=0,eventCost=0,npcServed=0,npcVictims=0;
   ctx.rows=[];ctx.incidents=[];ctx.menuUse={};ctx.uptakeByRegion={};
   for(const k of w.kitchens){
     const row={id:k.id,rid:k.rid,certified:k.certified,cap:k.cap,load:k.load,corrective:k.corrective,chainIds:k.chainIds.slice(),redirectIn:k.redirectIn,
@@ -1350,9 +1319,10 @@ function simulateYear(ctx){
       const wts=cand.map(x=>x.portions*Math.max(0.001,1-x.S)),tot=sum(wts);let u=r()*tot,worst=cand[0];for(let i=0;i<cand.length;i++){u-=wts[i];if(u<=0){worst=cand[i];break;}}
       const v=Math.max(P('MIN_VICTIMS'),Math.round(worst.portions*Math.max(0.02,1-worst.S)*P('ATTACK_RATE')*(0.6+0.8*r())));
       const inc={kid:k.id,rid:k.rid,run:worst.i+1,dow:worst.slot,hold:worst.hold,menu:worst.menu,S:worst.S,victims:v,major:v>=P('MAJOR_VICTIMS'),certified:k.certified,chainIds:k.chainIds.slice(),wasCorrective:k.corrective,nRuns:o.nRuns,util:o.util};
-      ctx.incidents.push(inc);k.incidents.push({y:ctx.y,victims:v});victims+=v;row.incident=v;
+      inc.npc=k.npc;ctx.incidents.push(inc);k.incidents.push({y:ctx.y,victims:v});if(k.npc)npcVictims+=v;else victims+=v;row.incident=v;
       for(const cid of k.chainIds){const c=w.chains.find(c=>c.id===cid);if(c)c.second.push({kid:k.id,y:ctx.y,victims:v});}
     }
+    if(k.npc){npcServed+=k.load*days;continue;}  // the neighbours: children served, for the region's counters
     for(const od of week)for(const run0 of od.runs){
       const run=Object.assign({},run0,{portions:run0.portions/5});  // one school day in five
       const mp=mealProps(run.menu,run.addon);
@@ -1370,13 +1340,14 @@ function simulateYear(ctx){
       const mu=ctx.menuUse[run.menu];mu.portions+=run.portions*normD;mu.up+=run.portions*normD*up;mu.score+=run.portions*normD*score;
     }
   }
-  Object.assign(ctx,{served,nutr,foodSpend:food,opsSpend:ops,victims,eventCost});
+  Object.assign(ctx,{served,nutr,foodSpend:food,opsSpend:ops,victims,eventCost,npcServed,npcVictims});
 }
 
 function drawPostEvents(ctx){
   if(!CH().events)return[];  // a chapter scoped without events counts incidents but raises no popups
   const r=ctx.simRng,evs=[],w=G.world;
-  if(ctx.incidents.length)evs.push({type:'incident',list:ctx.incidents});
+  const mine=ctx.incidents.filter(i=>!i.npc);  // the player answers incidents in her own kitchen only
+  if(mine.length)evs.push({type:'incident',list:mine});
   const major=ctx.incidents.some(i=>i.major);
   if((ctx.incidents.length>=P('SWEEP_THRESHOLD')||major)&&r()<P('SWEEP_P'))
     evs.push({type:'sweep',uncert:w.kitchens.filter(k=>k.active&&!k.suspended&&!k.certified).map(k=>k.id)});
@@ -1404,17 +1375,21 @@ function applyPostChoice(ctx,ev,ch){
 function finalizeYear(ctx){
   const w=G.world,D=P('PERIOD_DAYS');
   const spend=ctx.foodSpend+ctx.opsSpend+ctx.oversight+ctx.eventCost;
-  const reach=100*Math.min(1,ctx.served/(w.students*D));
+  /* Reach: children Sari served ÷ children she was asked to feed (her own schools plus any redirected to her). */
+  const asked=sum(w.kitchens.filter(k=>!k.npc).map(k=>k.baseLoad+k.redirectIn))*D;
+  const reach=asked>0?100*Math.min(1,ctx.served/asked):0;
   const nutrition=ctx.served>0?100*ctx.nutr/ctx.served:0;
   const v100k=ctx.served>0?ctx.victims/ctx.served*1e5:0;
   const safety=100*Math.exp(-v100k/P('SAFETY_SCALE'));
-  const L={reach,nutrition,safety,spend,served:ctx.served,victims:ctx.victims,v100k};
+  const L={reach,nutrition,safety,spend,served:ctx.served,asked,victims:ctx.victims,v100k,npcVictims:ctx.npcVictims};
   L.delivered=(reach+nutrition)/2;L.exposure=safety;L.score=overallScore(L);
   for(const rid of G.dec.regions){
-    const inc=ctx.incidents.filter(i=>i.rid===rid);
+    const inc=ctx.incidents.filter(i=>i.rid===rid&&!i.npc);  // parents' trust in Sari's meals: her own incidents
     w.trust[rid]=clamp(w.trust[rid]+P('TRUST_RECOVERY')*PF()-P('TRUST_HIT_INCIDENT')*inc.length-P('TRUST_HIT_MAJOR')*inc.filter(i=>i.major).length,P('TRUST_FLOOR'),1);
   }
   L.trustNext=clone(w.trust);
+  // A neighbour with an incident is suspended next semester by the regulator (not the player's call)
+  for(const inc of ctx.incidents.filter(i=>i.npc))suspendKitchen(w.kitchens.find(k=>k.id===inc.kid),ctx.y+1,'incident at a neighbouring kitchen');
   w.kitchens.forEach(k=>{if(k.active&&!k.suspended)k.yearsActive++;});
   ctx.ledger=L;ctx.seed=seedHex('sim'+ctx.y);
   ctx.chainsThisYear=w.chains.filter(c=>c.year===ctx.y).map(c=>c.id);
@@ -1490,7 +1465,7 @@ function T(s,v){
 }
 T.missing=new Set();
 const LOCALE={en:'en-US',id:'id-ID'};
-let PHASES=[['brief','Brief'],['setup1','Launch posture'],['setup2','Provinces'],['kitchens','Kitchens'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Scorecard'],['debrief','Debrief']];
+let PHASES=[['brief','Brief'],['kitchens','Your kitchen'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Scorecard'],['debrief','Debrief']];
 /* Semester p (1..4) lives at G.phase = YEAR_PHASE0 + p; the engine's ctx.y is the semester index. Both this and the
    nav categories are read off PHASES, so removing a set-up page cannot shift them out of step. */
 let YEAR_PHASE0=PHASES.findIndex(p=>p[0]==='year')-1;
@@ -1537,18 +1512,6 @@ const g=(key,text)=>`<span class="g" tabindex="0" data-tip="${esc(glossTxt(key))
    Each entry: t = title, th = the supply-chain idea it rests on, calc = what this simulation computes,
    lab = where its numbers come from (sourced | derived | estimate, as in PARAMS). BI in INFO_L. */
 const INFO={
-  coverage:{t:'Cluster radius: a coverage-location problem',
-    th:'Set-covering location (Toregas et al., 1971): every demand point must lie within a service distance S of some facility, and you want as few facilities as possible. A tighter S means more facilities.',
-    calc:'Children one kitchen can reach = density × π × r²\nKitchens needed = ⌈students ÷ min(kitchen size, reach)⌉\nFar-edge travel time = r ÷ road speed × 60 min',
-    lab:'6 km / 30 min rule: sourced. Density and road speed: estimates per regency.'},
-  facility:{t:'Kitchen size: scale versus distance',
-    th:'Facility-location trade-off (the p-median family, Hakimi 1964): fewer, larger facilities spread fixed cost but lengthen deliveries; more, smaller ones shorten routes but multiply fixed cost and oversight.',
-    calc:'Portions per kitchen = students ÷ kitchens (even split)\nSpare capacity = cap − load; cap 2,500, or 3,000 with a certified cook',
-    lab:'Caps: sourced. Even split: modelling simplification.'},
-  breakeven:{t:'Partner viability: break-even and payback',
-    th:'Capital budgeting, from the SPPG partner\'s side (not the government\'s): an investor commits only if the asset pays back inside their horizon. Break-even is where income covers running costs, staff salaries included; payback is when the investment is earned back and profit begins. Revenue paid per unit served makes both depend on volume and operating days.',
-    calc:'Annual income = portions/day × 200 days × Rp2,000\nPayback (years) = build cost ÷ annual income\nViable if payback ≤ 2.25 years; otherwise only 60% of planned kitchens find a partner',
-    lab:'Rp2,000 and the 2–2.5 year horizon: sourced. 200 days: derived. Build costs and the 60%: estimates.'},
   fleet:{t:'Vehicles and runs: capacitated multi-trip routing',
     th:'Vehicle routing with capacity limits and multiple trips: when one load cannot carry the day\'s demand, vehicles must return and go again, and each extra trip adds a full round trip to the last delivery.',
     calc:'Runs per kitchen = ⌈portions ÷ (vehicles × 750)⌉\nRound trip = 2 × far-edge travel time',
@@ -1569,10 +1532,6 @@ const INFO={
     th:'Predictive microbiology (lag-phase growth models such as Baranyi & Roberts, 1994): bacteria first adapt (lag), then multiply exponentially. In a meal, the first component to fail decides the meal, like a series system in reliability engineering.',
     calc:'Component safe share S(t) = 1 until lag λ, then 0.5^((t − λ) ÷ h)\nMeal S(t) = minimum over its components (including add-ons)\nPortions at risk on a run = portions × (1 − S(held time))',
     lab:'Curve shape: sourced food science. Each dish\'s λ and h: estimates, revealed in the debrief.'},
-  utilisation:{t:'Crowding: utilisation and congestion',
-    th:'Queueing theory (Kingman\'s formula): waiting grows with ρ ÷ (1 − ρ), so delays and errors rise sharply as a resource nears full utilisation, long before it is "full".',
-    calc:'Utilisation ρ = load ÷ cap\nStress = 1 below ρ 0.85, rising to 3 at ρ 1, and faster beyond',
-    lab:'0.85 knee and the stress curve: estimates.'},
   hazard:{t:'Incidents: a hazard rate, not a dice roll',
     th:'Reliability hazard models: failures arrive as a rate driven by stressors, so the yearly chance of at least one failure is 1 − e^(−hazard).',
     calc:'hazard = 0.015 + 1.3 × share at risk × (0.4 + non-compliance) × crowding stress (a yearly rate)\n×1.5 if a rule is broken, ×0.6 under a corrective plan\nP(incident this semester) = 1 − e^(−hazard × ½)',
@@ -1581,10 +1540,6 @@ const INFO={
     th:'Learning curves (new operations make more errors) and monitoring capacity in principal-agent settings: inspection reduces shirking only in proportion to how much of the network it can actually reach.',
     calc:'Base non-compliance: 0.35 in year 1, 0.25 in year 2, 0.20 after\nInspection coverage = inspectors × 8 ÷ open kitchens (max 1)\nNon-compliance = base × (1 − 0.55 × coverage) − training 0.08 − certificate 0.02 (+0.06 if rented, +0.10 if partner non-viable)',
     lab:'Anchor that new kitchens fail more: sourced. All coefficients: estimates.'},
-  ramp:{t:'Ramp-up: capacity expansion pace',
-    th:'Capacity ramp-up: expanding faster than supporting functions (inspection, training) can follow raises failure rates in the new capacity.',
-    calc:'Kitchens open = ⌈planned × min(ramp share, 60% if partners are non-viable)⌉\nOpening order: west to east along the regency',
-    lab:'Posture ramps: estimates.'},
   pooling:{t:'Redirects: capacity pooling and cascading failure',
     th:'Risk pooling relies on spare capacity in the pool. When a node fails and its demand moves to neighbours with little slack, the shock propagates: a cascading failure, as in power grids and tightly coupled supply networks.',
     calc:'Suspended kitchen\'s load is split between its 2 nearest open kitchens\nReceivers\' load rises → more runs → longer holds → higher hazard next year\nTheir last leg × 1.5 (schools outside their cluster)',
@@ -1803,8 +1758,6 @@ function statusFromRows(c,rid){return c.rows.filter(r=>r.rid===rid).map(r=>({kid
   title:kitTitle(r.id,r.status,r.load,r.cap,r.nRuns,r.incident,r.certified,r.chainIds&&r.chainIds.length)}));}
 function currentKs(rid,hl,inc,y){return G.world.kitchens.filter(k=>k.rid===rid).map(k=>({kid:k.id,st:!k.active?'closed':k.suspended?'susp':'open',pop:y&&k.activatedYear===y,hl:hl.includes(k.id),inc:inc.includes(k.id),
   title:kitTitle(k.id,!k.active?'not open':k.suspended?'suspended':'open',k.load,null,0,0,k.certified,false)}));}
-function previewKs(rid,y,act){const ks=G.world.kitchens.filter(k=>k.rid===rid),tgt=Math.ceil(ks.length*act);
-  return ks.map((k,i)=>{const st=k.suspendedYear===y?'susp':(k.active||i<tgt)?'open':'closed';return{kid:k.id,st,title:`${k.id} · ${T(st==='susp'?'suspended this semester':st==='open'?(k.active?'open':'planned to open this semester'):'not yet open')}${k.certified?' · SLHS':''}`};});}
 function arrowsFor(y,rid){const w=G.world,idx=id=>w.kitchens.find(k=>k.id===id).idx;return w.chains.filter(c=>c.year===y&&c.rid===rid).flatMap(c=>c.redirects.map(r=>[idx(c.origin),idx(r.to)]));}
 const mapsRow=(fn,status)=>`<div class="maps">${G.dec.regions.map(rid=>`<div><h4 class="maph">${KAB(region(rid))}, ${PROV(region(rid))}</h4>${fn(rid)}</div>`).join('')}</div>${mapLegend(status)}`;
 
@@ -1884,9 +1837,9 @@ function briefBackground(){
 <p class="mute hint">${T('Source: UNICEF Indonesia fact sheet, July 2025 (prevalence data from SSGI 2024 and SKI 2023).')}</p></div>`;
 }
 function missionCard(){
-  const must=[['clock','Every meal is eaten within 4 hours of the end of cooking, on every run, every day.'],['kitchen','Every school is reached within 6 km and 30 minutes, and no kitchen is pushed past what it can cook.'],['fed','Children are fed on as many school days as possible, with meals they will actually eat.']];
-  return`<div class="card mission fade"><p class="eyebrow">${T('Your mission')}</p><h3>${T('Run the school channel of MBG in two regencies for four semesters.')}</h3>
-<p>${T('You decide where kitchens go and how big they are, what children eat each day of the week, and how hard you push the rollout. Then you live with the consequences, one semester at a time.')}</p>
+  const must=[['clock','Every meal is eaten within 4 hours of the end of cooking, on every run, every day.'],['kitchen','Every school is reached within 6 km and 30 minutes, and your kitchen is not pushed past what it can cook.'],['fed','Children are fed on as many school days as possible, with meals they will actually eat.']];
+  return`<div class="card mission fade"><p class="eyebrow">${T('Your mission')}</p><h3>${T('Feed your children well and safely for four semesters.')}</h3>
+<p>${T('You decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe. Then you live with the consequences, one semester at a time.')}</p>
 <h4>${T('You are responsible for making sure that:')}</h4><ul class="musts">${must.map(([ic,t])=>`<li>${ICONS[ic]('')}<span>${T(t)}</span></li>`).join('')}</ul>
 <h4>${T('How you will be judged')}</h4><div class="teaser"><div><b>${T(PAIRS.delivered.label)}</b><span>${T('Did the food arrive, and was it eaten?')}</span></div><div><b>${T(PAIRS.exposure.label)}</b><span>${T('Who got hurt?')}</span></div></div>
 <p class="mute">${T('Each score is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.')}</p></div>`;
@@ -1904,8 +1857,8 @@ const BRIEF_ITEMS={
   scale:()=>`<div class="card bitem wide"><div class="bhead">${ICONS.scale(T('The scale'))}<div class="big">${T('57M')}</div></div><h3>${T('The scale')}</h3><p>${T('Nationally, about 27,000 kitchens feed about 57 million people a day (October 2026), against an original target of 82.9 million.')}</p></div>`,
 };
 /* Stage 2's brief (chapter 5): the mission and the scale. The rules and the clock were met in the intro and Stage 1. */
-VIEWS.brief=()=>`<div class="card hero fade"><div class="herotitle">${logoSvg('big')}<div><p class="eyebrow">${chPos(5)} · ${T('Briefing · about two minutes')}</p><p class="kicker">Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</p><h2>${gameTitle()}</h2></div></div><p class="tagline">${T('Every meal has four hours to reach a child. Build the network that wins the race, for two years, on a budget.')}</p>
-<p class="lead">${T('You are setting up the school channel of Indonesia\'s free meals programme, {mbg}, in two pilot {regencies}, for two operating years, played as four semesters. Your job is physical flow: food from a kitchen to a child before it can harm them, under a budget and a clock.',{mbg:g('MBG',T('Makan Bergizi Gratis (Free Nutritious Meals)')),regencies:g('kabupaten',T('regencies'))})}</p></div>
+VIEWS.brief=()=>`<div class="card hero fade"><div class="herotitle">${logoSvg('big')}<div><p class="eyebrow">${chPos(5)} · ${T('Briefing · about two minutes')}</p><p class="kicker">Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</p><h2>${gameTitle()}</h2></div></div><p class="tagline">${T('Every meal has four hours to reach a child. Your kitchen runs that race every school day, for two years.')}</p>
+<p class="lead">${T('{who}, you run {kitchen}, one kitchen of {mbg} in {kab}, {province}, for two school years, played as four semesters. Your job is physical flow: food from your kitchen to {n} children before it can harm them, against the clock.',{who:youName(),kitchen:PLAYER_KITCHEN,mbg:g('MBG',T('Makan Bergizi Gratis (Free Nutritious Meals)')),kab:KAB(region(PLAYER_RID)),province:PROV(REGIONS.rows.find(r=>r.id===PLAYER_RID)),n:num(personaLoad())})}</p></div>
 ${missionCard()}<div class="bgrid fade">${BRIEF_ITEMS.scale()}</div>`+navRow(nextLbl(shownPhase()+1));
 
 /* ---------- Chapters: briefs, bridge cards ---------- */
@@ -1971,47 +1924,34 @@ VIEWS.level=()=>{const L=LEVELS[G.carry.level||'advanced'];
    what is pre-filled, how much the holding meter explains, how the ledger is weighted, and the hints. A locked
    control keeps the value the plan already holds, so the same decisions give the same results at every level. */
 const LV=()=>G.carry.level||'advanced';
-/* Semester (Stage 2) in which each group of per-semester plan decisions opens. delivery = cooking batch, who eats
-   last and extra vehicles; safety = inspectors, training and SLHS. Build-time decisions are always open.
+/* Semester (Stage 2) in which each group of per-semester plan decisions opens. delivery = cooking batch and who eats
+   last; safety = inspectors, training and SLHS. Build-time decisions are always open.
    Beginner opens the menu and delivery timing together: they are coupled through holding minutes. */
-const LV_UNLOCK={beginner:{activation:1,menu:2,delivery:2,safety:3},intermediate:{activation:2,delivery:2,menu:2,safety:2},advanced:{activation:1,delivery:1,menu:1,safety:1}};
+const LV_UNLOCK={beginner:{menu:2,delivery:2,safety:3},intermediate:{delivery:2,menu:2,safety:2},advanced:{delivery:1,menu:1,safety:1}};
 const unlockAt=g=>G.chapter===5?LV_UNLOCK[LV()][g]:1;
 const lockText=g=>T('Using default — unlocks in Semester {n}',{n:unlockAt(g)});
 const lockNote=g=>`<div class="lockrow">${lockIcon()}<span>${lockText(g)}</span></div>`;
-/* Stage 2 start: pre-fill what the level asks for. Intermediate and Beginner get the region and kitchens (the second
-   province, its first regency, the default kitchen set-up); Beginner also gets the posture. Stage 2's
-   carried choices are the player's own and are kept at every level. */
-/* A pre-filled province is marked on the province and kitchens pages until the player removes it. */
-const prefillNote=rid=>G.ui.prefilled&&G.ui.prefilled.includes(rid)?`<p class="prefill">${T('Pre-filled for you; change anything.')}</p>`:'';
-const LV_DEFAULTS={regions:['JT','KB'],posture:'balanced'};
-function levelPrefill(){
-  if(G.chapter!==5||LV()==='advanced')return;
-  const d=G.dec;G.ui.regPicked=G.ui.regPicked||{};
-  for(const rid of LV_DEFAULTS.regions){if(d.regions.length>=CH().regions)break;if(d.regions.includes(rid))continue;
-    d.regions.push(rid);d.regency[rid]=0;d.radius[rid]=6;d.siting[rid]={target:2500,tenure:'build',fleet:2};G.ui.regPicked[rid]=true;G.ui.prefilled=(G.ui.prefilled||[]).concat(rid);}
-  if(LV()==='beginner'){if(!d.posture)d.posture=LV_DEFAULTS.posture;}
-}
+/* Stage 2 start: pre-fill what the level asks for (the fleet, from the level table; nothing yet). */
+function levelPrefill(){}
 
 /* Forecast: deterministic physical quantities only, from kitchenOps() on a copy of the current decisions, with no
    events, no incident draws and no seed (it never calls decisionVector or the semester RNGs, and never reads the
    level). Per run: minutes held, λ of the meal's weakest component, slack = λ − held, safe share S, portions at risk.
-   Stage 1: the morning (morningOps). Stage 2: one typical kitchen per region on the weekday being edited. Totals:
-   portions at risk a day and cost a day across every planned kitchen. Incidents, uptake and next
+   Stage 1: the morning (morningOps). Stage 2: Sari's kitchen as planned (planKitchen) on the weekday being edited.
+   Totals: portions at risk a day and cost a day for her kitchen. Incidents, uptake and next
    year's allocation are never forecast. */
 function forecast(){
   const run=(r,rid,n)=>{const b=bindingComp(r.menu,r.addon),lam=b?b.lam:null;return{rid,i:r.i,n,hold:r.hold,menu:r.menu,comp:b,lam,h:b?b.h:null,slack:lam==null?Infinity:lam-r.hold,S:r.S,portions:r.portions,risk:r.portions*(1-r.S)};};
   if(G.chapter===3){if(!G.wu||!G.wu.plan)return null;const o=morningOps(clone(G.wu.plan));const rows=o.runs.map(r=>run(r,null,1));
     return{rows,day:null,risk:o.risk,cost:o.food,slack:Math.min(...rows.map(r=>r.slack))};}
-  const regs=G.dec.regions.filter(r=>G.dec.siting[r]&&G.dec.radius[r]!=null);if(!regs.length)return null;
-  const p=G.draft&&PHASES[G.phase][0]==='year'?G.draft:null,dl=G.dec.delivery;
-  const plan=clone(p?{menu:p.menu,batch:p.batch,lastRun:p.lastRun,extraFleet:p.extraFleet}:{menu:G.dec.menu,batch:Object.fromEntries(regs.map(r=>[r,dl.batch])),lastRun:dl.lastRun,extraFleet:{}});
-  for(const r of regs){if(plan.extraFleet[r]==null)plan.extraFleet[r]=0;if(!plan.batch[r])plan.batch[r]=dl.batch;}
-  const day=clamp(G.ui.activeRun||0,0,4),rows=[];let risk=0,cost=0;
+  if(!G.dec.regions.length||G.dec.fleet==null)return null;
+  const p=G.draft&&PHASES[G.phase][0]==='year'?G.draft:null,dl=G.dec.delivery,rid=PLAYER_RID;
+  const plan=clone(p?{menu:p.menu,batch:p.batch,lastRun:p.lastRun}:{menu:G.dec.menu,batch:{[rid]:dl.batch},lastRun:dl.lastRun});
+  if(!plan.batch[rid])plan.batch[rid]=dl.batch;
+  const day=clamp(G.ui.activeRun||0,0,4),k=planKitchen(),ops=kitchenOps(k,plan,null,day);
   const perP=sum(plan.menu.map(d=>mealProps(d.m,d.a).cost))/5+P('OPS_PER_PORTION')+P('INCENTIVE_PER_PORTION');
-  for(const rid of regs){const rp=regionPlan(rid),k={rid,load:rp.load,cap:rp.cap,fleet:G.dec.siting[rid].fleet,corrective:false,redirectIn:0};
-    const ops=kitchenOps(k,plan,null,day);ops.runs.forEach(r=>rows.push(run(r,rid,rp.n)));
-    risk+=rp.n*sum(ops.runs.map(r=>r.portions*(1-r.S)));
-    cost+=rp.n*rp.load*(perP+(plan.batch[rid]==='staggered'?P('COST_STAGGER_PORTION'):0))+plan.extraFleet[rid]*rp.n*P('COST_EXTRA_VEHICLE')/P('PERIOD_DAYS');}
+  const rows=ops.runs.map(r=>run(r,rid,1)),risk=sum(ops.runs.map(r=>r.portions*(1-r.S)));
+  const cost=k.load*(perP+(plan.batch[rid]==='staggered'?P('COST_STAGGER_PORTION'):0))+Math.max(0,k.fleet-PERSONA.fleet)*P('COST_EXTRA_VEHICLE')/P('OPERATING_DAYS');
   return{rows,day,risk,cost,slack:Math.min(...rows.map(r=>r.slack))};
 }
 /* Where the holding meter shows: Stage 1's plan, and Stage 2 from the province page through each semester's plan. */
@@ -2019,7 +1959,7 @@ function meterOn(){const ph=PHASES[shownPhase()][0];if(viewing())return false;
   if(G.chapter===3)return ph==='c3plan';
   if(G.chapter<4)return false;
   if(ph==='year')return!!G.draft&&!(G.ctx&&G.ctx.y===G.phase-YEAR_PHASE0);
-  return['setup2','kitchens','setup3'].includes(ph);}
+  return['kitchens','setup3'].includes(ph);}
 const SLACK_HINT=15;  // minutes: below this, a run is close to spoiling (hints)
 /* Delta chips: show a change for ~1.5 s, then settle. good = which direction is better. */
 const dchip=(d,good,fmt,fresh)=>{if(!d||Math.round(d)===0)return'';const up=d>0;return` <span class="dchip ${up===(good>0)?'up':'down'} ${fresh?'fresh':''}">${up?'▲':'▼'}${fmt(Math.abs(d))}</span>`;};
@@ -2038,7 +1978,7 @@ function meterHtml(){
   const food=r=>{const m=/\(([^)]+)\)/.exec(r.comp.name);return m?m[1]:compName(r.comp);};  // the dish's local name, as in "opor ayam"
   const why=lv==='beginner'&&worst.lam!=null?`<p class="hm-why">${T('{run}: {food} held {h} min vs λ {l} → {p} of portions at risk.',{run:label(worst),food:food(worst),h:num(worst.hold),l:num(worst.lam),p:pct(1-worst.S)})}</p>`:'';
   const fresh=!!changed;
-  const chips=`<div class="kv hm-kv"><div>${T('Tightest slack')}<br><b>${cur.slack==null?'–':num(cur.slack)+' '+T('min')}</b>${dchip(dl.slack,1,x=>num(x),fresh)}</div><div>${T('Portions at risk')}<br><b>${num(cur.risk)}</b>${dchip(dl.risk,-1,x=>num(x),fresh)}<small> ${G.chapter===3?T('this morning'):T('a day, all planned kitchens')}</small></div><div>${T('Cost')}<br><b>${G.chapter===3?rpFull(cur.cost):fmtRp(cur.cost)}</b>${dchip(dl.cost,-1,x=>G.chapter===3?rpFull(x):fmtRp(x),fresh)}<small> ${G.chapter===3?T('food, this morning'):`${T('a day')} · ${T('assumes all planned kitchens open')}`}</small></div></div>`;
+  const chips=`<div class="kv hm-kv"><div>${T('Tightest slack')}<br><b>${cur.slack==null?'–':num(cur.slack)+' '+T('min')}</b>${dchip(dl.slack,1,x=>num(x),fresh)}</div><div>${T('Portions at risk')}<br><b>${num(cur.risk)}</b>${dchip(dl.risk,-1,x=>num(x),fresh)}<small> ${G.chapter===3?T('this morning'):T('a day, all planned kitchens')}</small></div><div>${T('Cost')}<br><b>${G.chapter===3?rpFull(cur.cost):fmtRp(cur.cost)}</b>${dchip(dl.cost,-1,x=>G.chapter===3?rpFull(x):fmtRp(x),fresh)}<small> ${G.chapter===3?T('food, this morning'):T('a day, your kitchen')}</small></div></div>`;
   const formula=lv==='advanced'?`<details class="hm-f"><summary>${T('Safety formula and parameters')}</summary><p><code>S(t) = 1</code> ${T('for t ≤ λ, otherwise')} <code>S(t) = 0.5^((t − λ) / h)</code></p><table><tr><th>${T('Run')}</th><th>${T('Weakest component')}</th><th>t</th><th>λ</th><th>h</th><th>S</th></tr>${f.rows.map(r=>`<tr><td>${label(r)}</td><td>${r.comp?compName(r.comp):'–'}</td><td>${num(r.hold)}</td><td>${r.lam==null?'–':num(r.lam)}</td><td>${r.h==null?'–':num(r.h)}</td><td>${pct(r.S)}</td></tr>`).join('')}</table></details>`:'';
   const tight=f.rows.filter(r=>r.slack<SLACK_HINT).sort((a,b)=>a.slack-b.slack)[0];
   const hintTxt=tight?`${tight.slack>=0?T('{run} has {m} min of slack before {food} starts to spoil.',{run:label(tight),m:Math.round(tight.slack),food:food(tight)}):T('{run} is held {m} min past λ for {food}.',{run:label(tight),m:Math.round(-tight.slack),food:food(tight)})} ${T(G.chapter===3?'To buy time: put a sturdier meal on the later runs, or send fewer runs.':'To buy time: give that day a sturdier meal, cook again before each run, add vehicles, or tighten the cluster radius.')}`:'';
@@ -2047,7 +1987,7 @@ function meterHtml(){
   return card(`<p class="eyebrow">${T('Forecast')}</p><h3>${T('Holding meter')} ${info('holding')}</h3><p class="mute hint">${sub}</p><div class="hmeter">${bars}</div><div class="legend"><span><i class="lg hm-in"></i>${T('held, within λ')}</span><span><i class="lg hm-near"></i>${T('under {m} min to spare',{m:SLACK_HINT})}</span><span><i class="lg hm-past"></i>${T('past λ')}</span><span><i class="lg hm-lamk"></i>λ</span></div>${chips}${why}${hint}${formula}`,'hmcard');
 }
 /* Ledger weighting by level: pages that touch only some pairs. Beginner collapses the others, Intermediate dims them. */
-const PAGE_PAIRS={setup2:['delivered']};
+const PAGE_PAIRS={};
 function pairCls(id){const a=PAGE_PAIRS[PHASES[shownPhase()][0]],lv=LV();if(!a||a.includes(id)||lv==='advanced')return'';return lv==='beginner'?'collapsed':'dim';}
 /* Moving between chapters: a fresh game state for the new chapter, keeping what earlier chapters hand forward. */
 function startChapter(n){if(G.anim)G.anim.loop=false;wuStop();G.chapter=n;resetGame();setChapter(n);levelPrefill();if(n>0){const t=G.chTimes[n]=G.chTimes[n]||{};if(!t.start){t.start=Date.now();t.end=null;}}render();}
@@ -2146,84 +2086,37 @@ ${o.runs.filter(r=>r.overLimit).map(r=>`<p class="wuverdict bad">${T('Run {n} br
 function c3Chance(risk){const n=Math.round(risk),x=Math.round(100*(1-Math.pow(1-P('ATTACK_RATE'),n))),an=x===8||x===11||x===18||(x>=80&&x<=89);
   return T(n===1?(an?'{n} portion is at risk: about an {x} chance a child falls ill.':'{n} portion is at risk: about a {x} chance a child falls ill.')
     :(an?'{n} portions are at risk: about an {x} chance at least one child falls ill.':'{n} portions are at risk: about a {x} chance at least one child falls ill.'),{n:num(n),x:x+'%'});}
-/* ---------- Set-up page 1: priorities + posture ---------- */
+/* ---------- Set-up: your kitchen ---------- */
 const head=(n,t)=>`<h2><span class="num">${n}</span>${t}</h2>`;
-const rampBars=post=>{const r=[1,2,3,4].map(p=>rampAt(post,p));return`<svg viewBox="0 0 176 56" width="176" height="56">${r.map((v,i)=>`<rect class="grow" x="${i*44+6}" y="${38-v*34}" width="28" height="${v*34}" rx="2" fill="#007D0E" opacity="${.4+.2*i}"><title>${pct(v)}</title></rect><text x="${i*44+20}" y="52" font-size="12" text-anchor="middle" fill="#5E6368">${periodShort(i+1)}</text>`).join('')}</svg>`;};
-/* What each ledger pair measures, what feeds it, and what ranking it higher means for the score. */
-function secPosture(){return card(`${head(1,T('Launch posture')+' '+info('ramp'))}<p class="lead">${T('How fast do you open kitchens? The {alloc} is sized for every child in your pilot regencies from day one, whichever you pick.',{alloc:g('allocation',T('year\'s budget allocation'))})}</p><div class="opts">${POSTURES.rows.map(p=>`<div class="opt ${G.dec.posture===p.id?'sel':''}" onclick="A.setDec('posture','${p.id}')"><div class="phead">${ICONS[p.id](T(p.label))}<h4>${T(p.label)}</h4></div>${rampBars(p)}<p>${T(p.desc)}</p><p>${T('Hygiene certification')}: ${T(SLHS_LEVELS[p.slhs].label).toLowerCase()} · ${plural(p.inspectors,'{n} inspector per regency','{n} inspectors per regency')}</p></div>`).join('')}</div>`);}
-VIEWS.setup1=()=>`<div class="fade">${secPosture()}</div>`+navRow(nextLbl(shownPhase()+1),!!G.dec.posture);
-
-/* ---------- Set-up page 2: regions, regencies, delivery ---------- */
-function secRegions(){const nR=CH().regions,left=nR-G.dec.regions.length;return card(`${head(1,T(nR===1?'Pilot province':'Pilot provinces'))}<p class="lead">${nR===1?T('Choose one province on the map or from the cards. Inside it you will then pick one of three candidate {regencies}. Provinces are real; the regencies are invented.',{regencies:g('kabupaten',T('regencies'))}):T('Choose two provinces on the map or from the cards. Inside each you will then pick one of three candidate {regencies}. Provinces are real; the regencies are invented.',{regencies:g('kabupaten',T('regencies'))})}</p>${indoMap()}
-<div class="opts small" style="margin-top:10px">${REGIONS.rows.map(r=>`<div class="opt ${G.dec.regions.includes(r.id)?'sel':''}" onclick="A.toggleRegion('${r.id}')"><h4>${PROV(r)}</h4>${LANG==='id'?'':`<p class="local">${r.local}</p>`}<p>${T('Candidate regencies')}: ${r.regencies.map(x=>KABBASE(x)).join(', ')}</p>${G.dec.regions.includes(r.id)?(G.ui.regPicked&&G.ui.regPicked[r.id]?`<p class="regline"><b>${T('Regency')}:</b> ${KAB(region(r.id))}</p>${prefillNote(r.id)}<button class="ghost small" onclick="event.stopPropagation();A.openRegency('${r.id}')">${T('Change regency')}</button>`:`<button class="cuechip" onclick="event.stopPropagation();A.openRegency('${r.id}')">${T('Choose a regency')}</button>`):''}</div>`).join('')}</div>${left>0?`<p class="warn hint">${plural(left,'Select {n} more province.','Select {n} more provinces.')}</p>`:''}`);}
-function regencyPicker(rid){const p=REGIONS.rows.find(r=>r.id===rid),cur=G.dec.regency[rid]||0;
-  return`<div class="opts small">${p.regencies.map((rg,i)=>`<div class="opt ${G.ui.regPicked&&G.ui.regPicked[rid]&&cur===i?'sel':''}" onclick="A.pickRegency('${rid}',${i})"><h4>${KAB(rg)}</h4><p class="local">${[LANG==='id'?'':'“'+T(rg.gloss)+'”',rg.remote?g('3T',T('remote (3T)')):''].filter(Boolean).join(' · ')||'&nbsp;'}</p><p>${T('{n} schoolchildren',{n:num(rg.students)})}</p><p>${T('Roads')}: ${T(rg.road)} · ${T(rg.dens)}</p><p>${T(rg.spacing)}</p><p>${T('Land price')}: ${T(rg.land)}</p></div>`).join('')}</div>`;}
-function regionSummary(rid){
-  const rp=regionPlan(rid),r=region(rid),s=G.dec.siting[rid],rad=G.dec.radius[rid],lay=kitchenLayout(rid),geo=regionGeo(rid);
-  let far=0;lay.sites.forEach(k=>k.schools.forEach(j=>{const sc=geo.schools[j],d=Math.hypot(sc.x-k.x,sc.y-k.y);if(d>P('RADIUS_CAP_KM')||d/r.speedKmh*60>P('LEG_CAP_MIN'))far++;}));
-  const w=[];
-  if(rad>P('RADIUS_CAP_KM'))w.push(T('This radius breaks the 6 km rule.'));
-  if(rp.legBreach)w.push(T('On these roads, the far edge of a cluster is more than 30 minutes away.'));
-  if(far)w.push(plural(far,'{n} school is assigned to a kitchen beyond 6 km or 30 minutes (red lines).','{n} schools are assigned to a kitchen beyond 6 km or 30 minutes (red lines).'));
-  if(rp.constrained)w.push(T('Your clusters cannot supply this many children per kitchen, so kitchens here will be smaller than you set.'));
-  if(!rp.viable)w.push(T('At this volume and build cost, partners will struggle to recover their investment within the payback period BGN expects. Some planned kitchens may not find a partner.'));
-  if(s.tenure==='rent')w.push(T('Renting lowers the partner\'s up-front cost, but you control the facility less.'));
-  if(rp.runs>=4)w.push(T('Four or more runs cannot fit inside the 4-hour window.'));else if(rp.runs===3)w.push(T('The last run leaves long after cooking ends.'));
-  if(s.target>P('CAP_STD'))w.push(T('3,000 portions leaves no spare capacity.'));
-  return`<div class="kv"><div>${T('Kitchen sites')} ${info('coverage')}<br><b>${rp.n}</b></div><div>${T('Per kitchen')} ${info('utilisation')}<br><b>~${num(rp.load)}</b> ${T('portions')}</div><div>${T('Delivery trips per kitchen a day')} ${info('fleet')}<br><b>${rp.runs}</b> <span class="mute">${T('runs')}</span></div></div><details class="why2"><summary>${T('What is a run?')}</summary><p class="mute hint">${T(rp.runs===1?'A run is one round of the kitchen\'s vehicles: load, drive out to schools, come back. When one round cannot carry all of the day\'s portions, the vehicles go again, and every extra run leaves later than the one before. Here: {p} portions ÷ ({veh} × 750 per trip) = {r} run.':'A run is one round of the kitchen\'s vehicles: load, drive out to schools, come back. When one round cannot carry all of the day\'s portions, the vehicles go again, and every extra run leaves later than the one before. Here: {p} portions ÷ ({veh} × 750 per trip) = {r} runs.',{p:num(rp.load),veh:plural(G.dec.siting[rid].fleet,'{n} vehicle','{n} vehicles'),r:rp.runs})}</p></details>${w.map(x=>`<div class="note">${x}</div>`).join('')}${econBox(rp,s)}`;
-}
-/* Partner economics, from the SPPG's side (not the government's). */
-function econBox(rp,s){
-  const ok=rp.viable,yrs=rp.payback;
-  return`<details class="econ ${ok?'econ-ok':'econ-bad'}"><summary><b>${T('Kitchen partner economics')}</b> · ${T('payback')} <b class="${ok?'':'bad'}">${T('{n} years',{n:dec(yrs,1)})}</b> <span class="mute">(${T('BGN expects 2–2.5')}) · ${T('Why?')}</span></summary><p class="mute hint">${T('from the SPPG\'s side, not the government\'s')} ${info('breakeven')}</p>
-<div class="kv"><div>${T('Partner income a year')}<br><b>${fmtRp(rp.annual)}</b></div><div>${T(s.tenure==='rent'?'Equipment cost':'Build cost')}<br><b>${fmtRp(rp.capex)}</b></div><div>${T('Payback')}<br><b class="${ok?'':'bad'}">${T('{n} years',{n:dec(yrs,1)})}</b> <span class="mute">${T('BGN expects 2–2.5')}</span></div></div>
-<div class="explain"><h4>${T('What do break-even and payback mean?')}</h4>
-<p><b>${T('Break-even')}.</b> ${T('The volume at which an SPPG\'s income covers all of its running costs: ingredients, staff salaries, gas and electricity, vehicles and upkeep. Below it, the kitchen loses money on every day it cooks.')}</p>
-<p><b>${T('Payback')}.</b> ${T('How long the kitchen partner (mitra) takes to earn back what it spent to build or equip the kitchen. After that, what it earns is profit.')}</p>
-<p><b>${T('How this simulation counts it')}.</b> ${T('Each portion pays the SPPG for ingredients (up to Rp10,000) and operations (Rp3,000, which covers staff, utilities and transport); the simulation assumes those cover the running costs. The Rp2,000 partner incentive is the margin. So partner income = portions a day × about 200 school days × Rp2,000, and payback = build cost ÷ that income.')}</p>
-<p class="mute">${T('These are the SPPG\'s numbers. The government\'s side is your budget allocation, which you see on the ledger.')}</p></div></details>`;
-}
-function regionPanel(rid,n){const attn=!G.ui.regPicked||!G.ui.regPicked[rid];const r=region(rid),s=G.dec.siting[rid],ri=RADIUS_OPTIONS.indexOf(G.dec.radius[rid]),ti=TARGET_OPTIONS.indexOf(s.target);
-  const pd=T('{n} portions/day',{n:'@'});
-  if(attn)return'';  // the panel appears once a regency is chosen in the pop-up
-  return`<div class="card regpanel" id="panel-${rid}">${head(n,`${PROV(r)} · ${KAB(r)}`)}<div class="row"><span class="mute">${[LANG==='id'?'':'“'+T(r.gloss)+'”',T('{n} schoolchildren',{n:num(r.students)}),T('Roads')+': '+T(r.road)].filter(Boolean).join(' · ')}</span><button class="ghost small" onclick="A.openRegency('${rid}')">${T('Change regency')}</button></div>${prefillNote(rid)}
-<h3>${T('Schools and kitchens in {kab}',{kab:KAB(r)})}</h3><p class="mute hint">${T('Set how far each kitchen reaches and how big it is; the kitchen sites re-plan as you drag.')}</p>
-<div class="regrid"><div id="lmap-${rid}">${regencyMap(rid)}${mapLegend(false)}</div><div class="ctrls">
-<label class="ctl"><span>${T('Cluster radius')} ${info('coverage')} <b id="lr-${rid}">${dec(G.dec.radius[rid],G.dec.radius[rid]%1?1:0)} km</b></span><input type="range" min="0" max="${RADIUS_OPTIONS.length-1}" step="1" value="${ri}" oninput="A.live('${rid}','radius',RADIUS_OPTIONS[+this.value],'lr-${rid}',dec(RADIUS_OPTIONS[+this.value],RADIUS_OPTIONS[+this.value]%1?1:0)+' km')" onchange="render()"><small>${T('The rule is 6 km and 30 minutes. Tighter clusters mean more, smaller kitchens.')}</small></label>
-<label class="ctl"><span>${T('Kitchen size')} ${info('facility')} <b id="lt-${rid}">${pd.replace('@',num(s.target))}</b></span><input type="range" min="0" max="${TARGET_OPTIONS.length-1}" step="1" value="${ti}" oninput="A.live('${rid}','target',TARGET_OPTIONS[+this.value],'lt-${rid}','${esc(pd)}'.replace('@',num(TARGET_OPTIONS[+this.value])))" onchange="render()"><small>${T('Above 2,500 needs a {cook}.',{cook:g('BNSP',T('certified cook'))})}</small></label>
-<div class="ctl"><span>${T('Kitchen partner')} (${g('incentive',T('economics'))}) ${info('breakeven')}</span>${seg([['build',T('Builds the kitchen')],['rent',T('Rents a facility')]],s.tenure,v=>`A.setDec('siting.${rid}.tenure','${v}')`)}</div>
-<div class="ctl"><span>${T('Vehicles per kitchen')} ${info('fleet')}</span>${seg([[1,'1'],[2,'2'],[3,'3'],[4,'4']],s.fleet,v=>`A.setDec('siting.${rid}.fleet',${v})`)}<small>${T('About 750 portions per vehicle per trip; the rest goes on later runs.')}</small></div>
-<div id="lsum-${rid}">${regionSummary(rid)}</div></div></div></div>`;}
-/* The timeline's runs: one typical kitchen per region through kitchenOps(), which adds the plan's extra vehicles
-   itself, so the kitchen carries only its own fleet (as the engine's kitchens do). */
+/* The timeline's runs: Sari's kitchen as planned (planKitchen) through kitchenOps(). */
 function timelineRows(menu,pl){
-  const plan=Object.assign({menu},pl),rows=[];if(!plan.extraFleet)plan.extraFleet={};
-  for(const rid of G.dec.regions){const rp=regionPlan(rid),k={rid,load:rp.load,cap:rp.cap,fleet:G.dec.siting[rid].fleet,corrective:false,redirectIn:0};kitchenOps(k,plan,null).runs.forEach(r=>rows.push({rid,i:r.i,hold:r.hold,leg:r.leg}));}
-  return rows;}
+  const plan=Object.assign({menu},pl),k=planKitchen();
+  return kitchenOps(k,plan,null).runs.map(r=>({rid:k.rid,i:r.i,hold:r.hold,leg:r.leg}));}
 function timelineSvg(menu,pl){
   const rows=timelineRows(menu,pl);
   const W=660,L=170,R=16,sc=(W-L-R)/300,rh=20,H=rows.length*rh+44,base=P('COOL_MIN')+P('PACK_MIN');
   let s=`<svg viewBox="0 0 ${W} ${H}" class="tl">`;
   for(const t of[0,60,120,180,240,300]){const x=L+t*sc;s+=`<line x1="${x}" x2="${x}" y1="18" y2="${H-18}" stroke="#ebe6dc"/><text x="${x}" y="${H-5}" font-size="12" text-anchor="middle" fill="#5E6368">${t}</text>`;}
   rows.forEach((r,j)=>{const y=20+j*rh,t0=Math.min(300,r.hold-r.leg),t1=Math.min(300,r.hold);
-    s+=`<text x="${L-8}" y="${y+12}" font-size="12" text-anchor="end">${KABBASE(region(r.rid))} · ${T('run {n}',{n:r.i+1})}</text><rect class="grow-x" x="${L}" y="${y+3}" width="${base*sc}" height="12" fill="#c9c2b3"><title>${T('Cooling and packing')}</title></rect>`;
+    s+=`<text x="${L-8}" y="${y+12}" font-size="12" text-anchor="end">${T('run {n}',{n:r.i+1})}</text><rect class="grow-x" x="${L}" y="${y+3}" width="${base*sc}" height="12" fill="#c9c2b3"><title>${T('Cooling and packing')}</title></rect>`;
     if(t0>base)s+=`<rect class="grow-x" x="${L+base*sc}" y="${y+3}" width="${(t0-base)*sc}" height="12" fill="#e6dfcf"><title>${T('Waiting for a vehicle')}</title></rect>`;
     s+=`<rect class="grow-x" x="${L+t0*sc}" y="${y+3}" width="${Math.max(1,(t1-t0)*sc)}" height="12" fill="${r.hold>P('HOLD_LIMIT_MIN')?'#D3302F':'#007D0E'}"><title>${T('On the road')}</title></rect>`;});
   const lx=L+P('HOLD_LIMIT_MIN')*sc;
   s+=`<line x1="${lx}" x2="${lx}" y1="12" y2="${H-18}" stroke="#D3302F" stroke-dasharray="4 3" stroke-width="1.5"/><text x="${lx}" y="11" font-size="12" text-anchor="middle" fill="#D3302F">${T('4-hour limit')}</text>`;
   return s+`</svg><div class="legend"><span><i class="lg" style="background:#c9c2b3"></i>${T('cooling + packing')}</span><span><i class="lg" style="background:#e6dfcf"></i>${T('waiting for a vehicle')}</span><span><i class="lg" style="background:#007D0E"></i>${T('on the road')}</span><span class="mute">${T('Minutes after cooking ends, for a typical kitchen in each regency.')}</span></div>`;
 }
-function secDeliveryOps(n){const d=G.dec.delivery;
-  return card(`${head(n,T('Delivery day')+' '+info('holding'))}<p class="lead">${T('Cooking starts at 02:00 (the {juknis} standard). Each run leaves when the vehicles are back. You\'ll plan the weekly menu after the budget.',{juknis:g('juknis',T('technical guideline'))})}</p>
-<div class="row"><div class="ctl"><span>${T('Cooking')} ${info('postpone')}</span>${seg([['single',T('Cook everything at once')],['staggered',T('Cook again before each run')]],d.batch,v=>`A.setDec('delivery.batch','${v}')`)}</div><div class="ctl"><span>${T('Who eats last')} ${info('sequence')}</span>${seg([['farthest',T('Route order')],['nearest',T('Nearest schools')]],d.lastRun,v=>`A.setDec('delivery.lastRun','${v}')`)}</div></div>
-<div class="batchx"><div class="${d.batch==='single'?'on':''}"><b>${T('Cook everything at once')}</b><p>${T('The whole day\'s food is cooked in one batch from 02:00. Run 1 leaves when it is packed; the food for run 2 waits in trays until the vehicles come back, so each later run is held one round trip longer. No extra cost.')}</p></div><div class="${d.batch==='staggered'?'on':''}"><b>${T('Cook again before each run')}</b><p>${T('The kitchen cooks a fresh batch timed to each run\'s departure, so later runs wait only about 20 minutes more than the first. Costs Rp300 a portion for extra cook shifts, from the Meals envelope.')}</p></div></div><p class="mute hint">${T('Why it matters: the longer food waits after cooking, the more of it passes the point where bacteria start to grow. The chart below shows the minutes for your regencies.')} ${d.lastRun==='nearest'?T('Far schools go out on early runs, which then take longer.'):''}</p>
-${timelineSvg(G.dec.menu,{batch:Object.fromEntries(G.dec.regions.map(r=>[r,d.batch])),lastRun:d.lastRun,extraFleet:{}})}`);}
 const lockIcon=()=>`<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></g></svg>`;
-function regencyModal(){const rid=G.ui.regModal;if(!rid||viewing()||!G.dec.regions.includes(rid))return'';const p=REGIONS.rows.find(r=>r.id===rid);
-  return`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mdl-h" onclick="if(event.target===this)A.closeRegency()"><div class="mcard pop"><button class="mclose ghost" onclick="A.closeRegency()" aria-label="${esc(T('Close'))}">✕</button><p class="eyebrow">${PROV(p)}</p><h2 id="mdl-h">${T('Choose a regency')}</h2><p class="lead">${T('Three candidate regencies in {prov}. They differ in schoolchildren, roads, how spread out schools are, and land price. All are invented.',{prov:PROV(p)})}</p>${regencyPicker(rid)}</div></div>`;}
-VIEWS.setup2=()=>{const two=G.dec.regions.length===CH().regions;
-  return`<div class="fade">${secRegions()}</div>${regencyModal()}`+(two&&!setupReadyRegency()?`<p class="warn hint right-hint">${CH().regions===1?T('Choose a regency to continue.'):T('Choose a regency in each province to continue.')}</p>`:'')+navRow(nextLbl(shownPhase()+1),two&&setupReadyRegency());};
-VIEWS.kitchens=()=>`<div class="fade"><p class="lead pagelead">${CH().regions===1?T('Set up the kitchens in your regency. The defaults are a reasonable start; change them only if you want to.'):T('Set up the kitchens in each regency. The defaults are a reasonable start; change them only if you want to.')}</p>${G.dec.regions.map((rid,i)=>regionPanel(rid,String(i+1))).join('')}</div>${regencyModal()}`+navRow(nextLbl(shownPhase()+1));
+/* Sari's kitchen at the start: the facts, the one set-up decision (vehicles), and the neighbours around her. */
+function neighbourRows(){return NEIGHBOURS.map(n=>{const load=n.load||sum(n.schools.map(s=>s.n)),cap=P(n.cap==='cert'?'CAP_CERT_COOK':'CAP_STD');
+  return`<tr><td><b>${n.kitchen}</b></td><td>${n.hon[LANG]||n.hon.en} ${n.head}</td><td>${num(load)}</td><td>${num(cap)}</td><td>${n.fleet}</td><td>${n.certCooks?'✓':'–'}</td><td>${n.slhs?'✓':'–'}</td></tr>`;}).join('');}
+VIEWS.kitchens=()=>{const f=G.dec.fleet||PERSONA.fleet,k=planKitchen(),o=kitchenOps(k,{batch:{},lastRun:'farthest',menu:G.dec.menu},null,0),reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
+  return`<div class="fade">`+card(`${head(1,T('Your kitchen'))}<p class="lead">${T('{kitchen} in {kab}, {province}: {s} schools, {n} children every school day. Your cooks are certified, so the kitchen may serve up to {cap} portions a day. Its hygiene certificate (SLHS) is valid until the end of {p}.',{kitchen:PLAYER_KITCHEN,kab:KAB(region(PLAYER_RID)),province:PROV(reg),s:PERSONA.schools.length,n:num(personaLoad()),cap:num(P('CAP_CERT_COOK')),p:periodLabel(PERSONA.slhsExpires)})}</p>
+<h3>${T('Vehicles')} ${info('fleet')}</h3><div class="ctl"><span>${T('Vehicles in your fleet')}</span>${seg([3,4,5].map(x=>[x,String(x)]),f,v=>`A.setDec('fleet',${v})`)}<small>${f} × ${num(P('VEHICLE_PORTIONS'))} = ${num(f*P('VEHICLE_PORTIONS'))} ${T('portions a run')} · ${plural(o.nRuns,'{n} run a day','{n} runs a day')}</small></div>
+<p class="mute hint">${T('You start with {n} vehicles. Each one beyond them costs {x} a year.',{n:PERSONA.fleet,x:fmtRp(P('COST_EXTRA_VEHICLE'))})}</p>
+${timelineSvg(G.dec.menu,{batch:{[PLAYER_RID]:G.dec.delivery.batch},lastRun:G.dec.delivery.lastRun})}`)+
+card(`<h3>${T('Your neighbours')}</h3><p class="mute hint">${T('Three kitchens feed the children around you. If one is suspended, its children have to go somewhere.')}</p>
+<table><tr><th>${T('Kitchen')}</th><th>${T('Head')}</th><th>${T('Children')}</th><th>${T('Cap')}</th><th>${T('Vehicles')}</th><th>${T('Certified cooks')}</th><th>${T('SLHS')}</th></tr>${neighbourRows()}</table>
+${mapsRow(rid=>regencyMap(rid),false)}`)+`</div>`+navRow(nextLbl(shownPhase()+1));};
 /* Stage 2: what the semester plans hold, by level. */
 
 /* ---------- Set-up page 3: menu ---------- */
@@ -2241,9 +2134,7 @@ function menuCatalogue(target){const cur=(target==='dec'?G.dec:G.draft).menu[Mat
 VIEWS.setup3=()=>{const d=G.dec.delivery;if(G.ui.activeRun>4)G.ui.activeRun=0;
   return`<div class="fade">`+card(`${head(1,T('Weekly menu')+' '+info('decay'))}<p class="lead">${T('Plan one meal for each school day, Monday to Friday. The same week repeats for the whole semester. The ingredient ceiling is Rp10,000 a portion; anything above it comes out of your headroom.')}</p>
 ${timelineSvg(G.dec.menu,{batch:Object.fromEntries(G.dec.regions.map(r=>[r,d.batch])),lastRun:d.lastRun,extraFleet:{}})}
-<h3>${T('Your week')}</h3>${unlockAt('menu')>1?`<div class="lockedsec">${weekRows('dec',G.dec.menu)}</div>${lockNote('menu')}`:`${weekRows('dec',G.dec.menu)}<h3>${T('Menus')} <span class="mute" style="font-weight:400;font-size:12px">· ${T('assigning to {day}',{day:dayName(Math.min(4,G.ui.activeRun))})}</span></h3>${menuCatalogue('dec')}`}`)+`</div>`+navRow('▶ '+nextLbl(shownPhase()+1),setupReady(),'A.launch()');};
-function setupReadyRegency(){return G.dec.regions.every(r=>G.ui.regPicked&&G.ui.regPicked[r]);}
-function setupReady(){return!!G.dec.posture&&G.dec.regions.length===CH().regions&&setupReadyRegency();}
+<h3>${T('Your week')}</h3>${unlockAt('menu')>1?`<div class="lockedsec">${weekRows('dec',G.dec.menu)}</div>${lockNote('menu')}`:`${weekRows('dec',G.dec.menu)}<h3>${T('Menus')} <span class="mute" style="font-weight:400;font-size:12px">· ${T('assigning to {day}',{day:dayName(Math.min(4,G.ui.activeRun))})}</span></h3>${menuCatalogue('dec')}`}`)+`</div>`+navRow('▶ '+nextLbl(shownPhase()+1),true,'A.launch()');};
 
 /* ---------- Years ---------- */
 VIEWS.year=()=>{
@@ -2254,7 +2145,6 @@ VIEWS.year=()=>{
 };
 function planView(y){
   const p=G.draft,w=G.world,prev=G.results[y-2],regs=G.dec.regions;
-  const minAct=y>1?G.plans[y-2].activation:0;
   if(G.ui.activeRun>4)G.ui.activeRun=0;
   const sus=w.kitchens.filter(k=>k.suspendedYear===y).map(k=>k.id);
   const chip=(on,label,fn,dis)=>`<span class="chip ${on?'on':''} ${dis?'dis':''}" ${dis?'':`onclick="${fn}"`}>${label}</span>`;
@@ -2265,22 +2155,20 @@ function planView(y){
 <tr><td>${T('Inspectors')} ${info('compliance')}</td>${regs.map(r=>`<td>${seg([0,1,2,3,4].map(x=>[x,String(x)]),p.inspectors[r],v=>`A.setDraft('inspectors.${r}',${v})`)} ${chip(p.training[r],T('+ food-handler training'),`A.setDraft('training.${r}',${!p.training[r]})`)}</td>`).join('')}</tr></table>
 <div class="ctl" style="margin-top:8px"><span>${g('SLHS',T('Hygiene certification (SLHS)'))}</span>${seg(['applied','drive','all'].map(x=>[x,T(SLHS_LEVELS[x].label)]),p.slhs,v=>`A.setDraft('slhs','${v}')`)}</div>`;
   const delivery=`<table><tr><th></th>${regs.map(r=>`<th>${KAB(region(r))}</th>`).join('')}</tr>
-<tr><td>${T('Extra vehicles per kitchen')} ${info('fleet')}</td>${regs.map(r=>`<td>${seg([0,1,2].map(x=>[x,'+'+x]),p.extraFleet[r],v=>`A.setDraft('extraFleet.${r}',${v})`)}</td>`).join('')}</tr>
 <tr><td>${T('Cooking')} ${info('postpone')}</td>${regs.map(r=>`<td>${seg([['single',T('Cook everything at once')],['staggered',T('Cook again before each run')]],p.batch[r],v=>`A.setDraft('batch.${r}','${v}')`)}</td>`).join('')}</tr></table>
 <details class="why2"><summary>${T('What do the cooking options mean?')}</summary><div class="batchx"><div><b>${T('Cook everything at once')}</b><p>${T('The whole day\'s food is cooked in one batch from 02:00. Run 1 leaves when it is packed; the food for run 2 waits in trays until the vehicles come back, so each later run is held one round trip longer. No extra cost.')}</p></div><div><b>${T('Cook again before each run')}</b><p>${T('The kitchen cooks a fresh batch timed to each run\'s departure, so later runs wait only about 20 minutes more than the first. Costs Rp300 a portion for extra cook shifts, from the Meals envelope.')}</p></div></div></details>
 <div class="ctl" style="margin-top:8px"><span>${T('Who eats last')} ${info('sequence')}</span>${seg([['farthest',T('Route order')],['nearest',T('Nearest schools')]],p.lastRun,v=>`A.setDraft('lastRun','${v}')`)}</div>
-${timelineSvg(p.menu,{batch:p.batch,lastRun:p.lastRun,extraFleet:p.extraFleet})}`;
+${timelineSvg(p.menu,{batch:p.batch,lastRun:p.lastRun})}`;
   const UNLOCK={safety:[T('Safety and controls'),T('After a semester of running you can see where kitchens slip. Inspectors and training cut process failures, and certification satisfies the regulator. All of it is paid from the Safety and oversight envelope.'),safety],
-    delivery:[T('Delivery timing'),T('Holding time is where food goes bad. You can now cook again before each run, change who eats last, and add vehicles so fewer runs are needed.'),delivery],
+    delivery:[T('Delivery timing'),T('Holding time is where food goes bad. You can now cook again before each run and change who eats last.'),delivery],
     menu:[T('Weekly menu'),T('Choose the meal for each school day. A fragile meal is riskiest on the run that waits longest.'),`${weekRows('draft',p.menu)}<details><summary>${T('Menu cards')}</summary>${menuCatalogue('draft')}</details>`]};
   const menuLine=WEEK().map(d=>`<span><b>${dayName(d).slice(0,3)}</b> ${menuName(p.menu[d].m).split(' · ')[0]}</span>`).join('');
   const recap=prev?`<div class="recap"><h3>${T('Last semester')}</h3><div class="kv"><div>${T('Children fed')}<br><b>${pct(prev.ledger.reach/100)}</b></div><div>${T('Children ill')}<br><b class="${prev.ledger.victims?'bad':''}">${num(prev.ledger.victims)}</b></div><div>${T('Kitchens suspended this semester')}<br><b>${sus.length}</b></div></div></div>`:'';
-  const LATER={safety:T('Safety and controls: inspectors, training, certification.'),delivery:T('Delivery timing: cooking batches, who eats last, extra vehicles.'),menu:T('Weekly menu: the meal on each school day.')};
+  const LATER={safety:T('Safety and controls: inspectors, training, certification.'),delivery:T('Delivery timing: cooking batches, who eats last.'),menu:T('Weekly menu: the meal on each school day.')};
   const later=['delivery','menu','safety'].filter(g=>!open(g)).map(g=>[lockText(g),LATER[g]]);
   const details=['safety','delivery','menu'].filter(g=>open(g)&&!fresh.includes(g)).map(g=>`<h3>${UNLOCK[g][0]}</h3>${UNLOCK[g][2]}`).join('');
-  return`<div class="fade">`+card(`<h2>${T('{p}: plan',{p:periodLabel(y)})}</h2><p class="lead">${y===1?T('One decision before the first semester runs: how many kitchens open. Everything else starts on the settings you chose.'):T('Everything carries over from last semester. Decide how many kitchens open, then adjust anything else if you want to.')}</p>${recap}
-<h3><span class="num">1</span>${T('How many kitchens open')} ${info('ramp')}</h3><div class="ctl"><span>${T('Share of planned kitchens open this semester')}</span>${open('activation')?seg(ACTIVATION_STEPS.filter(x=>x>=minAct).map(x=>[x,pct(x)]),p.activation,v=>`A.setDraft('activation',${v})`):`<b>${pct(p.activation)}</b>`}</div>${open('activation')?'':lockNote('activation')}
-${mapsRow(rid=>regencyMap(rid,{ks:previewKs(rid,y,p.activation)}),true)}`)
+  return`<div class="fade">`+card(`<h2>${T('{p}: plan',{p:periodLabel(y)})}</h2><p class="lead">${y===1?T('The first semester runs on the settings below. Change what you want, then run it.'):T('Everything carries over from last semester. Change what you want, then run it.')}</p>${recap}
+`)
 +fresh.map(g=>card(`<p class="eyebrow unlocked">🔓 ${T('New this semester')}</p><h2>${UNLOCK[g][0]}</h2><p class="lead">${UNLOCK[g][1]}</p>${UNLOCK[g][2]}`,'unlockcard')).join('')
 +card(`<details class="adjust"><summary><b>${T('Adjust details')}</b> <span class="mute">${T('optional · the weekly menu repeats unless you change it')}</span></summary><div class="menuline">${menuLine}</div>${details}</details>
 ${later.length?`<div class="locks">${later.map(([n,t])=>`<div class="lockrow">${lockIcon()}<span><b>${n}</b> · ${t}</span></div>`).join('')}</div>`:''}`)+`</div>`+navRow('▶ '+fullName(YEAR_PHASE0+y),true,'A.commitPlan()');
@@ -2340,7 +2228,7 @@ function mountSim(){
     const{geo,X}=mapTx(rid),lay=kitchenLayout(rid),ks=G.world.kitchens.filter(k=>k.rid===rid);let html='';const list=[];
     ks.forEach((k,i)=>{if(!k.active||k.suspended)return;const site=lay.sites[i];if(!site)return;const tg=site.schools.map(j=>[X(geo.schools[j].x),X(geo.schools[j].y),Math.round(geo.schools[j].s)]);if(!tg.length)return;
       html+=`<g class="steam" transform="translate(${X(site.x)} ${X(site.y)-6})"><circle r="2.6" class="puff"/><circle r="2.2" class="puff p2"/><circle r="2" class="puff p3"/></g>`;
-      const nv=Math.min(3,k.fleet+(c.plan.extraFleet[rid]||0));
+      const nv=Math.min(3,k.fleet);
       for(let v=0;v<nv;v++){html+='<g class="van"><rect class="b" x="-5" y="-3" width="7" height="6" rx="1"/><rect class="c" x="2" y="-2.4" width="3.4" height="4.8" rx="1"/><circle class="w" cx="-3" cy="3.2" r="1.3"/><circle class="w" cx="2.6" cy="3.2" r="1.3"/></g>';list.push({rid,kid:k.id,kx:X(site.x),ky:X(site.y),tg,v,nv,phase:v/nv,lastCyc:-1});}});
     gEl.innerHTML=html;const els=gEl.querySelectorAll('.van');list.forEach((o,i)=>{o.el=els[i];o.fx=gEl;a.vans.push(o);});
   }
@@ -2542,7 +2430,7 @@ VIEWS.score=()=>{const L=finalLedger();const R=G.results;
   const tbl=`<table><tr><th></th>${R.map(c=>`<th>${periodShort(c.y)}</th>`).join('')}</tr>${Object.keys(DIMS).map(d=>`<tr><td>${T(DIMS[d])}</td>${R.map(c=>`<td>${sc(c.ledger[d])}</td>`).join('')}</tr>`).join('')}
   <tr><td><b>${T('Your overall score')}</b></td>${R.map(c=>`<td><b>${sc(c.ledger.score)}</b></td>`).join('')}</tr><tr><td>${T('Children ill')}</td>${R.map(c=>`<td>${num(c.ledger.victims)}</td>`).join('')}</tr></table>`;
   return card(`<h2>${T('Scorecard')}</h2><div class="scorebig"><div><small>${T('Your overall score')}</small><b data-cu="${L.score}">${sc(L.score)}</b><span>/ 100</span></div><p>${T('The average of the {n} measures, each weighted equally.',{n:Object.keys(DIMS).length})}</p></div>${pairChart()}<div class="kv" style="margin-top:10px">${Object.keys(PAIRS).map(id=>`<div>${T(PAIRS[id].label)}<br><b>${sc(L[id])}</b></div>`).join('')}</div><h3>${T('Semester by semester')}</h3>${tbl}
-<h3>${T('Your network at the end of Year 2')}</h3>${mapsRow(rid=>regencyMap(rid,{ks:statusFromRows(R[NP()-1],rid),arrows:arrowsFor(NP(),rid)}),true)}<div class="row" style="margin-top:12px"><button class="ghost" onclick="A.downloadLog()">${T('Download run log (JSON)')}</button><span class="mute" style="font-size:12px">${T('Decision hash {h}',{h:seedHex('final')})}</span></div>`+navRow(nextLbl(YEAR_PHASE0+NP()+2)));};
+<h3>${T('Your kitchen and its neighbours at the end of Year 2')}</h3>${mapsRow(rid=>regencyMap(rid,{ks:statusFromRows(R[NP()-1],rid),arrows:arrowsFor(NP(),rid)}),true)}<div class="row" style="margin-top:12px"><button class="ghost" onclick="A.downloadLog()">${T('Download run log (JSON)')}</button><span class="mute" style="font-size:12px">${T('Decision hash {h}',{h:seedHex('final')})}</span></div>`+navRow(nextLbl(YEAR_PHASE0+NP()+2)));};
 
 /* The causes that actually applied to the player's incidents (incCause: the engine's values), in a fixed order. */
 function incCauseList(R){const xs=R.flatMap(c=>c.incidents.map(i=>incCause(i,c))).filter(Boolean),has=f=>xs.some(f);
@@ -2624,22 +2512,11 @@ const A={
   unreview(){A.view(null);},
   setDec(path,v){if(viewing())return;setPath(G.dec,path,v);render();},
   setDraft(path,v){if(viewing())return;setPath(G.draft,path,v);render();},
-  toggleRegion(id){if(viewing())return;const r=G.dec.regions,i=r.indexOf(id);const unfill=x=>{if(G.ui.prefilled)G.ui.prefilled=G.ui.prefilled.filter(y=>y!==x);};if(i>=0){r.splice(i,1);if(G.ui.regPicked)delete G.ui.regPicked[id];unfill(id);G.ui.regModal=null;}else{if(r.length>=CH().regions){const gone=r.shift();if(G.ui.regPicked)delete G.ui.regPicked[gone];unfill(gone);}r.push(id);G.ui.justPicked=id;G.ui.regModal=id;}
-    for(const rid of r){if(G.dec.regency[rid]==null)G.dec.regency[rid]=0;if(G.dec.radius[rid]==null)G.dec.radius[rid]=6;if(!G.dec.siting[rid])G.dec.siting[rid]={target:2500,tenure:'build',fleet:2};}render();},
-  pickRegency(rid,i){if(viewing())return;G.dec.regency[rid]=i;G.ui.regPicked=G.ui.regPicked||{};G.ui.regPicked[rid]=true;G.ui.regModal=null;render();const e=$('panel-'+rid);if(e&&e.scrollIntoView){e.scrollIntoView({behavior:'smooth',block:'start'});e.classList.add('flash');}},
-  openRegency(rid){if(viewing())return;G.ui.regModal=rid;render();},
-  closeRegency(){G.ui.regModal=null;render();},
-  goPanel(rid){const e=$('panel-'+rid);if(e){e.scrollIntoView({behavior:'smooth',block:'start'});e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}},
-  /* Slider drag: update only that region's map and summary, so the slider keeps focus. */
-  live(rid,key,v,lbl,text){if(viewing())return;if(key==='radius')G.dec.radius[rid]=v;else G.dec.siting[rid].target=v;
-    const e=$(lbl);if(e)e.textContent=text;
-    const m=$('lmap-'+rid);if(m)m.innerHTML=regencyMap(rid)+mapLegend(false);
-    const s=$('lsum-'+rid);if(s)s.innerHTML=regionSummary(rid);},
   pickRun(i){G.ui.activeRun=i;render();},
   /* Assigning a meal moves the cursor to the next school day. */
   assignMenu(t,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,i=Math.min(4,G.ui.activeRun);o.menu[i].m=id;if(i<4)G.ui.activeRun=i+1;render();},
   setAddon(t,i,a){if(viewing())return;const o=t==='dec'?G.dec:G.draft;o.menu[i].a=a;render();},
-  launch(){if(viewing())return;if(!setupReady())return;initWorld();G.ui.activeRun=0;G.phase++;render();},
+  launch(){if(viewing())return;initWorld();G.ui.activeRun=0;G.phase++;render();},
   commitPlan(){if(viewing())return;const y=G.phase-YEAR_PHASE0;G.plans[y-1]=clone(G.draft);G.draft=null;G.ui.activeRun=0;beginYear(y,G.plans[y-1]);G.anim=newAnim(G.ctx);render();},
   /* Animated year controls */
   simToggle(){const a=G.anim;if(!a)return;a.playing=!a.playing;if(a.dom&&a.dom.play)a.dom.play.textContent=playLabel(a.playing);},
@@ -2934,7 +2811,6 @@ const I18N={
 "food, this morning":{id:"bahan makanan, pagi ini"},
 "a day, all planned kitchens":{id:"per hari, semua dapur yang direncanakan"},
 "a day":{id:"per hari"},
-"assumes all planned kitchens open":{id:"dengan asumsi semua dapur yang direncanakan beroperasi"},
 "Safety formula and parameters":{id:"Rumus keamanan dan parameternya"},
 "for t ≤ λ, otherwise":{id:"untuk t ≤ λ, selain itu"},
 "Hint":{id:"Petunjuk"},
@@ -2957,10 +2833,6 @@ const I18N={
 "ceiling {c}":{id:"batas {c}"},
 "Past the 4-hour limit":{id:"Melewati batas 4 jam"},
 "Run {n} broke the 4-hour rule: {c} children ate {m} minutes after cooking ended, past the {l}-minute limit.":{id:"Pengantaran {n} melanggar aturan 4 jam: {c} anak makan {m} menit setelah memasak selesai, melewati batas {l} menit."},
-"Pilot province":{id:"Provinsi percontohan"},
-"Choose one province on the map or from the cards. Inside it you will then pick one of three candidate {regencies}. Provinces are real; the regencies are invented.":{id:"Pilih satu provinsi di peta atau dari kartu. Di dalamnya Anda lalu memilih satu dari tiga {regencies} kandidat. Provinsinya nyata; kabupatennya rekaan."},
-"Choose a regency to continue.":{id:"Pilih kabupaten untuk melanjutkan."},
-"Set up the kitchens in your regency. The defaults are a reasonable start; change them only if you want to.":{id:"Atur dapur di kabupaten Anda. Nilai bawaan sudah cukup baik untuk mulai; ubah hanya jika Anda mau."},
 "In a warehouse, a buffer of extra stock absorbs surprises. Cooked food cannot be buffered: every portion's four-hour clock starts when cooking ends.":{id:"Di gudang, stok penyangga menyerap kejutan. Makanan matang tidak bisa disangga: waktu empat jam setiap porsi mulai berjalan saat memasak selesai."},
 "Meal on run {n}":{id:"Menu pada pengantaran {n}"},
 "past the 4-hour limit":{id:"melewati batas 4 jam"},
@@ -3119,7 +2991,6 @@ const I18N={
 "last run held {a} → {b} min":{id:"putaran terakhir menunggu {a} → {b} menit"},
 "Second-order incident":{id:"Insiden lanjutan"},
 "{n} ill":{id:"{n} sakit"},
-"Pre-filled for you; change anything.":{id:"Sudah diisi untuk Anda; ubah apa saja."},
 "Incidents this semester":{id:"Insiden semester ini"},
 "{dow}, run {a} of {b} ({menu}).":{id:"{dow}, putaran {a} dari {b} ({menu})."},
 "Held {h} min · this meal has no safe-window limit":{id:"Menunggu {h} menit · makanan ini tidak punya batas jendela aman"},
@@ -3203,14 +3074,12 @@ const I18N={
 "Last year's settings are loaded. The consequences of last year arrive now.":{id:"Pengaturan tahun lalu sudah dimuat. Akibat dari tahun lalu datang sekarang."},
 "Allocation this year":{id:"Alokasi tahun ini"},
 "Kitchens suspended this year":{id:"Dapur dihentikan tahun ini"},
-"Ramp":{id:"Laju pembukaan"},
 "Share of planned kitchens open this year":{id:"Bagian dapur rencana yang buka tahun ini"},
 "suspended this year":{id:"dihentikan tahun ini"},
 "planned to open this year":{id:"direncanakan buka tahun ini"},
 "Oversight and operations by regency":{id:"Pengawasan dan operasional per kabupaten"},
 "Inspectors":{id:"Inspektur"},
 "+ food-handler training":{id:"+ pelatihan penjamah makanan"},
-"Extra vehicles per kitchen":{id:"Kendaraan tambahan per dapur"},
 "Cooking":{id:"Memasak"},
 "One batch":{id:"Sekali masak"},
 "A batch per run":{id:"Satu kali masak per putaran"},
@@ -3219,7 +3088,6 @@ const I18N={
 "Kitchens apply on their own":{id:"Dapur mengajukan sendiri"},
 "Certification drive":{id:"Program percepatan sertifikasi"},
 "Certify every kitchen (rush, 2× cost)":{id:"Sertifikasi semua dapur (kilat, biaya 2×)"},
-"Delivery day":{id:"Hari pengantaran"},
 "Who eats last":{id:"Siapa yang makan terakhir"},
 "Route order":{id:"Urutan rute"},
 "Nearest schools":{id:"Sekolah terdekat"},
@@ -3331,25 +3199,11 @@ const I18N={
 "Click a pair to move it to the top. Your ranking does not change the simulation; the debrief holds your outcomes against it.":{id:"Klik satu pasangan untuk memindahkannya ke atas. Peringkat Anda tidak mengubah simulasi; refleksi akan membandingkan hasil Anda dengannya."},
 "Reach and nutritional adequacy: what actually arrived in a child.":{id:"Jangkauan dan kecukupan gizi: apa yang benar-benar sampai ke anak."},
 "Launch posture":{id:"Sikap peluncuran"},
-"year's budget allocation":{id:"alokasi anggaran tahunan"},
-"How fast do you open kitchens? The {alloc} is sized for every child in your pilot regencies from day one, whichever you pick.":{id:"Seberapa cepat Anda membuka dapur? {alloc} dihitung untuk setiap anak di kabupaten percontohan Anda sejak hari pertama, apa pun pilihan Anda."},
-"Certify first, ramp slowly":{id:"Sertifikasi dulu, buka perlahan"},
-"Kitchens open only as fast as inspectors and certificates can follow.":{id:"Dapur hanya dibuka secepat inspektur dan sertifikat bisa mengikuti."},
 "Hygiene certification":{id:"Sertifikasi higiene"},
-"{n} inspectors per regency":{id:"{n} inspektur per kabupaten"},
-"{n} inspector per regency":{id:"{n} inspektur per kabupaten"},
-"Steady ramp":{id:"Pembukaan bertahap"},
-"Most kitchens open in year one; certification drive runs alongside.":{id:"Sebagian besar dapur buka di tahun pertama; percepatan sertifikasi berjalan bersamaan."},
-"Absorb the allocation":{id:"Serap alokasi"},
-"Every planned kitchen opens in year one. Certificates follow as kitchens apply.":{id:"Semua dapur yang direncanakan buka di tahun pertama. Sertifikat menyusul saat dapur mengajukan."},
 "Next: regions & logistics →":{id:"Berikutnya: wilayah & logistik →"},
-"Pilot provinces":{id:"Provinsi percontohan"},
-"Choose two provinces on the map or from the cards. Inside each you will then pick one of three candidate {regencies}. Provinces are real; the regencies are invented.":{id:"Pilih dua provinsi di peta atau dari kartu. Di masing-masing, Anda lalu memilih satu dari tiga {regencies} calon. Provinsinya nyata; kabupatennya fiktif."},
 "Map of Indonesia; the five candidate provinces are highlighted and clickable":{id:"Peta Indonesia; lima provinsi calon disorot dan bisa diklik"},
 "Candidate regencies":{id:"Kabupaten calon"},
 "Map outline: “Indonesia Map (Community)”, Figma Community · click a highlighted province":{id:"Garis peta: “Indonesia Map (Community)”, Figma Community · klik provinsi yang disorot"},
-"Select {n} more provinces.":{id:"Pilih {n} provinsi lagi."},
-"Select {n} more province.":{id:"Pilih {n} provinsi lagi."},
 "Regency, schools and kitchens":{id:"Kabupaten, sekolah, dan dapur"},
 "Pick two provinces first.":{id:"Pilih dua provinsi terlebih dahulu."},
 "Anti-leakage measures (paid every year, out of the same allocation):":{id:"Langkah antikebocoran (dibayar setiap tahun, dari alokasi yang sama):"},
@@ -3360,41 +3214,20 @@ const I18N={
 "Menus":{id:"Menu"},
 "assigning to run {n}":{id:"menetapkan untuk putaran {n}"},
 "▶ Launch the programme":{id:"▶ Luncurkan program"},
-"{n} portions/day":{id:"{n} porsi/hari"},
-"Choose a regency":{id:"Pilih kabupaten"},
-"{n} schoolchildren":{id:"{n} anak sekolah"},
-"Roads":{id:"Jalan"},
 "Good":{id:"Baik"},
 "Dense":{id:"Padat"},
 "Market towns along two main roads":{id:"Kota pasar di sepanjang dua jalan utama"},
-"Land price":{id:"Harga tanah"},
 "High (Java land)":{id:"Tinggi (tanah Jawa)"},
 "Fishing towns along the north coast":{id:"Kota nelayan di sepanjang pantai utara"},
 "Fair, steep":{id:"Cukup, curam"},
 "Moderate":{id:"Sedang"},
 "Upland villages between hills":{id:"Desa dataran tinggi di antara bukit"},
 "Median":{id:"Menengah"},
-"Schools and kitchens in {kab}":{id:"Sekolah dan dapur di {kab}"},
-"Set how far each kitchen reaches and how big it is; the kitchen sites re-plan as you drag.":{id:"Atur seberapa jauh jangkauan tiap dapur dan seberapa besar; lokasi dapur direncanakan ulang saat Anda menggeser."},
 "Kitchen site {i}: {n} schools":{id:"Lokasi dapur {i}: {n} sekolah"},
 "Kitchen site {i}: {n} school":{id:"Lokasi dapur {i}: {n} sekolah"},
-"Cluster radius":{id:"Radius klaster"},
-"The rule is 6 km and 30 minutes. Tighter clusters mean more, smaller kitchens.":{id:"Aturannya 6 km dan 30 menit. Klaster yang lebih rapat berarti lebih banyak dapur yang lebih kecil."},
-"Kitchen size":{id:"Ukuran dapur"},
-"Above 2,500 needs a {cook}.":{id:"Di atas 2.500 perlu {cook}."},
-"Kitchen partner":{id:"Mitra dapur"},
 "economics":{id:"hitungan ekonomi"},
-"Builds the kitchen":{id:"Membangun dapur"},
-"Rents a facility":{id:"Menyewa fasilitas"},
-"Vehicles per kitchen":{id:"Kendaraan per dapur"},
-"About 750 portions per vehicle per trip; the rest goes on later runs.":{id:"Sekitar 750 porsi per kendaraan per perjalanan; sisanya ikut putaran berikutnya."},
-"{n} schools are assigned to a kitchen beyond 6 km or 30 minutes (red lines).":{id:"{n} sekolah ditugaskan ke dapur yang berjarak lebih dari 6 km atau 30 menit (garis merah)."},
-"{n} school is assigned to a kitchen beyond 6 km or 30 minutes (red lines).":{id:"{n} sekolah ditugaskan ke dapur yang berjarak lebih dari 6 km atau 30 menit (garis merah)."},
-"At this volume and build cost, partners will struggle to recover their investment within the payback period BGN expects. Some planned kitchens may not find a partner.":{id:"Dengan volume dan biaya bangun ini, mitra akan sulit balik modal dalam periode pengembalian yang diharapkan BGN. Sebagian dapur yang direncanakan mungkin tidak mendapat mitra."},
 "Kitchen sites":{id:"Lokasi dapur"},
-"Per kitchen":{id:"Per dapur"},
 "Runs each":{id:"Putaran per dapur"},
-"remote (3T)":{id:"daerah 3T"},
 "Very poor":{id:"Sangat buruk"},
 "Very sparse":{id:"Sangat jarang"},
 "Highland hamlets around three lakes":{id:"Dusun dataran tinggi di sekitar tiga danau"},
@@ -3402,8 +3235,6 @@ const I18N={
 "Poor":{id:"Buruk"},
 "Bay villages, some reachable only by boat":{id:"Desa di teluk, sebagian hanya bisa dicapai dengan perahu"},
 "Highland valleys, steep tracks":{id:"Lembah dataran tinggi, jalur curam"},
-"On these roads, the far edge of a cluster is more than 30 minutes away.":{id:"Di jalan seperti ini, ujung terjauh klaster berjarak lebih dari 30 menit."},
-"Your clusters cannot supply this many children per kitchen, so kitchens here will be smaller than you set.":{id:"Klaster Anda tidak memiliki cukup anak untuk ukuran ini, jadi dapur di sini akan lebih kecil dari yang Anda atur."},
 "technical guideline":{id:"juknis (petunjuk teknis)"},
 "Cooking starts at 02:00 (the {juknis} standard). Each run leaves when the vehicles are back. You'll choose the menu for each run on the next page.":{id:"Memasak dimulai pukul 02.00 (standar {juknis}). Setiap putaran berangkat saat kendaraan kembali. Anda akan memilih menu tiap putaran di halaman berikutnya."},
 "One batch for all runs":{id:"Sekali masak untuk semua putaran"},
@@ -3438,13 +3269,7 @@ const I18N={
 "Wide Savanna":{id:"Padang Luas"},
 "Theory.":{id:"Teori."},
 "Continue":{id:"Lanjut"},
-"This radius breaks the 6 km rule.":{id:"Radius ini melanggar aturan 6 km."},
-"Renting lowers the partner's up-front cost, but you control the facility less.":{id:"Menyewa menurunkan biaya awal mitra, tetapi kendali Anda atas fasilitas berkurang."},
-"Four or more runs cannot fit inside the 4-hour window.":{id:"Empat putaran atau lebih tidak muat dalam jendela 4 jam."},
-"The last run leaves long after cooking ends.":{id:"Putaran terakhir berangkat lama setelah memasak selesai."},
-"3,000 portions leaves no spare capacity.":{id:"3.000 porsi tidak menyisakan kapasitas cadangan."},
 "Each run is cooked just before it leaves. Needs extra cook shifts, paid per portion.":{id:"Setiap putaran dimasak tepat sebelum berangkat. Butuh sif masak tambahan, dibayar per porsi."},
-"Far schools go out on early runs, which then take longer.":{id:"Sekolah jauh dikirim di putaran awal, sehingga putaran itu lebih lama."},
 "Your launch settings are loaded. Adjust anything before the year runs.":{id:"Pengaturan peluncuran Anda sudah dimuat. Ubah apa pun sebelum tahun berjalan."},
 "A decision will be needed here":{id:"Di sini akan perlu keputusan"},
 "Day {d}":{id:"Hari {d}"},
@@ -3501,10 +3326,32 @@ const I18N={
 "East Nusa Tenggara":{id:"Nusa Tenggara Timur"},
 "kcal":{id:"kkal"},
 "Papua":{id:"Papua"},
-"One decision before the first semester runs: how many kitchens open. Everything else starts on the settings you chose.":{id:"Satu keputusan sebelum semester pertama berjalan: berapa banyak dapur yang buka. Selebihnya mulai dari pengaturan yang Anda pilih."},
-"Everything carries over from last semester. Decide how many kitchens open, then adjust anything else if you want to.":{id:"Semua terbawa dari semester lalu. Tentukan berapa banyak dapur yang buka, lalu atur hal lain jika Anda mau."},
+"a day, your kitchen":{id:"per hari, dapur Anda"},
+"Cap":{id:"Kapasitas"},
+"Certified cooks":{id:"Juru masak bersertifikat"},
+"Delivery timing: cooking batches, who eats last.":{id:"Waktu pengantaran: gelombang memasak, siapa yang makan terakhir."},
+"Every meal has four hours to reach a child. Your kitchen runs that race every school day, for two years.":{id:"Setiap makanan punya empat jam untuk sampai ke anak. Dapur Anda menjalani perlombaan itu setiap hari sekolah, selama dua tahun."},
+"Everything carries over from last semester. Change what you want, then run it.":{id:"Semua terbawa dari semester lalu. Ubah apa yang Anda mau, lalu jalankan."},
+"Feed your children well and safely for four semesters.":{id:"Beri makan anak-anak Anda dengan baik dan aman selama empat semester."},
+"Head":{id:"Kepala"},
+"Holding time is where food goes bad. You can now cook again before each run and change who eats last.":{id:"Waktu tunggu adalah saat makanan rusak. Kini Anda bisa memasak lagi sebelum setiap pengantaran dan mengubah siapa yang makan terakhir."},
+"SLHS":{id:"SLHS"},
+"The first semester runs on the settings below. Change what you want, then run it.":{id:"Semester pertama berjalan dengan pengaturan di bawah ini. Ubah apa yang Anda mau, lalu jalankan."},
+"Three kitchens feed the children around you. If one is suspended, its children have to go somewhere.":{id:"Tiga dapur memberi makan anak-anak di sekitar Anda. Jika satu dihentikan, anak-anaknya harus pergi ke suatu tempat."},
+"Vehicles":{id:"Kendaraan"},
+"Vehicles in your fleet":{id:"Kendaraan dalam armada Anda"},
+"You decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe. Then you live with the consequences, one semester at a time.":{id:"Anda menentukan apa yang dimakan anak setiap hari dalam seminggu, bagaimana makanan diantar, dan bagaimana dapur Anda menjaga keamanannya. Lalu Anda menanggung akibatnya, satu semester demi satu semester."},
+"You start with {n} vehicles. Each one beyond them costs {x} a year.":{id:"Anda mulai dengan {n} kendaraan. Setiap kendaraan tambahan berbiaya {x} per tahun."},
+"Your kitchen":{id:"Dapur Anda"},
+"Your kitchen and its neighbours at the end of Year 2":{id:"Dapur Anda dan dapur tetangganya di akhir Tahun 2"},
+"Your neighbours":{id:"Dapur tetangga Anda"},
+"portions a run":{id:"porsi per pengantaran"},
+"{kitchen} in {kab}, {province}: {s} schools, {n} children every school day. Your cooks are certified, so the kitchen may serve up to {cap} portions a day. Its hygiene certificate (SLHS) is valid until the end of {p}.":{id:"{kitchen} di {kab}, {province}: {s} sekolah, {n} anak setiap hari sekolah. Juru masak Anda bersertifikat, jadi dapur boleh melayani hingga {cap} porsi sehari. Sertifikat higienenya (SLHS) berlaku hingga akhir {p}."},
+"{who}, you run {kitchen}, one kitchen of {mbg} in {kab}, {province}, for two school years, played as four semesters. Your job is physical flow: food from your kitchen to {n} children before it can harm them, against the clock.":{id:"{who}, Anda mengelola {kitchen}, satu dapur {mbg} di {kab}, {province}, selama dua tahun ajaran, dimainkan sebagai empat semester. Tugas Anda adalah alur fisik: makanan dari dapur Anda sampai ke {n} anak sebelum bisa membahayakan mereka, berpacu dengan waktu."},
+"{n} run a day":{id:"{n} pengantaran sehari"},
+"{n} runs a day":{id:"{n} pengantaran sehari"},
+"Every school is reached within 6 km and 30 minutes, and your kitchen is not pushed past what it can cook.":{id:"Setiap sekolah terjangkau dalam 6 km dan 30 menit, dan dapur Anda tidak dipaksa melampaui kemampuan memasaknya."},
 "The average of the {n} measures, each weighted equally.":{id:"Rata-rata dari {n} ukuran, masing-masing berbobot sama."},
-"You decide where kitchens go and how big they are, what children eat each day of the week, and how hard you push the rollout. Then you live with the consequences, one semester at a time.":{id:"Anda menentukan letak dan ukuran dapur, apa yang dimakan anak setiap hari dalam seminggu, dan seberapa cepat peluncuran didorong. Lalu Anda menanggung akibatnya, satu semester demi satu semester."},
 "Who got hurt?":{id:"Siapa yang dirugikan?"},
 "After a semester of running you can see where kitchens slip. Inspectors and training cut process failures, and certification satisfies the regulator. All of it is paid from the Safety and oversight envelope.":{id:"Setelah satu semester berjalan, Anda bisa melihat di mana dapur tergelincir. Inspektur dan pelatihan mengurangi kegagalan prosedur, dan sertifikasi memenuhi tuntutan regulator. Semuanya dibayar dari amplop Keamanan dan pengawasan."},
 "Safety and controls: inspectors, training, certification.":{id:"Keamanan dan kendali: inspektur, pelatihan, sertifikasi."},
@@ -3561,7 +3408,6 @@ const I18N={
 "Run the detour for the rest of the semester":{id:"Pakai jalan memutar sampai akhir semester"},
 "Y{y} S{s}":{id:"T{y} S{s}"},
 "Your overall score":{id:"Skor keseluruhan Anda"},
-"Your network at the end of Year 2":{id:"Jaringan Anda di akhir Tahun 2"},
 "Year {y} · Semester {s}":{id:"Tahun {y} · Semester {s}"},
 "{p}: results":{id:"{p}: hasil"},
 "Your kitchens this semester":{id:"Dapur Anda semester ini"},
@@ -3578,9 +3424,7 @@ const I18N={
 "{p}: plan":{id:"{p}: rencana"},
 "Last semester's settings are loaded. The consequences of last semester arrive now.":{id:"Pengaturan semester lalu sudah dimuat. Akibat dari semester lalu datang sekarang."},
 "Kitchens suspended this semester":{id:"Dapur dihentikan semester ini"},
-"Share of planned kitchens open this semester":{id:"Bagian dapur rencana yang buka semester ini"},
 "▶ Run {p}":{id:"▶ Jalankan {p}"},
-"Set up":{id:"Persiapan"},
 "Operate":{id:"Operasi"},
 "Review":{id:"Tinjauan"},
 "Y1 · Semester 1":{id:"T1 · Semester 1"},
@@ -3589,27 +3433,11 @@ const I18N={
 "Y2 · Semester 2":{id:"T2 · Semester 2"},
 "Finish the current step first":{id:"Selesaikan langkah ini dulu"},
 "Ledger after {p}":{id:"Buku besar setelah {p}"},
-"You are setting up the school channel of Indonesia's free meals programme, {mbg}, in two pilot {regencies}, for two operating years, played as four semesters. Your job is physical flow: food from a kitchen to a child before it can harm them, under a budget and a clock.":{id:"Anda menyiapkan jalur sekolah program makan gratis Indonesia, {mbg}, di dua {regencies} percontohan, selama dua tahun operasional yang dimainkan sebagai empat semester. Tugas Anda adalah aliran fisik: makanan dari dapur sampai ke anak sebelum bisa membahayakannya, dengan anggaran dan waktu yang terbatas."},
 "Click a pair to move it to the top. Your order sets how your overall score is weighted: first 50%, second 30%, third 20%. It does not change what happens in the kitchens; it decides what counts as doing well.":{id:"Klik satu pasangan untuk memindahkannya ke atas. Urutan Anda menentukan bobot skor keseluruhan: pertama 50%, kedua 30%, ketiga 20%. Urutan ini tidak mengubah apa yang terjadi di dapur; urutan ini menentukan apa yang dianggap berhasil."},
 "Move to the top":{id:"Pindahkan ke atas"},
 "Pick a province on the map first. Its regency panel opens here.":{id:"Pilih provinsi di peta terlebih dahulu. Panel kabupatennya akan terbuka di sini."},
 "Next: choose a regency in {prov}. Pick one of the three cards below.":{id:"Berikutnya: pilih kabupaten di {prov}. Pilih salah satu dari tiga kartu di bawah."},
-"Kitchen partner economics":{id:"Hitungan ekonomi mitra dapur"},
-"from the SPPG's side, not the government's":{id:"dari sisi SPPG, bukan pemerintah"},
-"Partner income a year":{id:"Pendapatan mitra per tahun"},
 "Build cost":{id:"Biaya bangun"},
-"Equipment cost":{id:"Biaya peralatan"},
-"Payback":{id:"Balik modal"},
-"{n} years":{id:"{n} tahun"},
-"BGN expects 2–2.5":{id:"BGN mengharapkan 2–2,5"},
-"What do break-even and payback mean?":{id:"Apa arti titik impas dan balik modal?"},
-"Break-even":{id:"Titik impas"},
-"The volume at which an SPPG's income covers all of its running costs: ingredients, staff salaries, gas and electricity, vehicles and upkeep. Below it, the kitchen loses money on every day it cooks.":{id:"Volume ketika pendapatan SPPG menutup semua biaya operasionalnya: bahan, gaji staf, gas dan listrik, kendaraan, dan perawatan. Di bawahnya, dapur merugi setiap hari ia memasak."},
-"How long the kitchen partner (mitra) takes to earn back what it spent to build or equip the kitchen. After that, what it earns is profit.":{id:"Berapa lama mitra dapur memperoleh kembali uang yang dikeluarkan untuk membangun atau melengkapi dapur. Setelah itu, pendapatannya adalah keuntungan."},
-"How this simulation counts it":{id:"Cara simulasi ini menghitungnya"},
-"Each portion pays the SPPG for ingredients (up to Rp10,000) and operations (Rp3,000, which covers staff, utilities and transport); the simulation assumes those cover the running costs. The Rp2,000 partner incentive is the margin. So partner income = portions a day × about 200 school days × Rp2,000, and payback = build cost ÷ that income.":{id:"Setiap porsi membayar SPPG untuk bahan (hingga Rp10.000) dan operasional (Rp3.000, untuk staf, utilitas, dan transportasi); simulasi mengasumsikan keduanya menutup biaya operasional. Insentif mitra Rp2.000 adalah marginnya. Jadi pendapatan mitra = porsi per hari × sekitar 200 hari sekolah × Rp2.000, dan balik modal = biaya bangun ÷ pendapatan itu."},
-"These are the SPPG's numbers. The government's side is your budget allocation, which you see on the ledger.":{id:"Ini angka dari sisi SPPG. Sisi pemerintah adalah alokasi anggaran Anda, yang terlihat di buku besar."},
-"Choose a regency in each province to continue.":{id:"Pilih kabupaten di setiap provinsi untuk melanjutkan."},
 "Pick a second province on the map to set up its regency here.":{id:"Pilih provinsi kedua di peta untuk menyiapkan kabupatennya di sini."},
 "Regency chosen":{id:"Kabupaten dipilih"},
 "Ledger fills in after the first semester":{id:"Buku besar terisi setelah semester pertama"},
@@ -3620,14 +3448,12 @@ const I18N={
 "{p} complete":{id:"{p} selesai"},
 "See the semester's results →":{id:"Lihat hasil semester ini →"},
 "{k} suspended in {p} ({cause}).":{id:"{k} dihentikan pada {p} ({cause})."},
-"planned to open this semester":{id:"direncanakan buka semester ini"},
 "suspended this semester":{id:"dihentikan semester ini"},
 "Semester by semester":{id:"Per semester"},
 "Each figure is about {n} children. Each was sent home sick or taken to a clinic.":{id:"Setiap gambar mewakili sekitar {n} anak. Masing-masing dipulangkan karena sakit atau dibawa ke klinik."},
 "The Four-Hour Race":{id:"Balapan Empat Jam"},
 "Free Nutritious Meals":{id:"Makan Bergizi Gratis"},
 "Simulation logo":{id:"Logo simulasi"},
-"Every meal has four hours to reach a child. Build the network that wins the race, for two years, on a budget.":{id:"Setiap porsi punya empat jam untuk sampai ke anak. Bangun jaringan yang memenangkan balapan ini selama dua tahun, dengan anggaran terbatas."},
 "Look back (read-only)":{id:"Lihat kembali (hanya baca)"},
 "Next page →":{id:"Halaman berikutnya →"},
 "You are looking back at {page}. Your decisions are locked here; to change them, use Restart.":{id:"Anda sedang melihat kembali {page}. Keputusan Anda terkunci di sini; untuk mengubahnya, gunakan Mulai ulang."},
@@ -3685,10 +3511,8 @@ const I18N={
 "This browser has no speech engine; captions tell the story.":{id:"Peramban ini tidak punya mesin suara; teks yang menceritakan kisahnya."},
 "The voice-over is read by your browser's own speech engine, so it sounds different on each device. Captions are always on.":{id:"Narasi dibacakan oleh mesin suara peramban Anda sendiri, jadi suaranya berbeda di tiap perangkat. Teks selalu tampil."},
 "Your mission":{id:"Misi Anda"},
-"Run the school channel of MBG in two regencies for four semesters.":{id:"Jalankan jalur sekolah MBG di dua kabupaten selama empat semester."},
 "You are responsible for making sure that:":{id:"Anda bertanggung jawab memastikan bahwa:"},
 "Every meal is eaten within 4 hours of the end of cooking, on every run, every day.":{id:"Setiap porsi dimakan dalam 4 jam setelah memasak selesai, di setiap putaran, setiap hari."},
-"Every school is reached within 6 km and 30 minutes, and no kitchen is pushed past what it can cook.":{id:"Setiap sekolah terjangkau dalam 6 km dan 30 menit, dan tidak ada dapur yang dipaksa melebihi kemampuannya."},
 "Children are fed on as many school days as possible, with meals they will actually eat.":{id:"Anak-anak diberi makan pada sebanyak mungkin hari sekolah, dengan makanan yang benar-benar mereka makan."},
 "How you will be judged":{id:"Bagaimana Anda dinilai"},
 "Did the food arrive, and was it eaten?":{id:"Apakah makanan sampai, dan dimakan?"},
@@ -3702,24 +3526,13 @@ const I18N={
 "Pick a second province and choose its regency to set up its kitchens here.":{id:"Pilih provinsi kedua dan kabupatennya untuk menyiapkan dapurnya di sini."},
 "Controls against leakage":{id:"Kendali terhadap kebocoran"},
 "Effect":{id:"Dampak"},
-"Cooking starts at 02:00 (the {juknis} standard). Each run leaves when the vehicles are back. You'll plan the weekly menu after the budget.":{id:"Memasak dimulai pukul 02.00 (standar {juknis}). Setiap putaran berangkat saat kendaraan kembali. Anda akan merencanakan menu mingguan setelah anggaran."},
 "The whole day's food is cooked in one batch from 02:00. Run 1 leaves when it is packed; the food for run 2 waits in trays until the vehicles come back, so each later run is held one round trip longer. No extra cost.":{id:"Semua makanan hari itu dimasak sekaligus mulai pukul 02.00. Putaran 1 berangkat setelah dikemas; makanan untuk putaran 2 menunggu di ompreng sampai kendaraan kembali, jadi setiap putaran berikutnya tertahan satu perjalanan pulang-pergi lebih lama. Tanpa biaya tambahan."},
 "The kitchen cooks a fresh batch timed to each run's departure, so later runs wait only about 20 minutes more than the first. Costs Rp300 a portion for extra cook shifts, from the Meals envelope.":{id:"Dapur memasak batch baru yang diatur sesuai keberangkatan tiap putaran, jadi putaran berikutnya hanya menunggu sekitar 20 menit lebih lama dari yang pertama. Biayanya Rp300 per porsi untuk sif masak tambahan, dari amplop Makanan."},
-"Why it matters: the longer food waits after cooking, the more of it passes the point where bacteria start to grow. The chart below shows the minutes for your regencies.":{id:"Mengapa penting: semakin lama makanan menunggu setelah dimasak, semakin banyak yang melewati titik ketika bakteri mulai tumbuh. Grafik di bawah menunjukkan menitnya untuk kabupaten Anda."},
 "Regency":{id:"Kabupaten"},
-"Change regency":{id:"Ganti kabupaten"},
-"Delivery trips per kitchen a day":{id:"Perjalanan antar per dapur per hari"},
 "runs":{id:"putaran"},
-"A run is one round of the kitchen's vehicles: load, drive out to schools, come back. When one round cannot carry all of the day's portions, the vehicles go again, and every extra run leaves later than the one before. Here: {p} portions ÷ ({veh} × 750 per trip) = {r} run.":{id:"Satu putaran adalah satu kali jalan kendaraan dapur: muat, antar ke sekolah, kembali. Jika satu putaran tidak bisa membawa semua porsi hari itu, kendaraan berangkat lagi, dan setiap putaran tambahan berangkat lebih lambat dari sebelumnya. Di sini: {p} porsi ÷ ({veh} × 750 per perjalanan) = {r} putaran."},
-"A run is one round of the kitchen's vehicles: load, drive out to schools, come back. When one round cannot carry all of the day's portions, the vehicles go again, and every extra run leaves later than the one before. Here: {p} portions ÷ ({veh} × 750 per trip) = {r} runs.":{id:"Satu putaran adalah satu kali jalan kendaraan dapur: muat, antar ke sekolah, kembali. Jika satu putaran tidak bisa membawa semua porsi hari itu, kendaraan berangkat lagi, dan setiap putaran tambahan berangkat lebih lambat dari sebelumnya. Di sini: {p} porsi ÷ ({veh} × 750 per perjalanan) = {r} putaran."},
-"Close":{id:"Tutup"},
-"Three candidate regencies in {prov}. They differ in schoolchildren, roads, how spread out schools are, and land price. All are invented.":{id:"Tiga kabupaten calon di {prov}. Ketiganya berbeda dalam jumlah anak sekolah, jalan, sebaran sekolah, dan harga tanah. Semuanya fiktif."},
 "What do the cooking options mean?":{id:"Apa arti pilihan memasak?"},
 "Safety and controls":{id:"Keamanan dan kendali"},
 "Delivery timing":{id:"Waktu pengantaran"},
-"Holding time is where food goes bad. You can now cook again before each run, change who eats last, and add vehicles so fewer runs are needed.":{id:"Waktu tunggu adalah saat makanan menjadi rusak. Kini Anda bisa memasak lagi sebelum tiap putaran, mengubah siapa yang makan terakhir, dan menambah kendaraan agar putaran yang dibutuhkan lebih sedikit."},
-"Delivery timing: cooking batches, who eats last, extra vehicles.":{id:"Waktu pengantaran: batch memasak, siapa yang makan terakhir, kendaraan tambahan."},
-"How many kitchens open":{id:"Berapa banyak dapur yang buka"},
 "Adjust details":{id:"Atur detail"},
 "optional · the weekly menu repeats unless you change it":{id:"opsional · menu mingguan berulang kecuali Anda mengubahnya"},
 "Last semester":{id:"Semester lalu"},
@@ -3728,11 +3541,8 @@ const I18N={
 "Kitchens":{id:"Dapur"},
 "optional · background, and four facts the simulation is built on":{id:"opsional · latar belakang, dan empat fakta dasar simulasi ini"},
 "Next: kitchens →":{id:"Berikutnya: dapur →"},
-"Set up the kitchens in each regency. The defaults are a reasonable start; change them only if you want to.":{id:"Siapkan dapur di setiap kabupaten. Nilai bawaan sudah cukup masuk akal; ubah hanya jika Anda mau."},
 "Next: sourcing →":{id:"Berikutnya: pengadaan →"},
-"What is a run?":{id:"Apa itu putaran?"},
 "payback":{id:"balik modal"},
-"Why?":{id:"Mengapa?"},
 "Next: {page} →":{id:"Berikutnya: {page} →"},
 "Your feedback":{id:"Masukan Anda"},
 "How much did you enjoy playing?":{id:"Seberapa senang Anda memainkannya?"},
@@ -3777,18 +3587,6 @@ id:{
 };
 const INFO_L={
 id:{
-  coverage:{t:'Radius klaster: masalah lokasi cakupan',
-    th:'Lokasi set-covering (Toregas dkk., 1971): setiap titik permintaan harus berada dalam jarak layanan S dari suatu fasilitas, dengan jumlah fasilitas sesedikit mungkin. S yang lebih ketat berarti lebih banyak fasilitas.',
-    calc:'Anak yang terjangkau satu dapur = kepadatan × π × r²\nDapur yang dibutuhkan = ⌈siswa ÷ min(ukuran dapur, jangkauan)⌉\nWaktu tempuh ke tepi terjauh = r ÷ kecepatan jalan × 60 menit',
-    lab:'Aturan 6 km / 30 menit: bersumber. Kepadatan dan kecepatan jalan: perkiraan per kabupaten.'},
-  facility:{t:'Ukuran dapur: skala versus jarak',
-    th:'Pertukaran lokasi fasilitas (keluarga p-median, Hakimi 1964): fasilitas yang lebih sedikit dan besar menyebar biaya tetap tetapi memperpanjang pengantaran; yang lebih banyak dan kecil memperpendek rute tetapi melipatgandakan biaya tetap dan pengawasan.',
-    calc:'Porsi per dapur = siswa ÷ dapur (dibagi rata)\nKapasitas cadangan = kapasitas − beban; kapasitas 2.500, atau 3.000 dengan juru masak bersertifikat',
-    lab:'Batas kapasitas: bersumber. Pembagian rata: penyederhanaan model.'},
-  breakeven:{t:'Kelayakan mitra: titik impas dan balik modal',
-    th:'Penganggaran modal, dari sisi mitra SPPG (bukan pemerintah): investor hanya masuk jika aset balik modal dalam horizon mereka. Titik impas adalah saat pendapatan menutup biaya operasional, termasuk gaji staf; balik modal adalah saat investasi kembali dan keuntungan dimulai. Pendapatan per unit tersaji membuat keduanya bergantung pada volume dan hari operasional.',
-    calc:'Pendapatan tahunan = porsi/hari × 200 hari × Rp2.000\nBalik modal (tahun) = biaya bangun ÷ pendapatan tahunan\nLayak jika balik modal ≤ 2,25 tahun; jika tidak, hanya 60% dapur rencana mendapat mitra',
-    lab:'Rp2.000 dan horizon 2–2,5 tahun: bersumber. 200 hari: diturunkan. Biaya bangun dan 60%: perkiraan.'},
   fleet:{t:'Kendaraan dan putaran: rute multi-perjalanan berkapasitas',
     th:'Perutean kendaraan dengan batas kapasitas dan banyak perjalanan: bila satu muatan tidak cukup untuk permintaan harian, kendaraan harus kembali dan berangkat lagi, dan setiap perjalanan tambahan menambah satu pulang-pergi penuh ke pengantaran terakhir.',
     calc:'Putaran per dapur = ⌈porsi ÷ (kendaraan × 750)⌉\nPulang-pergi = 2 × waktu tempuh ke tepi terjauh',
@@ -3809,10 +3607,6 @@ id:{
     th:'Mikrobiologi prediktif (model pertumbuhan fase lag seperti Baranyi & Roberts, 1994): bakteri mula-mula beradaptasi (lag), lalu berlipat ganda secara eksponensial. Dalam satu sajian, komponen yang pertama gagal menentukan seluruh sajian, seperti sistem seri dalam rekayasa keandalan.',
     calc:'Bagian aman komponen S(t) = 1 sampai lag λ, lalu 0,5^((t − λ) ÷ h)\nS(t) sajian = minimum dari semua komponennya (termasuk tambahan)\nPorsi berisiko pada satu putaran = porsi × (1 − S(waktu tunggu))',
     lab:'Bentuk kurva: ilmu pangan bersumber. λ dan h tiap hidangan: perkiraan, diungkap saat refleksi.'},
-  utilisation:{t:'Kepadatan: utilisasi dan kemacetan',
-    th:'Teori antrean (rumus Kingman): waktu tunggu tumbuh sebanding ρ ÷ (1 − ρ), sehingga keterlambatan dan kesalahan naik tajam saat sumber daya mendekati utilisasi penuh, jauh sebelum benar-benar "penuh".',
-    calc:'Utilisasi ρ = beban ÷ kapasitas\nTekanan = 1 di bawah ρ 0,85, naik ke 3 pada ρ 1, dan lebih cepat setelahnya',
-    lab:'Titik belok 0,85 dan kurva tekanan: perkiraan.'},
   hazard:{t:'Insiden: laju bahaya, bukan lempar dadu',
     th:'Model bahaya keandalan: kegagalan datang sebagai laju yang digerakkan pemicu tekanan, sehingga peluang tahunan setidaknya satu kegagalan adalah 1 − e^(−bahaya).',
     calc:'bahaya = 0,015 + 1,3 × bagian berisiko × (0,4 + ketidakpatuhan) × tekanan kepadatan (laju per tahun)\n×1,5 jika aturan dilanggar, ×0,6 dalam rencana perbaikan\nP(insiden semester ini) = 1 − e^(−bahaya × ½)',
@@ -3821,10 +3615,6 @@ id:{
     th:'Kurva belajar (operasi baru lebih banyak salah) dan kapasitas pengawasan dalam hubungan prinsipal-agen: inspeksi mengurangi kelalaian hanya sebanding dengan seberapa banyak jaringan yang benar-benar dapat dijangkaunya.',
     calc:'Ketidakpatuhan dasar: 0,35 di tahun 1, 0,25 di tahun 2, 0,20 setelahnya\nCakupan inspeksi = inspektur × 8 ÷ dapur buka (maks 1)\nKetidakpatuhan = dasar × (1 − 0,55 × cakupan) − pelatihan 0,08 − sertifikat 0,02 (+0,06 jika sewa, +0,10 jika mitra tidak layak)',
     lab:'Patokan bahwa dapur baru lebih sering gagal: bersumber. Semua koefisien: perkiraan.'},
-  ramp:{t:'Laju pembukaan: kecepatan ekspansi kapasitas',
-    th:'Ramp-up kapasitas: berekspansi lebih cepat daripada fungsi pendukung (inspeksi, pelatihan) dapat mengikuti menaikkan tingkat kegagalan di kapasitas baru.',
-    calc:'Dapur buka = ⌈rencana × min(bagian laju, 60% jika mitra tidak layak)⌉\nUrutan pembukaan: dari barat ke timur sepanjang kabupaten',
-    lab:'Laju tiap sikap peluncuran: perkiraan.'},
   pooling:{t:'Pengalihan: pooling kapasitas dan kegagalan berantai',
     th:'Risk pooling bergantung pada kapasitas cadangan di dalam kelompok. Bila satu simpul gagal dan permintaannya pindah ke tetangga yang longgarnya sedikit, guncangan merambat: kegagalan berantai, seperti pada jaringan listrik dan jaringan pasok yang saling terkait erat.',
     calc:'Beban dapur yang dihentikan dibagi ke 2 dapur buka terdekat\nBeban penerima naik → lebih banyak putaran → waktu tunggu lebih lama → bahaya lebih tinggi tahun depan\nPerjalanan terakhir mereka × 1,5 (sekolah di luar klaster mereka)',
@@ -3843,16 +3633,16 @@ id:{
 /* ============ SECTION 4 · DEV (?dev=1) ============ */
 const DEV=typeof location!=='undefined'&&/dev=1/.test(location.search);
 /* Trap scenarios for autoplay. Each is a full decision vector plus a fixed event policy. */
-const BASE_DEC={posture:'balanced',regions:['JT','KB'],radius:{JT:6,KB:6},siting:{JT:{target:2500,tenure:'build',fleet:2},KB:{target:2500,tenure:'rent',fleet:2}},menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}],delivery:{batch:'single',lastRun:'nearest'}};
+const BASE_DEC={regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet,menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}],delivery:{batch:'single',lastRun:'nearest'}};
+const FRAGILE=[{m:'M2',a:'cutFruit'},{m:'M2',a:'none'},{m:'M5',a:'none'},{m:'M5',a:'none'},{m:'M2',a:'none'}];  // gravy, cut fruit, tempeh: short safe windows
 const SCENARIOS={
-  certTrap:{label:'Certification trap',dec:{posture:'aggressive',siting:{JT:{target:3000,tenure:'build',fleet:2},KB:{target:2500,tenure:'build',fleet:1}},menu:[{m:'M2',a:'cutFruit'},{m:'M2',a:'none'},{m:'M5',a:'none'},{m:'M5',a:'none'},{m:'M2',a:'none'}]},plan:y=>({slhs:'all',inspectors:{JT:0,KB:0}}),choose:{incident:'suspend',sweep:'grace'}},
-  cheapPatch:{label:'Cheap patch',dec:{siting:{JT:{target:3000,tenure:'build',fleet:2},KB:{target:2500,tenure:'build',fleet:2}},menu:[{m:'M2',a:'none'},{m:'M3',a:'none'},{m:'M3',a:'none'},{m:'M3',a:'none'},{m:'M2',a:'none'}]},choose:{incident:'suspend',sweep:'comply'}},
+  certTrap:{label:'Certification trap',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({slhs:'all',inspectors:{[PLAYER_RID]:0}}),choose:{incident:'suspend',sweep:'grace'}},
+  cheapPatch:{label:'Cheap patch',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},choose:{incident:'suspend',sweep:'comply'}},
   // Control: answers incidents with the corrective plan (keep the kitchen open, a batch per run, retraining), so no redirect cascade.
-  cheapPatchFixed:{label:'Cheap patch, control (corrective plan)',dec:{siting:{JT:{target:3000,tenure:'build',fleet:2},KB:{target:2500,tenure:'build',fleet:2}},menu:[{m:'M2',a:'none'},{m:'M3',a:'none'},{m:'M3',a:'none'},{m:'M3',a:'none'},{m:'M2',a:'none'}]},choose:{incident:'corrective',sweep:'comply'}},
+  cheapPatchFixed:{label:'Cheap patch, control (corrective plan)',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},choose:{incident:'corrective',sweep:'comply'}},
   dryPack:{label:'Dominant menu: dry pack everywhere',dec:{menu:[0,1,2,3,4].map(()=>({m:'M7',a:'none'}))},choose:{}},
   // Control: a varied week that stays inside its safe windows (Friday M3, not the fragile M5), so it tests uptake, not safety.
   variedMenu:{label:'Dominant menu, control: varied',dec:{menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M3',a:'none'}]},choose:{}},
-  caution:{label:'Excessive caution',dec:{posture:'cautious'},plan:y=>({inspectors:{JT:3,KB:3},training:{JT:true,KB:true}}),choose:{}},
 };
 function autoplay(scn){
   G.chapter=5;resetGame();setChapter(5);G.dec=Object.assign(clone(BASE_DEC),clone(scn.dec||{}));initWorld();G.phase=YEAR_PHASE0+1;
