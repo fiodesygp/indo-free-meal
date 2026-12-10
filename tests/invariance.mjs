@@ -19,7 +19,7 @@
 //    give the same run, however long the page has been running.
 // 7. Header ledger: every trap scenario is played through the real Run screen, at every step of every semester's run
 //    (its start, each event popup, the end card), the header still shows the previous semester's ledger (note,
-//    scores and chips), whether or not a popup comes up; once the end card is closed it shows this semester's.
+//    scores, chips, the kitchen-finances panel and the area counters), whether or not a popup comes up; once the end card is closed it shows this semester's.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -142,7 +142,7 @@ const WARM = {
 // 7. Run inside the page.
 const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));G.carry.level='advanced';
   const sig=()=>{const h=document.getElementById('hdr');return JSON.stringify({note:(h.querySelector('.lednote')||{}).textContent,
-    cu:[...h.querySelectorAll('.ledger [data-cu]')].map(e=>e.dataset.cu),chips:[...h.querySelectorAll('.dchip')].map(e=>e.textContent)});};
+    cu:[...h.querySelectorAll('.ledger [data-cu]')].map(e=>e.dataset.cu),chips:[...h.querySelectorAll('.dchip')].map(e=>e.textContent),fin:(h.querySelector('.finpanel')||{}).textContent,counters:(h.querySelector('.counters')||{}).textContent});};
   for(const[k,scn]of Object.entries(M.SCENARIOS)){
     G.chapter=5;resetGame();setChapter(5);G.dec=Object.assign(clone(BASE_DEC),clone(scn.dec||{}));initWorld();
     const pick=ev=>{const o=EVENT_TEXT[ev.type](ev).opts.map(x=>x[0]),w=(scn.choose||{})[ev.type];return o.includes(w)?w:o[0];};
