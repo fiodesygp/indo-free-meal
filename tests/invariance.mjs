@@ -64,7 +64,7 @@ const IN_PAGE = async () => {
     M.startChapter(5);  // Stage 3 with this level's pre-fill, then the same decisions for every level
     const G = M.G;
     Object.assign(G.dec, JSON.parse(JSON.stringify({ posture: 'balanced', regions: ['JT', 'KB'], regency: { JT: 0, KB: 0 }, radius: { JT: 6, KB: 4.5 },
-      siting: { JT: { target: 2500, tenure: 'build', fleet: 2 }, KB: { target: 3000, tenure: 'rent', fleet: 1 } }, sourcing: { arch: 'mixed', rails: false, receipts: false },
+      siting: { JT: { target: 2500, tenure: 'build', fleet: 2 }, KB: { target: 3000, tenure: 'rent', fleet: 1 } },
       menu: [{ m: 'M2', a: 'cutFruit' }, { m: 'M1', a: 'none' }, { m: 'M3', a: 'none' }, { m: 'M5', a: 'sambal' }, { m: 'M7', a: 'none' }], delivery: { batch: 'single', lastRun: 'farthest' } })));
     const out = [];
     window.decisionVector = (...a) => { spy.dv++; return dv0(...a); };
