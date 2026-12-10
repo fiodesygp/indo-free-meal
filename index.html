@@ -657,6 +657,7 @@ body{padding-left:0}
   table.calc td{border:0;padding:0}table.calc td:nth-child(2){grid-row:2;grid-column:1/3;font:var(--t-caption)}table.calc tr.tot{border-top:2px solid var(--line)}table.calc tr.tot td{border-top:0}}
 @media(max-width:640px){#nav .navchip span,#nav .navpartl{display:none}#nav .navchip{padding-right:2px}#nav .navchsep{width:10px}#nav .navdiv{margin:0 var(--sp-2)}#nav .navch{margin-bottom:var(--sp-1)}#nav .navchcap{display:block}}
 .whotbl td,.whotbl th{font:var(--t-body-s)}.whopick .row{flex-wrap:wrap;gap:var(--sp-1)}.whopick label.chip{cursor:pointer}
+.hm-sch{font:var(--t-caption);color:var(--mute);margin:-2px 0 6px}
 .npcmsg{border-left:3px solid var(--line);padding:var(--sp-2) var(--sp-3);margin:var(--sp-3) 0;font:var(--t-body-s)}
 .counters{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-4);margin:6px auto 0;max-width:760px;font:var(--t-caption);color:var(--mute)}.counters b{font:var(--t-title-xs);color:var(--ink);margin-left:4px}
 .fintbl td:last-child{text-align:right;font-variant-numeric:tabular-nums}.fintbl tr.tot td{font-weight:var(--w-demi)}
@@ -2004,7 +2005,7 @@ function levelPrefill(){}
 function forecast(){
   const run=(r,rid,n)=>{const b=bindingComp(r.menu,r.addon),lam=b?b.lam:null;return{rid,i:r.i,n,hold:r.hold,menu:r.menu,comp:b,lam,h:b?b.h:null,slack:lam==null?Infinity:lam-r.hold,S:r.S,portions:r.portions,risk:r.portions*(1-r.S)};};
   if(G.chapter===3){if(!G.wu||!G.wu.plan)return null;const o=morningOps(clone(G.wu.plan));const rows=o.runs.map(r=>run(r,null,1));
-    return{rows,day:null,risk:o.risk,cost:o.food,slack:Math.min(...rows.map(r=>r.slack))};}
+    return{rows,day:null,risk:o.risk,cost:o.food,slack:Math.min(...rows.map(r=>r.slack)),lastRun:'farthest'};}
   if(!G.dec.regions.length||G.dec.fleet==null)return null;
   const p=G.draft&&PHASES[G.phase][0]==='year'?G.draft:null,dl=G.dec.delivery,rid=PLAYER_RID;
   const plan=clone(p?{menu:p.menu,batch:p.batch,lastRun:p.lastRun}:{menu:G.dec.menu,batch:{[rid]:dl.batch},lastRun:dl.lastRun});
@@ -2013,7 +2014,7 @@ function forecast(){
   const perP=sum(plan.menu.map(d=>mealProps(d.m,d.a).cost))/5+P('OPS_PER_PORTION')+P('INCENTIVE_PER_PORTION');
   const rows=ops.runs.map(r=>run(r,rid,1)),risk=sum(ops.runs.map(r=>r.portions*(1-r.S)));
   const cost=k.load*(perP+(plan.batch[rid]==='staggered'?P('COST_STAGGER_PORTION'):0))+Math.max(0,k.fleet-PERSONA.fleet)*P('COST_EXTRA_VEHICLE')/P('OPERATING_DAYS');
-  return{rows,day,risk,cost,slack:Math.min(...rows.map(r=>r.slack))};
+  return{rows,day,risk,cost,slack:Math.min(...rows.map(r=>r.slack)),lastRun:plan.lastRun};
 }
 /* Where the holding meter shows: Stage 1's plan, and Stage 2 from the province page through each semester's plan. */
 function meterOn(){const ph=PHASES[shownPhase()][0];if(viewing())return false;
@@ -2031,20 +2032,22 @@ function meterHtml(){
   if(changed)ui.fcDelta={slack:cur.slack!=null&&prev.v.slack!=null?cur.slack-prev.v.slack:0,risk:cur.risk-prev.v.risk,cost:cur.cost-prev.v.cost};
   ui.fcLast={ch:G.chapter,v:cur};const dl=ui.fcDelta||{};
   const max=Math.max(300,...f.rows.map(r=>r.hold+20)),X=t=>(100*Math.min(t,max)/max).toFixed(1)+'%';
-  const label=r=>r.rid?`${KABBASE(region(r.rid))} · ${T('run {n}',{n:r.i+1})}`:T('Run {n}',{n:r.i+1});
+  const label=r=>T('Run {n}',{n:r.i+1}),sch=runSchools(f.rows,f.lastRun),eat=r=>hhmm(C3_COOK_END()+r.hold);
+  /* Each run as the schools it feeds and when their children eat (display: the engine's hold for that run). */
+  const schLine=r=>`<div class="hm-sch">${T('eats {t}',{t:eat(r)})} · ${(sch[r.i]||[]).map(x=>`${x.name} (${num(x.n)})${x.mal?` <span class="tag">${T('high malnutrition')}</span>`:''}`).join(', ')}</div>`;
   const cls=r=>r.slack<0?'hm-past':r.slack<SLACK_HINT?'hm-near':'hm-in';
   const note=r=>r.lam==null?T('no time limit'):r.slack>=0?T('{m} min to spare',{m:Math.round(r.slack)}):T('{m} min past λ · {p} at risk',{m:Math.round(-r.slack),p:pct(1-r.S)});
-  const bars=f.rows.map(r=>`<div class="hm-row ${cls(r)}"><span class="hm-l">${label(r)}</span><span class="hm-track"><i class="hm-bar" style="width:${X(r.hold)}"></i>${r.lam!=null?`<i class="hm-lam" style="left:${X(r.lam)}" title="λ ${Math.round(r.lam)} min"></i>`:''}</span><span class="hm-v">${num(r.hold)} ${T('min')}${r.lam!=null?` · λ ${num(r.lam)}`:''}${lv==='beginner'?`<small>${note(r)}</small>`:''}</span></div>`).join('');
+  const bars=f.rows.map(r=>`<div class="hm-row ${cls(r)}"><span class="hm-l">${label(r)}</span><span class="hm-track"><i class="hm-bar" style="width:${X(r.hold)}"></i>${r.lam!=null?`<i class="hm-lam" style="left:${X(r.lam)}" title="λ ${Math.round(r.lam)} min"></i>`:''}</span><span class="hm-v">${num(r.hold)} ${T('min')}${r.lam!=null?` · λ ${num(r.lam)}`:''}${lv==='beginner'?`<small>${note(r)}</small>`:''}</span></div>${schLine(r)}`).join('');
   const worst=f.rows.reduce((a,r)=>r.slack<a.slack?r:a);
   const food=r=>{const m=/\(([^)]+)\)/.exec(r.comp.name);return m?m[1]:compName(r.comp);};  // the dish's local name, as in "opor ayam"
   const why=lv==='beginner'&&worst.lam!=null?`<p class="hm-why">${T('{run}: {food} held {h} min vs λ {l} → {p} of portions at risk.',{run:label(worst),food:food(worst),h:num(worst.hold),l:num(worst.lam),p:pct(1-worst.S)})}</p>`:'';
   const fresh=!!changed;
-  const chips=`<div class="kv hm-kv"><div>${T('Tightest slack')}<br><b>${cur.slack==null?'–':num(cur.slack)+' '+T('min')}</b>${dchip(dl.slack,1,x=>num(x),fresh)}</div><div>${T('Portions at risk')}<br><b>${num(cur.risk)}</b>${dchip(dl.risk,-1,x=>num(x),fresh)}<small> ${G.chapter===3?T('this morning'):T('a day, all planned kitchens')}</small></div><div>${T('Cost')}<br><b>${G.chapter===3?rpFull(cur.cost):fmtRp(cur.cost)}</b>${dchip(dl.cost,-1,x=>G.chapter===3?rpFull(x):fmtRp(x),fresh)}<small> ${G.chapter===3?T('food, this morning'):T('a day, your kitchen')}</small></div></div>`;
+  const chips=`<div class="kv hm-kv"><div>${T('Tightest slack')}<br><b>${cur.slack==null?'–':num(cur.slack)+' '+T('min')}</b>${dchip(dl.slack,1,x=>num(x),fresh)}</div><div>${T('Portions at risk')}<br><b>${num(cur.risk)}</b>${dchip(dl.risk,-1,x=>num(x),fresh)}<small> ${G.chapter===3?T('this morning'):T('a day, your kitchen')}</small></div><div>${T('Cost')}<br><b>${G.chapter===3?rpFull(cur.cost):fmtRp(cur.cost)}</b>${dchip(dl.cost,-1,x=>G.chapter===3?rpFull(x):fmtRp(x),fresh)}<small> ${G.chapter===3?T('food, this morning'):T('a day, your kitchen')}</small></div></div>`;
   const formula=lv==='advanced'?`<details class="hm-f"><summary>${T('Safety formula and parameters')}</summary><p><code>S(t) = 1</code> ${T('for t ≤ λ, otherwise')} <code>S(t) = 0.5^((t − λ) / h)</code></p><table><tr><th>${T('Run')}</th><th>${T('Weakest component')}</th><th>t</th><th>λ</th><th>h</th><th>S</th></tr>${f.rows.map(r=>`<tr><td>${label(r)}</td><td>${r.comp?compName(r.comp):'–'}</td><td>${num(r.hold)}</td><td>${r.lam==null?'–':num(r.lam)}</td><td>${r.h==null?'–':num(r.h)}</td><td>${pct(r.S)}</td></tr>`).join('')}</table></details>`:'';
   const tight=f.rows.filter(r=>r.slack<SLACK_HINT).sort((a,b)=>a.slack-b.slack)[0];
-  const hintTxt=tight?`${tight.slack>=0?T('{run} has {m} min of slack before {food} starts to spoil.',{run:label(tight),m:Math.round(tight.slack),food:food(tight)}):T('{run} is held {m} min past λ for {food}.',{run:label(tight),m:Math.round(-tight.slack),food:food(tight)})} ${T(G.chapter===3?'To buy time: put a sturdier meal on the later runs, or send fewer runs.':'To buy time: give that day a sturdier meal, cook again before each run, add vehicles, or tighten the cluster radius.')}`:'';
+  const hintTxt=tight?`${tight.slack>=0?T('{run} has {m} min of slack before {food} starts to spoil.',{run:label(tight),m:Math.round(tight.slack),food:food(tight)}):T('{run} is held {m} min past λ for {food}.',{run:label(tight),m:Math.round(-tight.slack),food:food(tight)})} ${T(G.chapter===3?'To buy time: put a sturdier meal on the later runs, or send fewer runs.':'To buy time: give that day a sturdier meal, cook again before each run, or let the nearest schools eat last.')}`:'';
   const hint=!tight||lv==='advanced'?'':lv==='beginner'?`<div class="note hm-hint"><b>${T('Hint')}</b> ${hintTxt}</div>`:`<details class="hm-hint"><summary>${T('Show a hint')}</summary><p>${hintTxt}</p></details>`;
-  const sub=f.day==null?T('Each run of this morning, against the λ of its meal.'):T('One typical kitchen per region, on {day}, against the λ of that day\'s meal.',{day:dayName(f.day)});
+  const sub=f.day==null?T('Each run of this morning, against the λ of its meal.'):T('Your kitchen on {day}, against the λ of that day\'s meal.',{day:dayName(f.day)});
   return card(`<p class="eyebrow">${T('Forecast')}</p><h3>${T('Holding meter')} ${info('holding')}</h3><p class="mute hint">${sub}</p><div class="hmeter">${bars}</div><div class="legend"><span><i class="lg hm-in"></i>${T('held, within λ')}</span><span><i class="lg hm-near"></i>${T('under {m} min to spare',{m:SLACK_HINT})}</span><span><i class="lg hm-past"></i>${T('past λ')}</span><span><i class="lg hm-lamk"></i>λ</span></div>${chips}${why}${hint}${formula}`,'hmcard');
 }
 /* Ledger weighting by level: pages that touch only some pairs. Beginner collapses the others, Intermediate dims them. */
@@ -2414,7 +2417,9 @@ function semesterMsgs(c){const L=c.ledger,out=[],w=G.world;
   const rq=c.request;if(rq&&rq.rest&&rq.to){const n=NEIGHBOURS.find(x=>x.kitchen===rq.to),ch=w.chains.find(x=>x.origin===rq.from&&x.year===c.y),r=ch&&ch.redirects.filter(x=>x.to===rq.to).pop();
     if(n&&r)out.push(npcMsg(npcName({hon:n.hon,name:n.head}),rq.to,T('We took {n} of {from}\'s children. Our last run is now eaten {m} minutes after cooking.',{n:num(rq.rest),from:rq.from,m:Math.round(r.holdAfter)})));}
   return out.join('');}
-const incExplain=(inc,c)=>`<div class="incwhy"><b>${inc.kid}</b> · ${placeOf(inc.rid)}: <b>${incWindow(inc,c)}.</b> ${incDriver(inc,c)}</div>`;
+function incSchools(inc,c){if(inc.npc||!c||!c.plan)return'';const pk=playerKitchen(),ops=kitchenOps(pk,c.plan,null,inc.dow||0),rs=runSchools(ops.runs,c.plan.lastRun,takenSchools(c))[inc.run-1]||[];
+  return rs.length?' '+T('Run {r}: {list}, eaten at {t}.',{r:inc.run,list:rs.map(x=>x.name).join(', '),t:hhmm(C3_COOK_END()+inc.hold)}):'';}
+const incExplain=(inc,c)=>`<div class="incwhy"><b>${inc.kid}</b> · ${placeOf(inc.rid)}: <b>${incWindow(inc,c)}.</b>${incSchools(inc,c||G.ctx)} ${incDriver(inc,c)}</div>`;
 function fireIncident(inc){const a=G.anim;a.ill+=inc.victims;a.nInc++;markIncident(inc,true);
   const box=a.dom&&a.dom.illbox;if(box){box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');}
   toast(`${T('Day {d}',{d:Math.round(inc.day)})} · <b>${inc.kid}</b>, ${placeOf(inc.rid)}: <b>${T('{n} children ill',{n:num(inc.victims)})}</b>. ${T('{dow}, run {a} of {b} ({menu}).',{dow:dayName(inc.dow||0),a:inc.run,b:inc.nRuns,menu:menuName(inc.menu)})} ${incWindow(inc)}.${inc.chainIds.length?' '+T('This kitchen had taken redirected children.'):''}`,'bad');}
@@ -2862,7 +2867,6 @@ const I18N={
 "{run} has {m} min of slack before {food} starts to spoil.":{id:"{run} hanya punya sisa {m} menit sebelum {food} mulai basi."},
 "{run} is held {m} min past λ for {food}.":{id:"{run} menunggu {m} menit lewat λ untuk {food}."},
 "To buy time: put a sturdier meal on the later runs, or send fewer runs.":{id:"Untuk mengulur waktu: taruh menu yang lebih tahan lama di putaran belakangan, atau kurangi jumlah putaran."},
-"To buy time: give that day a sturdier meal, cook again before each run, add vehicles, or tighten the cluster radius.":{id:"Untuk mengulur waktu: beri hari itu menu yang lebih tahan lama, masak lagi sebelum tiap putaran, tambah kendaraan, atau perkecil radius klaster."},
 "Calibration":{id:"Kalibrasi"},
 "Calibration complete":{id:"Kalibrasi selesai"},
 "Your level":{id:"Levelmu"},
@@ -2907,7 +2911,6 @@ const I18N={
 "Forecast":{id:"Perkiraan"},
 "Holding meter":{id:"Meter waktu tunggu"},
 "Each run of this morning, against the λ of its meal.":{id:"Setiap putaran pagi ini, dibandingkan dengan λ menunya."},
-"One typical kitchen per region, on {day}, against the λ of that day's meal.":{id:"Satu dapur tipikal per wilayah, pada hari {day}, dibandingkan dengan λ menu hari itu."},
 "min":{id:"menit"},
 "no time limit":{id:"tanpa batas waktu"},
 "{m} min to spare":{id:"sisa {m} menit"},
@@ -2918,7 +2921,6 @@ const I18N={
 "Tightest slack":{id:"Sisa waktu tersempit"},
 "this morning":{id:"pagi ini"},
 "food, this morning":{id:"bahan makanan, pagi ini"},
-"a day, all planned kitchens":{id:"per hari, semua dapur yang direncanakan"},
 "a day":{id:"per hari"},
 "Safety formula and parameters":{id:"Rumus keamanan dan parameternya"},
 "for t ≤ λ, otherwise":{id:"untuk t ≤ λ, selain itu"},
@@ -3411,11 +3413,16 @@ const I18N={
 "East Nusa Tenggara":{id:"Nusa Tenggara Timur"},
 "kcal":{id:"kkal"},
 "Papua":{id:"Papua"},
+"eats {t}":{id:"makan {t}"},
+"high malnutrition":{id:"gizi buruk tinggi"},
+"Run {r}: {list}, eaten at {t}.":{id:"Putaran {r}: {list}, dimakan pukul {t}."},
+"To buy time: give that day a sturdier meal, cook again before each run, or let the nearest schools eat last.":{id:"Untuk mengulur waktu: beri hari itu menu yang lebih tahan, masak lagi sebelum setiap putaran, atau biarkan sekolah terdekat makan terakhir."},
+"Your kitchen on {day}, against the λ of that day's meal.":{id:"Dapur Anda pada hari {day}, dibandingkan dengan λ menu hari itu."},
 "incident at a neighbouring kitchen":{id:"insiden di dapur tetangga"},
 "Children from {school} were among the {n} who fell ill after {day}'s meal. Parents are asking what happened.":{id:"Anak-anak dari {school} termasuk di antara {n} anak yang jatuh sakit setelah makan hari {day}. Para orang tua menanyakan apa yang terjadi."},
 "{who}, the incentive came to {i} this semester, {n} after your costs. We are paid by the portion: every child you feed adds {r}.":{id:"{who}, insentif semester ini {i}, {n} setelah biaya Anda. Kita dibayar per porsi: setiap anak yang Anda beri makan menambah {r}."},
 "{n} children fell ill at our kitchen this semester. The regulator suspends us next semester.":{id:"{n} anak jatuh sakit di dapur kami semester ini. Regulator menghentikan kami semester depan."},
-"We took {n} of {from}'s children. Our last run is now eaten {m} minutes after cooking.":{id:"Kami menerima {n} anak dari {from}. Pengantaran terakhir kami kini dimakan {m} menit setelah dimasak."},
+"We took {n} of {from}'s children. Our last run is now eaten {m} minutes after cooking.":{id:"Kami menerima {n} anak dari {from}. Putaran terakhir kami kini dimakan {m} menit setelah dimasak."},
 "The principal":{id:"Kepala sekolah"},
 "Principal":{id:"Kepala sekolah"},
 "Foundation owner":{id:"Pemilik yayasan"},
@@ -3423,8 +3430,8 @@ const I18N={
 "Fill to your cap: the schools ticked below, {t} children. The other {r} go to {weak}.":{id:"Isi hingga kapasitas: sekolah yang dicentang di bawah, {t} anak. {r} lainnya pergi ke {weak}."},
 "Hold: take none. All {n} children go to {weak}.":{id:"Tahan: tidak menerima siapa pun. Semua {n} anak pergi ke {weak}."},
 "If you fill to your cap: which schools? {t} of {r} places ticked.":{id:"Jika Anda mengisi hingga kapasitas: sekolah mana? {t} dari {r} tempat dicentang."},
-"Last run eaten (dry / rain)":{id:"Pengantaran terakhir dimakan (kering / hujan)"},
-"Runs a day":{id:"Pengantaran per hari"},
+"Last run eaten (dry / rain)":{id:"Putaran terakhir dimakan (kering / hujan)"},
+"Runs a day":{id:"Putaran per hari"},
 "Take everyone: all {n} children. Your kitchen goes over its cap of {cap}; the coordinator files a written exception in your name, {who}.":{id:"Terima semua: seluruh {n} anak. Dapur Anda melampaui kapasitas {cap}; koordinator mengajukan pengecualian tertulis atas nama Anda, {who}."},
 "Who eats? {k} is suspended":{id:"Siapa yang makan? {k} dihentikan"},
 "You feed":{id:"Anda beri makan"},
@@ -3439,7 +3446,7 @@ const I18N={
 "{from} was suspended: you took {t} of its {n} children; {r} went to {to}.":{id:"{from} dihentikan: Anda menerima {t} dari {n} anaknya; {r} pergi ke {to}."},
 "{from} was suspended: you took all {n} of its children.":{id:"{from} dihentikan: Anda menerima seluruh {n} anaknya."},
 "Quick fix: throw away the day's food and deep-clean the kitchen tonight. Service resumes tomorrow, at no cost; nothing about how the kitchen cooks or delivers changes.":{id:"Perbaikan cepat: buang makanan hari itu dan bersihkan dapur secara menyeluruh malam ini. Layanan berjalan lagi besok, tanpa biaya; tidak ada yang berubah dalam cara dapur memasak atau mengantar."},
-"Corrective plan: cook one batch per run and retrain the staff. Costs {c} a year for retraining, plus {p} a portion for the extra batches, and lowers incident risk (×{m}). Another incident under the plan suspends the kitchen for a semester.":{id:"Rencana perbaikan: masak satu gelombang per pengantaran dan latih ulang petugas. Biayanya {c} per tahun untuk pelatihan ulang, ditambah {p} per porsi untuk gelombang tambahan, dan menurunkan risiko insiden (×{m}). Insiden berikutnya di bawah rencana ini menghentikan dapur selama satu semester."},
+"Corrective plan: cook one batch per run and retrain the staff. Costs {c} a year for retraining, plus {p} a portion for the extra batches, and lowers incident risk (×{m}). Another incident under the plan suspends the kitchen for a semester.":{id:"Rencana perbaikan: masak satu gelombang per putaran dan latih ulang petugas. Biayanya {c} per tahun untuk pelatihan ulang, ditambah {p} per porsi untuk gelombang tambahan, dan menurunkan risiko insiden (×{m}). Insiden berikutnya di bawah rencana ini menghentikan dapur selama satu semester."},
 "Your kitchen was already on a corrective plan: the regulator suspends it for next semester whatever you choose.":{id:"Dapur Anda sudah berada di bawah rencana perbaikan: regulator menghentikannya selama semester depan apa pun pilihan Anda."},
 "You answered an incident in {p} with a quick fix: the food thrown away, the kitchen deep-cleaned. Food was held past its safe window again in {q}, and children fell ill again.":{id:"Anda menanggapi insiden pada {p} dengan perbaikan cepat: makanan dibuang, dapur dibersihkan menyeluruh. Makanan kembali tertahan melewati jendela amannya pada {q}, dan anak-anak kembali jatuh sakit."},
 "A deep-clean removes the day's contamination, not what caused it: how long the food waits between cooking and eating.":{id:"Pembersihan menyeluruh menghapus kontaminasi hari itu, bukan penyebabnya: berapa lama makanan menunggu antara dimasak dan dimakan."},
@@ -3475,7 +3482,7 @@ const I18N={
 "Vehicles beyond your first three":{id:"Kendaraan di luar tiga yang pertama"},
 "Corrective plan: retraining":{id:"Rencana perbaikan: pelatihan ulang"},
 "Hygiene certificate (SLHS)":{id:"Sertifikat higiene (SLHS)"},
-"Cooking a batch per run":{id:"Memasak satu gelombang per pengantaran"},
+"Cooking a batch per run":{id:"Memasak satu gelombang per putaran"},
 "Price spike absorbed":{id:"Lonjakan harga yang ditanggung"},
 "Risk and money":{id:"Risiko dan uang"},
 "Food safety and kitchen finances: the risk your kitchen carries, and what it earns and spends.":{id:"Keamanan pangan dan keuangan dapur: risiko yang ditanggung dapur Anda, serta apa yang diperoleh dan dibelanjakannya."},
@@ -3487,7 +3494,7 @@ const I18N={
 "Everything carries over from last semester. Change what you want, then run it.":{id:"Semua terbawa dari semester lalu. Ubah apa yang Anda mau, lalu jalankan."},
 "Feed your children well and safely for four semesters.":{id:"Beri makan anak-anak Anda dengan baik dan aman selama empat semester."},
 "Head":{id:"Kepala"},
-"Holding time is where food goes bad. You can now cook again before each run and change who eats last.":{id:"Waktu tunggu adalah saat makanan rusak. Kini Anda bisa memasak lagi sebelum setiap pengantaran dan mengubah siapa yang makan terakhir."},
+"Holding time is where food goes bad. You can now cook again before each run and change who eats last.":{id:"Waktu tunggu adalah saat makanan rusak. Kini Anda bisa memasak lagi sebelum setiap putaran dan mengubah siapa yang makan terakhir."},
 "SLHS":{id:"SLHS"},
 "The first semester runs on the settings below. Change what you want, then run it.":{id:"Semester pertama berjalan dengan pengaturan di bawah ini. Ubah apa yang Anda mau, lalu jalankan."},
 "Three kitchens feed the children around you. If one is suspended, its children have to go somewhere.":{id:"Tiga dapur memberi makan anak-anak di sekitar Anda. Jika satu dihentikan, anak-anaknya harus pergi ke suatu tempat."},
@@ -3498,11 +3505,11 @@ const I18N={
 "Your kitchen":{id:"Dapur Anda"},
 "Your kitchen and its neighbours at the end of Year 2":{id:"Dapur Anda dan dapur tetangganya di akhir Tahun 2"},
 "Your neighbours":{id:"Dapur tetangga Anda"},
-"portions a run":{id:"porsi per pengantaran"},
+"portions a run":{id:"porsi per putaran"},
 "{kitchen} in {kab}, {province}: {s} schools, {n} children every school day. Your cooks are certified, so the kitchen may serve up to {cap} portions a day. Its hygiene certificate (SLHS) is valid until the end of {p}.":{id:"{kitchen} di {kab}, {province}: {s} sekolah, {n} anak setiap hari sekolah. Juru masak Anda bersertifikat, jadi dapur boleh melayani hingga {cap} porsi sehari. Sertifikat higienenya (SLHS) berlaku hingga akhir {p}."},
 "{who}, you run {kitchen}, one kitchen of {mbg} in {kab}, {province}, for two school years, played as four semesters. Your job is physical flow: food from your kitchen to {n} children before it can harm them, against the clock.":{id:"{who}, Anda mengelola {kitchen}, satu dapur {mbg} di {kab}, {province}, selama dua tahun ajaran, dimainkan sebagai empat semester. Tugas Anda adalah alur fisik: makanan dari dapur Anda sampai ke {n} anak sebelum bisa membahayakan mereka, berpacu dengan waktu."},
-"{n} run a day":{id:"{n} pengantaran sehari"},
-"{n} runs a day":{id:"{n} pengantaran sehari"},
+"{n} run a day":{id:"{n} putaran sehari"},
+"{n} runs a day":{id:"{n} putaran sehari"},
 "Every school is reached within 6 km and 30 minutes, and your kitchen is not pushed past what it can cook.":{id:"Setiap sekolah terjangkau dalam 6 km dan 30 menit, dan dapur Anda tidak dipaksa melampaui kemampuan memasaknya."},
 "The average of the {n} measures, each weighted equally.":{id:"Rata-rata dari {n} ukuran, masing-masing berbobot sama."},
 "Each score is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.":{id:"Setiap skor disusun dari ukuran di bawahnya. Sebagian terbaca jelas sejak semester pertama; yang lain baru terlihat saat terjadi masalah."},
