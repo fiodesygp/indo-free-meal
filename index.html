@@ -958,6 +958,55 @@ const PAIRS = {
 };
 const DIMS = {reach:'Reach',nutrition:'Nutritional adequacy',safety:'Food safety',plate:'Plate value',fiscal:'Fiscal discipline',local:'Local economic impact'};
 
+/* ---- The player and the people around her (invented, O4) ----
+   The player is the head of one SPPG in a real province (East Nusa Tenggara) and an invented kabupaten (Pesisir
+   Kering, REGIONS.NT). Kitchens, schools, villages and people are invented. Every number here is the persona's starting
+   state from the design brief (src: estimate); engine constants (caps, run size, holding physics) are not repeated.
+   School km values only order the schools onto the engine's runs (farthest first) for display: the engine keeps one
+   drive time per kitchen (legMin), so they never change a hold. mal = a village with high child malnutrition (display). */
+const PLAYER_HEAD_NAME='Sari';
+const PLAYER_KITCHEN='SPPG Watu 02';
+const PLAYER_RID='NT';  // PROVINCE: REGIONS.NT, "East Nusa Tenggara" / "Nusa Tenggara Timur"
+const PERSONA={
+  _src:{p:'estimate: starting state from the design brief; names invented (O4)'},
+  hon:{en:'Ms.',id:'Bu'},
+  regency:1,          // Pesisir Kering: ~170 children a school, 15 km/h roads
+  radius:6,           // km, the RADIUS_CAP_KM cluster
+  fleet:3,            // vans at the start; only vans beyond these are charged (COST_EXTRA_VEHICLE)
+  certCooks:true,     // certified cooks: cap CAP_CERT_COOK (3,000), fixed starting state
+  slhs:true,          // hygiene certificate held; it expires at the end of Year 1
+  slhsExpires:2,      // last semester the certificate covers (Year 1 · Semester 2)
+  yearsActive:2,      // semesters operated before Year 1: in its second year (NC_SECOND)
+  schools:[
+    {name:'SDN Watu 1',village:'Watu',n:230,km:1.2},{name:'SDN Watu 2',village:'Watu',n:180,km:1.6},
+    {name:'SD Inpres Oekama',village:'Oekama',n:150,km:2.4,mal:true},{name:'SDN Oekama 2',village:'Oekama',n:140,km:2.8,mal:true},
+    {name:'SDN Kolabata',village:'Kolabata',n:210,km:3.1},{name:'SD Inpres Kolabata',village:'Kolabata',n:160,km:3.4},
+    {name:'SDN Lewodani',village:'Lewodani',n:190,km:3.9},{name:'SD Inpres Lewodani',village:'Lewodani',n:130,km:4.2},
+    {name:'SDN Nuabela 1',village:'Nuabela',n:200,km:4.6},{name:'SDN Nuabela 2',village:'Nuabela',n:170,km:4.9},
+    {name:'SDN Tanaroja',village:'Tanaroja',n:190,km:5.2,mal:true},{name:'SD Inpres Tanaroja',village:'Tanaroja',n:150,km:5.5,mal:true},
+    {name:'SDN Bukakai',village:'Bukakai',n:190,km:5.7},{name:'SD Inpres Bukakai',village:'Bukakai',n:160,km:5.9},
+  ],  // 14 schools, 2,450 children
+};
+/* Neighbour kitchens (NPCs): the same engine physics as the player's kitchen, with fixed plans. A has no SLHS: the
+   enforcement sweep suspends it and its children are the "who eats" request. B is the weaker kitchen where children
+   go if the player says no: no certified cooks, two vans, in its first year, with a past incident. C is solid. */
+const NEIGHBOURS=[
+  {id:'A',kitchen:'SPPG Watu 01',head:'Yakobus',hon:{en:'Mr.',id:'Pak'},cap:'std',fleet:2,certCooks:false,slhs:false,yearsActive:2,pastIncident:false,
+    schools:[{name:'SDN Fatumela 1',n:220},{name:'SDN Fatumela 2',n:200},{name:'SD Inpres Fatumela',n:180},{name:'SDN Oebola',n:190},{name:'SD Inpres Oebola',n:160},
+      {name:'SDN Wailoro',n:170},{name:'SD Inpres Wailoro',n:150},{name:'SDN Lamatuka',n:180},{name:'SD Inpres Lamatuka',n:150}]},  // 1,600 children
+  {id:'B',kitchen:'SPPG Batu Lima',head:'Agnes',hon:{en:'Ms.',id:'Bu'},cap:'std',fleet:2,certCooks:false,slhs:true,yearsActive:0,pastIncident:true,load:2200},
+  {id:'C',kitchen:'SPPG Padang Sabu',head:'Frans',hon:{en:'Mr.',id:'Pak'},cap:'cert',fleet:3,certCooks:true,slhs:true,yearsActive:4,pastIncident:false,load:2400},
+];
+/* Recurring characters. Each speaks in 1–2 sentences, only at consequence moments (a request, an incident, a redirect,
+   the end of a semester), with numbers filled in from the engine. */
+const CAST={
+  coordinator:{name:'Yohanes',hon:{en:'Mr.',id:'Pak'},role:'Regional coordinator'},
+  owner:{name:'Maria',hon:{en:'Ms.',id:'Bu'},role:'Foundation owner'},
+  nutritionist:{name:'Dewi',hon:{en:'Ms.',id:'Bu'},role:'Kitchen nutritionist'},
+  principalMal:{name:'Rosa',hon:{en:'Ms.',id:'Bu'},role:'Principal',school:'SDN Tanaroja'},
+  principalFar:{name:'Daniel',hon:{en:'Mr.',id:'Pak'},role:'Principal',school:'SD Inpres Bukakai'},
+};
+
 /* ---- The MBG Project: three stages (design choices, not data) ----
    Stages 1–3 are chapters 3–5 internally: one kitchen for one morning, one region for one semester, then the full
    two-year run. Before them, the entry (chapter 0) plays the explainer and the calibration, which assigns a display
