@@ -20,6 +20,8 @@ From the design record (not in the repo). Code comments cite them by code.
 ## Flow
 An entry, then the MBG Project's three stages, played in order (internally the stages stay Ch3–5):
 - **Entry (Ch0):** Intro (the "What is MBG?" explainer: the narrated, animated scenes, not a video file) → Calibration → Your level. "Start MBG" (`A.startMbg()`) starts Stage 1.
+- **Intro script:** six scenes (`XPL_SCENES`), about 75 s: MBG context, the rules, the player by name and role, then the hand-off to the calibration. Every figure is a placeholder filled by `xplVars()` from an engine constant or the persona: caps, incentive, beneficiaries, schools and children, the cooking start (`COOK_START_MIN`) and the first arrival (`personaFirstArrival()`: end of cooking + the first run's hold from `kitchenOps()` on Sari's kitchen, shown to 5 minutes). Never hard-code a number or clock time in it. BI writes times as 07.45 (`clockTxt`).
+- **Persona (Section 1):** `PLAYER_HEAD_NAME`, `PLAYER_KITCHEN`, `PLAYER_RID` and `PERSONA` (Sari, SPPG Watu 02, Pesisir Kering in East Nusa Tenggara: 14 schools, 2,450 children, 3 vans, certified cooks, SLHS until the end of Year 1); `NEIGHBOURS` (A without SLHS, B the weaker kitchen, C solid) and `CAST`. All invented (O4). `withPersona(fn)` runs engine code on her kitchen's geometry.
 - **The MBG Project:** Stage 1 One Kitchen, One Morning (Ch3), Stage 2 One Region (Ch4), Stage 3 Two Years (Ch5).
 
 Ch5 is the full simulation (PERIODS = 4 semesters, two years; keep it, and if Ch5 runs long, cut events per period, never semesters). Part 1 (the Grocery Store and Bakery warm-ups), the path-choice page and the gate were removed, with `WARMUP`, `W()`, `PARTS`, the brief diagrams, `G.carry.path` and the path lock.
