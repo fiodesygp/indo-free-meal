@@ -14,7 +14,7 @@
 //    Meals cost actually charged in every semester nothing disrupted (full funding, no lost or shelf-pack days, no price
 //    or menu events, no flooded kitchens, no reserve shortfall). Disruptions are charged on top of the plan by design.
 // 5. Reproducibility: every trap scenario gives the identical run cold (a fresh page per trap) and after two different
-//    warm-ups in one page (the traps on 50 salted seeds; Stage 1 and Stage 2 autoplay), so the same decisions always
+//    warm-ups in one page (the traps on 50 salted seeds; Stage 1 autoplay), so the same decisions always
 //    give the same run, however long the page has been running.
 // 7. Header ledger: every trap scenario is played through the real Run screen, at every step of every semester's run
 //    (its start, each event popup, the end card), the header still shows the previous semester's ledger (note,
@@ -138,7 +138,7 @@ const FP = `(k=>{const M=window.MBG,dv0=window.decisionVector,out=[];M.G.carry.l
   return out;})`;
 const WARM = {
   'after the traps on 50 salted seeds': `(()=>{const M=window.MBG,dv0=window.decisionVector;try{for(const k of Object.keys(M.SCENARIOS))for(let i=0;i<50;i++){window.decisionVector=s=>dv0(s)+'#warm'+i;M.autoplay(M.SCENARIOS[k]);}}finally{window.decisionVector=dv0;}})()`,
-  'after Stage 1 and Stage 2 autoplay': `(()=>{const M=window.MBG;M.autoplayChapter(3);M.autoplayChapter(4);M.autoplayChapter(3);M.autoplayChapter(4);})()`,
+  'after Stage 1 autoplay': `(()=>{const M=window.MBG;M.autoplayChapter(3);M.autoplayChapter(3);})()`,
 };
 // 7. Run inside the page.
 const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));G.carry.level='advanced';
