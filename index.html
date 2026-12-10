@@ -3859,10 +3859,11 @@ const DEV=typeof location!=='undefined'&&/dev=1/.test(location.search);
 const BASE_DEC={regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet,menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}],delivery:{batch:'single',lastRun:'nearest'}};
 const FRAGILE=[{m:'M2',a:'cutFruit'},{m:'M2',a:'none'},{m:'M5',a:'none'},{m:'M5',a:'none'},{m:'M2',a:'none'}];  // gravy, cut fruit, tempeh: short safe windows
 const SCENARIOS={
-  // The "who eats" request (a neighbour suspended in the sweep): take everyone, fill to cap, or hold. Same plan otherwise.
-  takeAll:{label:'Who eats: take everyone',choose:{whoeats:'all'}},
-  fillToCap:{label:'Who eats: fill to cap',choose:{whoeats:'cap'}},
-  hold:{label:'Who eats: hold',choose:{whoeats:'hold'}},
+  // The "who eats" request (a neighbour suspended in the sweep): take everyone, fill to cap, or hold. Same plan otherwise;
+  // incidents are answered with the corrective plan, so these runs do not trigger the cheap patch.
+  takeAll:{label:'Who eats: take everyone',choose:{whoeats:'all',incident:'corrective'}},
+  fillToCap:{label:'Who eats: fill to cap',choose:{whoeats:'cap',incident:'corrective'}},
+  hold:{label:'Who eats: hold',choose:{whoeats:'hold',incident:'corrective'}},
   // Renews the certificate but runs no QA checks and no training: the certificate is all it buys.
   certTrap:{label:'Certification trap',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none',training:{[PLAYER_RID]:false}}),choose:{incident:'corrective',whoeats:'cap'}},
   // Control: the same certificate, plus daily QA checks and food-handler training (process compliance).
