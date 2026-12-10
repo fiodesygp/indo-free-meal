@@ -1984,32 +1984,31 @@ VIEWS.bridge=()=>{const n=G.chapter,[a,b]=BRIDGE[n];
   navRow(T('Start {c}: {t} →',{c:chLabel(n+1),t:chTitle(n+1)}),true,'A.nextChapter()');};
 /* Entry (chapter 0). The intro carries the "What is MBG?" explainer; then the calibration and the level page. */
 VIEWS.intro=()=>`<div class="card hero fade"><div class="herotitle">${logoSvg('big')}<div><p class="kicker">Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</p><h2>${gameTitle()}</h2></div></div></div>${explainerHtml()}`+navRow(nextLbl(shownPhase()+1));
-/* Calibration: six items, one per screen, one point each. It sets the display level and nothing else. Correct answers
+/* Calibration: five items, one per screen, one point each, one concept each, in this fixed order: perishability,
+   the weakest link, batching and timing, capacity vs slack, substituting levers. It sets the display level and nothing else. Correct answers
    (ok) are never rendered, and the player sees no score or per-item feedback, only the level. Option order is
    shuffled per item with Math.random (it never touches the model); item order is fixed. pin = how many trailing
    options stay in place because they refer to the ones above them. */
 const CALIB=[
   {q:'Cooked rice is left at room temperature. It looked and smelled fine at 1 hour and at 2 hours. What typically happens to food-safety risk after that?',
     opts:['It keeps rising at the same steady rate','It stays low for a while, then rises sharply','It falls as the rice cools','It does not change if the container is closed'],ok:1},
-  {q:'A bakery bakes one batch at 05:00 and its single van delivers it in 3 trips. Whose bread has been waiting longest when it arrives?',
-    opts:['Trip 1','Trip 2','Trip 3','All the same, it is one batch'],ok:2},
   {q:'A lunch box holds a sandwich that stays safe for 4 hours and a cut-fruit cup that stays safe for 90 minutes. How long is the whole box safe?',
     opts:['90 minutes','About 2 h 45 min (the average)','4 hours','5 h 30 min (combined)'],ok:0},
+  {q:'A bakery bakes one batch at 05:00 and its single van delivers it in 3 trips. Whose bread has been waiting longest when it arrives?',
+    opts:['Trip 1','Trip 2','Trip 3','All the same, it is one batch'],ok:2},
   {q:'A warehouse rated for 1,000 orders/day handles 850. A nearby warehouse closes and exactly 150 of its orders are moved over. What is the most accurate description afterward?',
     opts:['No problem, it is still within capacity','It is now at 100% with no buffer, so any disruption causes delays','Its capacity increases to absorb the load','Orders will drop back to 850'],ok:1},
   {q:'Ice cream keeps arriving melted at the last stops on a route. Which of these can fix it?',
-    opts:['Adding trucks so each makes fewer stops','Switching to a product that holds its form longer','Either of the above','Neither, only price matters'],ok:2,pin:2},
-  {q:'A shop earns Rp2,000 per item, sells 3,000 items per day, and cost Rp1.2 billion to build. Compared with opening 300 days a year, opening 200 days a year makes the payback period…',
-    opts:['The same, daily sales did not change','About 50% longer','Shorter','Impossible to tell'],ok:1},
+    opts:['Adding trucks so each makes fewer stops','Switching to a product that holds its form longer','Either of the above','Neither, only price matters'],ok:2,pin:2}
 ];
-/* Display levels. 0–2 points → beginner, 3–4 → intermediate, 5–6 → advanced. Assigned once, with no override; it
+/* Display levels. 0–1 points → beginner, 2–3 → intermediate, 4–5 → advanced. Assigned once, with no override; it
    survives Restart and chapter changes (G.carry.level). */
 const LEVELS={
   beginner:{name:'Beginner',desc:'Decisions open a few at a time and start pre-filled. Each change comes with a one-line explanation, and hints appear when a run gets close to spoiling.'},
   intermediate:{name:'Intermediate',desc:'Most decisions are open from the start, with the region and kitchens pre-filled. Each change shows its numbers, and hints are there when you ask.'},
   advanced:{name:'Advanced',desc:'Every decision is open from the start and nothing is pre-filled. You see the numbers and the safety formula, with no hints.'},
 };
-const calibLevel=score=>score<=2?'beginner':score<=4?'intermediate':'advanced';
+const calibLevel=score=>score<=1?'beginner':score<=3?'intermediate':'advanced';
 function calibState(){const c=G.carry;
   if(!c.calib)c.calib={i:0,ans:CALIB.map(()=>null),order:CALIB.map(it=>{const n=it.opts.length-(it.pin||0),o=[...Array(n).keys()];
     for(let k=n-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[o[k],o[j]]=[o[j],o[k]];}
@@ -2019,7 +2018,7 @@ VIEWS.calib=()=>{
   if(viewing()||G.carry.level)return card(`<p class="eyebrow">${T('Calibration')}</p><h2>${T('Calibration complete')}</h2><p class="mute">${T('Your answers are not shown. The calibration sets how much help the simulation gives you.')}</p>`)+navRow(nextLbl(shownPhase()+1));
   const c=calibState(),it=CALIB[c.i];
   const dots=CALIB.map((_,k)=>`<i class="${k===c.i?'on':c.ans[k]!=null?'done':''}"></i>`).join('');
-  return`<div class="fade">${c.i===0?`<p class="lead pagelead">${T('Six quick questions, about two minutes. They set how much help the simulation shows you. There is no score, and your answers are not shown.')}</p>`:''}
+  return`<div class="fade">${c.i===0?`<p class="lead pagelead">${T('Five quick questions, about two minutes. They set how much help the simulation shows you. There is no score, and your answers are not shown.')}</p>`:''}
 <div class="card calib"><div class="calibhead"><p class="eyebrow">${T('Calibration')} · ${T('Question {i} of {n}',{i:c.i+1,n:CALIB.length})}</p><span class="cdots" aria-hidden="true">${dots}</span></div>
 <h2 class="calibq">${T(it.q)}</h2><div class="calibopts" role="group" aria-label="${esc(T(it.q))}">${c.order[c.i].map(k=>`<button class="calibopt ${c.ans[c.i]===k?'on':''}" onclick="A.calibAnswer(${k})">${T(it.opts[k])}</button>`).join('')}</div></div></div>`+(canBack()?`<div class="row nav">${backBtn()}</div>`:'');};
 VIEWS.level=()=>{const L=LEVELS[G.carry.level||'advanced'];
@@ -3041,7 +3040,7 @@ const I18N={
 "Calibration complete":{id:"Kalibrasi selesai"},
 "Your level":{id:"Levelmu"},
 "Question {i} of {n}":{id:"Pertanyaan {i} dari {n}"},
-"Six quick questions, about two minutes. They set how much help the simulation shows you. There is no score, and your answers are not shown.":{id:"Enam pertanyaan singkat, sekitar dua menit. Jawabanmu menentukan seberapa banyak bantuan yang ditampilkan simulasi. Tidak ada skor, dan jawabanmu tidak ditampilkan."},
+"Five quick questions, about two minutes. They set how much help the simulation shows you. There is no score, and your answers are not shown.":{id:"Lima pertanyaan singkat, sekitar dua menit. Jawaban Anda menentukan seberapa banyak bantuan yang ditampilkan simulasi. Tidak ada skor, dan jawaban Anda tidak ditampilkan."},
 "Your answers are not shown. The calibration sets how much help the simulation gives you.":{id:"Jawabanmu tidak ditampilkan. Kalibrasi menentukan seberapa banyak bantuan yang diberikan simulasi."},
 "Start MBG":{id:"Mulai MBG"},
 "Beginner":{id:"Pemula"},
@@ -3074,11 +3073,6 @@ const I18N={
 "Switching to a product that holds its form longer":{id:"Mengganti ke produk yang lebih tahan lama"},
 "Either of the above":{id:"Keduanya bisa"},
 "Neither, only price matters":{id:"Tidak keduanya, yang penting harga"},
-"A shop earns Rp2,000 per item, sells 3,000 items per day, and cost Rp1.2 billion to build. Compared with opening 300 days a year, opening 200 days a year makes the payback period…":{id:"Sebuah toko mendapat Rp2.000 per barang, menjual 3.000 barang per hari, dan biaya pembangunannya Rp1,2 miliar. Dibanding buka 300 hari setahun, kalau buka 200 hari setahun, masa balik modalnya…"},
-"The same, daily sales did not change":{id:"Sama, karena penjualan harian tidak berubah"},
-"About 50% longer":{id:"Sekitar 50% lebih lama"},
-"Shorter":{id:"Lebih singkat"},
-"Impossible to tell":{id:"Tidak bisa ditentukan"},
 "Using default — unlocks in Semester {n}":{id:"Memakai nilai bawaan — terbuka di Semester {n}"},
 "unlocks in Semester {n}":{id:"terbuka di Semester {n}"},
 "Until then they run on sensible defaults.":{id:"Sampai saat itu, semuanya berjalan dengan nilai bawaan yang wajar."},
