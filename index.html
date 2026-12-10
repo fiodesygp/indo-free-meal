@@ -791,7 +791,7 @@ const PARAMS = {
   ATTACK_RATE:{v:0.25,unit:'share',src:'estimate',note:'Share of at-risk portions on the worst run that make a child ill.'},
   MIN_VICTIMS:{v:15,unit:'children',src:'estimate',note:'Smallest reported incident.'},
   MAJOR_VICTIMS:{v:150,unit:'children',src:'estimate',note:'Threshold for a major incident.'},
-  SAFETY_SCALE:{v:4,unit:'victims per 100k portions',src:'estimate',note:'No international incident-rate benchmark exists (research §3). The sim is defining this metric, and the debrief says so.'},
+  SAFETY_SCALE:{v:70,unit:'victims per 100k portions',src:'estimate',note:'Sized for one kitchen (about 270,000 portions a semester): an incident of median size (about 130 children) scores about 50 that semester, the 25th percentile about 64, the 90th about 25. No international incident-rate benchmark exists (research §3); the sim defines this metric, and the debrief says so.'},
   // ---- Uptake and nutrition
   KCAL_TARGET:{v:475,unit:'kcal',src:'derived',note:'Midpoint of the 450–500 kcal elementary lunch target (sourced).'},
   PROTEIN_TARGET:{v:20,unit:'g',src:'estimate',note:'Anchor: PM POSHAN upper primary 20 g (sourced comparator).'},
@@ -1604,7 +1604,7 @@ const INFO={
     lab:'475 kcal: derived from the sourced 450–500 target. Fit and trust values: estimates.'},
   ledger:{t:'The ledger: how the scores are built',
     th:'A balanced scorecard: paired measures so one cannot be optimised by quietly sacrificing its partner.',
-    calc:'Reach = child-days you served ÷ child-days you were asked to feed\nFood safety = 100 × e^(−ill per 100k portions ÷ 4)\nKitchen finances (beside the ledger, not scored) = incentive income − your costs',
+    calc:'Reach = child-days you served ÷ child-days you were asked to feed\nFood safety = 100 × e^(−ill per 100k portions ÷ 70)\nKitchen finances (beside the ledger, not scored) = incentive income − your costs',
     lab:'Scales: estimates. No international incident benchmark exists, so the sim defines its own.'},
 };
 const infoTxt=k=>Object.assign({},INFO[k],(LANG!=='en'&&INFO_L[LANG]&&INFO_L[LANG][k])||{});
@@ -3835,7 +3835,7 @@ id:{
     lab:'475 kkal: diturunkan dari target bersumber 450–500. Nilai kecocokan dan kepercayaan: perkiraan.'},
   ledger:{t:'Buku besar: bagaimana skor disusun',
     th:'Balanced scorecard: ukuran berpasangan agar satu ukuran tidak bisa dioptimalkan dengan diam-diam mengorbankan pasangannya.',
-    calc:'Jangkauan = hari-anak yang Anda layani ÷ hari-anak yang diminta untuk Anda beri makan\nKeamanan pangan = 100 × e^(−sakit per 100 rb porsi ÷ 4)\nKeuangan dapur (di samping buku besar, tidak dinilai) = pendapatan insentif − biaya Anda',
+    calc:'Jangkauan = hari-anak yang Anda layani ÷ hari-anak yang diminta untuk Anda beri makan\nKeamanan pangan = 100 × e^(−sakit per 100 rb porsi ÷ 70)\nKeuangan dapur (di samping buku besar, tidak dinilai) = pendapatan insentif − biaya Anda',
     lab:'Skala: perkiraan. Belum ada patokan insiden internasional, jadi simulasi mendefinisikan sendiri.'},
 },
 };
