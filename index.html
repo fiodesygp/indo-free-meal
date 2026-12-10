@@ -656,6 +656,7 @@ body{padding-left:0}
   table.calc,table.calc tbody{display:block}table.calc tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp-2);padding:var(--sp-1) 0;border-bottom:1px solid var(--line)}
   table.calc td{border:0;padding:0}table.calc td:nth-child(2){grid-row:2;grid-column:1/3;font:var(--t-caption)}table.calc tr.tot{border-top:2px solid var(--line)}table.calc tr.tot td{border-top:0}}
 @media(max-width:640px){#nav .navchip span,#nav .navpartl{display:none}#nav .navchip{padding-right:2px}#nav .navchsep{width:10px}#nav .navdiv{margin:0 var(--sp-2)}#nav .navch{margin-bottom:var(--sp-1)}#nav .navchcap{display:block}}
+.whotbl td,.whotbl th{font:var(--t-body-s)}.whopick .row{flex-wrap:wrap;gap:var(--sp-1)}.whopick label.chip{cursor:pointer}
 .npcmsg{border-left:3px solid var(--line);padding:var(--sp-2) var(--sp-3);margin:var(--sp-3) 0;font:var(--t-body-s)}
 .counters{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-4);margin:6px auto 0;max-width:760px;font:var(--t-caption);color:var(--mute)}.counters b{font:var(--t-title-xs);color:var(--ink);margin-left:4px}
 .fintbl td:last-child{text-align:right;font-variant-numeric:tabular-nums}.fintbl tr.tot td{font-weight:var(--w-demi)}
@@ -767,7 +768,6 @@ const PARAMS = {
   INSPECTOR_KITCHENS:{v:8,unit:'kitchens/inspector',src:'estimate',note:'Kitchens one inspector can cover in a year.'},
   COST_TRAINING_KITCHEN:{v:60e6,unit:'Rp/yr/kitchen',src:'estimate',note:'Handler training to at least 50% of staff (anchor: Sambas standard, sourced).'},
   COST_SLHS_KITCHEN:{v:25e6,unit:'Rp/kitchen',src:'estimate',note:'Certificate application and remediation.'},
-  SLHS_RUSH_MULT:{v:2,unit:'×',src:'estimate',note:'Rush certification cost multiplier.'},
   COST_EXTRA_VEHICLE:{v:90e6,unit:'Rp/yr',src:'estimate',note:'Each vehicle beyond the starting fleet (PERSONA.fleet: Sari\'s three vans).'},
   COST_STAGGER_PORTION:{v:300,unit:'Rp/portion',src:'estimate',note:'Extra cook shifts for per-run batches.'},
   COST_CORRECTIVE_KITCHEN:{get v(){return PARAMS.COST_TRAINING_KITCHEN.v;},unit:'Rp/yr/kitchen',src:'estimate',note:'Corrective plan: handler retraining only, priced as COST_TRAINING_KITCHEN. Its one batch per run is charged per portion (COST_STAGGER_PORTION), the single batch-per-run price everywhere. Was Rp150M for batches plus retraining, which double-counted: the batch cost alone is Rp300 × 2,500 × 200 = Rp150M a year at a standard kitchen.'},
@@ -818,8 +818,6 @@ const PARAMS = {
   WX_SLIDE_P:{v:0.20,unit:'prob/semester',src:'estimate',note:'Landslide chance per regency per semester; ×2 for hill and hamlet regencies.'},
   WX_SLIDE_DAYS:{v:5,unit:'days',src:'estimate',note:'Days a landslide blocks one kitchen\'s route.'},
   PRICE_TRIM:{v:0.3,unit:'share',src:'estimate',note:'Protein cut if trimmed.'},
-  SWEEP_THRESHOLD:{v:2,unit:'incidents/yr',src:'estimate',note:'Incidents in a year that make an enforcement sweep likely.'},
-  SWEEP_P:{v:0.85,unit:'prob',src:'estimate',note:'Chance of a sweep once the threshold is met.'},
   // ---- Real-world reference (debrief only)
   REAL_KITCHENS:{v:27022,unit:'SPPG',src:'sourced',note:'Operating as of 4 Oct 2026; will go stale (R6).'},
   REAL_BENEFICIARIES:{v:57e6,unit:'people',src:'sourced',note:'End Sep 2026.'},
@@ -960,8 +958,10 @@ const NEIGHBOURS=[
   {id:'A',kitchen:'SPPG Watu 01',head:'Yakobus',hon:{en:'Mr.',id:'Pak'},cap:'std',fleet:2,certCooks:false,slhs:false,yearsActive:2,pastIncident:false,
     schools:[{name:'SDN Fatumela 1',n:220},{name:'SDN Fatumela 2',n:200},{name:'SD Inpres Fatumela',n:180},{name:'SDN Oebola',n:190},{name:'SD Inpres Oebola',n:160},
       {name:'SDN Wailoro',n:170},{name:'SD Inpres Wailoro',n:150},{name:'SDN Lamatuka',n:180},{name:'SD Inpres Lamatuka',n:150}]},  // 1,600 children
-  {id:'B',kitchen:'SPPG Batu Lima',head:'Agnes',hon:{en:'Ms.',id:'Bu'},cap:'std',fleet:2,certCooks:false,slhs:true,yearsActive:0,pastIncident:true,load:2200},
-  {id:'C',kitchen:'SPPG Padang Sabu',head:'Frans',hon:{en:'Mr.',id:'Pak'},cap:'cert',fleet:3,certCooks:true,slhs:true,yearsActive:4,pastIncident:false,load:2400},
+  {id:'B',kitchen:'SPPG Batu Lima',head:'Agnes',hon:{en:'Ms.',id:'Bu'},cap:'std',fleet:2,certCooks:false,slhs:true,yearsActive:0,pastIncident:true,
+    schools:[{name:'SDN Batu Lima 1',n:220},{name:'SDN Batu Lima 2',n:190},{name:'SDN Lelofa',n:170},{name:'SD Inpres Lelofa',n:200},{name:'SDN Nunbena',n:150},{name:'SD Inpres Nunbena',n:180},{name:'SDN Tuamese',n:160},{name:'SD Inpres Tuamese',n:190},{name:'SDN Watumera',n:170},{name:'SD Inpres Watumera',n:200},{name:'SDN Oetunu',n:160},{name:'SD Inpres Oetunu',n:210}]},  // 2,200 children
+  {id:'C',kitchen:'SPPG Padang Sabu',head:'Frans',hon:{en:'Mr.',id:'Pak'},cap:'cert',fleet:3,certCooks:true,slhs:true,yearsActive:4,pastIncident:false,
+    schools:[{name:'SDN Padang Sabu 1',n:230},{name:'SDN Padang Sabu 2',n:200},{name:'SDN Lewotala',n:180},{name:'SD Inpres Lewotala',n:190},{name:'SDN Nuamuri',n:170},{name:'SD Inpres Nuamuri',n:200},{name:'SDN Oenasi',n:160},{name:'SD Inpres Oenasi',n:190},{name:'SDN Kolaraja',n:170},{name:'SD Inpres Kolaraja',n:200},{name:'SDN Bukanara',n:180},{name:'SD Inpres Bukanara',n:170},{name:'SDN Tanajawa',n:160}]},  // 2,400 children
 ];
 /* The neighbours' fixed plan: a typical varied week, one batch, route order, no extra vehicles (estimate). */
 const NPC_WEEK=[{m:'M1',a:'none'},{m:'M3',a:'none'},{m:'M2',a:'none'},{m:'M4',a:'none'},{m:'M3',a:'none'}];
@@ -1032,7 +1032,7 @@ const yearOf=p=>Math.ceil(p/2),semOf=p=>(p-1)%2+1;
 /* Priority weights: the pair ranked first counts 50%, second 30%, third 20% of the overall score. */
 /* Overall score: the equal-weight mean of the ledger's dimensions (DIMS). */
 const overallScore=L=>sum(Object.keys(DIMS).map(d=>L[d]))/Object.keys(DIMS).length;
-function decisionVector(salt){return JSON.stringify({d:G.dec,p:G.plans,e:G.eventLog.map(e=>[e.y,e.type,e.choice]),s:salt});}
+function decisionVector(salt){return JSON.stringify({d:G.dec,p:G.plans,e:G.eventLog.map(e=>[e.y,e.type,e.choice,e.pick||null]),s:salt});}
 function seedHex(salt){return fnv(decisionVector(salt)).toString(16).padStart(8,'0');}
 
 /* region(rid) = the province merged with the regency the player picked inside it (G.dec.regency). */
@@ -1161,10 +1161,12 @@ function hazard(k,ops,nc){let hz=P('HAZARD_BASE')+P('HAZARD_K')*ops.riskShare*(P
 /* The world: Sari's kitchen (PERSONA) and her neighbours (NEIGHBOURS), all open from the first semester, on the same
    physics. Sari's kitchen is the one the player runs; the neighbours (npc: their letter) follow NPC_PLAN. */
 function kitchenProfiles(){return[{id:PLAYER_KITCHEN,npc:false,load:personaLoad(),cap:P('CAP_CERT_COOK'),fleet:G.dec.fleet||PERSONA.fleet,certified:PERSONA.slhs,yearsActive:PERSONA.yearsActive},
-  ...NEIGHBOURS.map(n=>({id:n.kitchen,npc:n.id,load:n.load||sum(n.schools.map(s=>s.n)),cap:P(n.cap==='cert'?'CAP_CERT_COOK':'CAP_STD'),fleet:n.fleet,certified:n.slhs,yearsActive:n.yearsActive}))];}
+  ...NEIGHBOURS.map(n=>({id:n.kitchen,npc:n.id,load:sum(n.schools.map(s=>s.n)),cap:P(n.cap==='cert'?'CAP_CERT_COOK':'CAP_STD'),fleet:n.fleet,certified:n.slhs,yearsActive:n.yearsActive}))];}
 function layoutFor(rid){const pr=kitchenProfiles();return kitchenLayout(rid,pr.length,Math.round(sum(pr.map(p=>p.load))/pr.length));}
 function initWorld(){
-  const rid=PLAYER_RID,w={kitchens:[],trust:{[rid]:1},chains:[],forceCert:false,menuPortions:{},slhsValidTo:PERSONA.slhsExpires},lay=layoutFor(rid);
+  const rid=PLAYER_RID,w={kitchens:[],trust:{[rid]:1},chains:[],menuPortions:{},slhsValidTo:PERSONA.slhsExpires,requests:0},lay=layoutFor(rid);
+  /* The enforcement sweep falls in Semester 2 or 3, seeded from the set-up decisions (R5; the same at every level). */
+  w.sweepY=2+(rngFrom(fnv(decisionVector('sweep')))()<0.5?0:1);
   kitchenProfiles().forEach((p,i)=>w.kitchens.push({x:lay.sites[i].x,y:lay.sites[i].y,id:p.id,npc:p.npc,rid,idx:i,baseLoad:p.load,load:p.load,cap:p.cap,fleet:p.fleet,certified:p.certified,active:true,activatedYear:0,yearsActive:p.yearsActive,suspendedYear:null,suspended:false,pendingChain:null,corrective:false,redirectIn:0,chainIds:[],incidents:[]}));
   G.world=w;
 }
@@ -1191,8 +1193,8 @@ function semesterNetwork(y,plan){
   for(const rid of G.dec.regions){
     const ks=w.kitchens.filter(k=>k.rid===rid);
     const st=ks.map(k=>({k,active:k.active,suspended:k.suspendedYear===y,load:k.baseLoad,redirectIn:0}));
-    const act=st.filter(s=>s.active&&!s.suspended);
-    for(const s of st.filter(s=>s.active&&s.suspended)){
+    const act=st.filter(s=>s.active&&!s.suspended&&s.k.npc);  // automatic redirects go to the neighbours, never to Sari
+    for(const s of st.filter(s=>s.active&&s.suspended&&s.k.requestY!==y)){
       const nb=act.slice().sort((a,b)=>Math.hypot(a.k.x-s.k.x,a.k.y-s.k.y)-Math.hypot(b.k.x-s.k.x,b.k.y-s.k.y)||a.k.idx-b.k.idx).slice(0,2);
       if(!nb.length){out.moves.push({from:s.k,to:null});continue;}
       const share=Math.round(s.k.baseLoad/nb.length);
@@ -1232,17 +1234,22 @@ function beginYear(y,plan){
   const w=G.world;
   const ctx={y,plan,stage:'pre',queue:[],events:[],detour:{},lostDays:{},shelfDays:{},costMult:{},menuSwap:null,priceAbsorb:null,proteinTrim:null,activeCount:{},unservedRedirect:0,newlyCert:0,certCost:0,notes:[]};
   ctx.preRng=rngFrom(fnv(decisionVector('pre'+y)));
+  /* The enforcement sweep (Semester w.sweepY): every open kitchen without an SLHS is suspended from today, Sari's too
+     if hers has lapsed. A neighbour suspended this semester (by the sweep, or after an incident) brings Sari a "who
+     eats" request, at most two in the run; its children wait for her answer (applyPreChoice). Past that, and for her
+     own kitchen, children go to the nearest open neighbours automatically. */
+  if(y===w.sweepY){ctx.sweep=[];for(const k of w.kitchens.filter(k=>k.active&&k.suspendedYear!==y&&(k.npc?!k.certified:!k.certified&&y>w.slhsValidTo))){suspendKitchen(k,y,'enforcement sweep (no SLHS)');ctx.sweep.push(k.id);}}
+  ctx.requests=[];
+  for(const k of w.kitchens.filter(k=>k.npc&&k.suspendedYear===y&&k.active))if(w.requests<2){w.requests++;k.requestY=y;ctx.requests.push(k.id);}
   const net=semesterNetwork(y,plan);
   // 1. Suspensions decided last year take effect now
-  w.kitchens.forEach(k=>{k.suspended=k.suspendedYear===y;k.load=k.baseLoad;k.redirectIn=0;k.chainIds=[];});
+  w.kitchens.forEach(k=>{k.suspended=k.suspendedYear===y;k.load=k.baseLoad;k.redirectIn=0;k.requested=0;k.chainIds=[];});
   // 2. Certification (Sari's kitchen only; R3: a certificate buys only CERT_EFFECT). Costs are priced first, on the
   //    certificate as it stood: renewing in the expiry semester keeps it; a lapsed one can be applied for again.
   const pk=w.kitchens.find(k=>!k.npc),pkActive=pk.active&&!pk.suspended;
   ctx.kcost=kitchenCosts(plan,pk,pkActive,y);
   if(plan.renew&&slhsDue(pk,y)){pk.certified=true;w.slhsValidTo=NP()+1;ctx.renewed=true;}
   else if(pk.certified&&y>w.slhsValidTo){pk.certified=false;ctx.slhsLapsed=true;}
-  if(w.forceCert&&!pk.certified){pk.certified=true;w.slhsValidTo=NP()+1;ctx.certCost+=P('COST_SLHS_KITCHEN')*P('SLHS_RUSH_MULT');ctx.newlyCert++;}  // after a sweep's grace
-  w.forceCert=false;
   // 3. Redirect: suspended kitchens' children go to the nearest open kitchens (R4), as semesterNetwork() worked out
   for(const rid of G.dec.regions)ctx.activeCount[rid]=w.kitchens.filter(k=>!k.npc&&k.rid===rid&&k.active&&!k.suspended).length;  // Sari's open kitchens: what her inspectors cover
   for(const x of net.moves){
@@ -1257,8 +1264,7 @@ function beginYear(y,plan){
     const b=kitchenOps(Object.assign({},kn,{load:r.loadBefore,redirectIn:0}),plan,null),a=kitchenOps(kn,plan,null);
     Object.assign(r,{loadAfter:kn.load,runsBefore:b.nRuns,runsAfter:a.nRuns,holdBefore:b.lastHold,holdAfter:a.lastHold,menuLast:a.runs[a.runs.length-1].menu,overCap:kn.load>kn.cap});
   }
-  // 4. Sari's own costs (kitchenCosts, priced above), plus a rushed certificate after a sweep's grace (one-off)
-  ctx.kcost.slhs+=ctx.certCost;
+  
   ctx.oversight=sum(Object.values(ctx.kcost));
   const mine=w.kitchens.filter(k=>!k.npc&&k.active&&!k.suspended),planned=mealsAtFullService(mine,plan);
   ctx.plannedCost=planned;ctx.plannedServed=sum(mine.map(k=>k.load));
@@ -1288,7 +1294,8 @@ function drawWeather(ctx){
 }
 function drawPreEvents(ctx){
   if(!CH().events)return[];  // a chapter scoped without events has no mid-semester events
-  const r=ctx.preRng,evs=[];
+  const r=ctx.preRng,evs=[],w0=G.world;
+  for(const id of ctx.requests||[]){const k=w0.kitchens.find(x=>x.id===id),n=NEIGHBOURS.find(x=>x.kitchen===id);evs.push({type:'whoeats',from:id,sweep:(ctx.sweep||[]).includes(id),schools:n.schools.map(s=>({name:s.name,n:s.n}))});}
   for(const rid of G.dec.regions)if(ctx.activeCount[rid]&&r()<P('SUPPLIER_FAIL_P')*PF()){evs.push({type:'supplier',rid});break;}
   for(const rid of G.dec.regions)if(ctx.activeCount[rid]&&r()<(1-region(rid).roadReliability)*P('ROAD_P_SCALE')*PF()){evs.push({type:'road',rid});break;}
   const act=G.world.kitchens.filter(k=>k.active&&!k.suspended);
@@ -1296,7 +1303,30 @@ function drawPreEvents(ctx){
   if(slots.length>=2&&r()<P('PRICE_P')*PF())evs.push({type:'price',slots});
   return evs;
 }
+/* "Who eats": the schools Sari takes from a suspended neighbour. Everyone (over her cap, a written exception in her
+   name); fill to her cap (the schools she ticked, or the list in order while they fit); or hold (none). The rest go to
+   the weakest open neighbour (WEAK_ORDER: B, then C, then A); with none open they go unfed. */
+const WEAK_ORDER=['B','C','A'];
+function whoTake(ev,ch,pk){const room=Math.max(0,pk.cap-pk.load);
+  if(ch==='all')return ev.schools.map((_,i)=>i);if(ch!=='cap')return[];
+  const out=[];let t=0;const order=ev.pick&&ev.pick.length?ev.pick:ev.schools.map((_,i)=>i);
+  for(const i of order){if(!ev.schools[i])continue;const n=ev.schools[i].n;if(t+n<=room){out.push(i);t+=n;}}
+  return out;}
+function weakestOpen(except){const w=G.world;for(const id of WEAK_ORDER){const n=NEIGHBOURS.find(x=>x.id===id),k=w.kitchens.find(x=>x.id===n.kitchen);if(k.id!==except&&k.active&&!k.suspended)return k;}return null;}
+function placeRequest(ctx,ev,ch){
+  const w=G.world,from=w.kitchens.find(k=>k.id===ev.from),pk=w.kitchens.find(k=>!k.npc),tot=sum(ev.schools.map(s=>s.n));
+  const take=pk.suspended?[]:whoTake(ev,ch,pk),taken=sum(take.map(i=>ev.schools[i].n)),rest=tot-taken,recv=rest?weakestOpen(from.id):null;
+  pk.requested+=tot;ev.taken=take;
+  const chain=w.chains.find(c=>c.id===from.pendingChain),add=(k,n)=>{const before=k.load;k.load+=n;k.redirectIn+=n;
+    if(!chain)return;if(!k.chainIds.includes(chain.id))k.chainIds.push(chain.id);
+    const b=kitchenOps(Object.assign({},k,{load:before,redirectIn:0}),ctx.plan,null),a=kitchenOps(k,ctx.plan,null);
+    chain.redirects.push({to:k.id,added:n,loadBefore:before,cap:k.cap,loadAfter:k.load,runsBefore:b.nRuns,runsAfter:a.nRuns,holdBefore:b.lastHold,holdAfter:a.lastHold,menuLast:a.runs[a.runs.length-1].menu,overCap:k.load>k.cap});};
+  if(taken)add(pk,taken);
+  if(rest){if(recv)add(recv,rest);else{ctx.unservedRedirect+=rest;if(chain)chain.lost=(chain.lost||0)+rest;}}
+  ctx.request={from:ev.from,total:tot,taken,rest,to:recv?recv.id:null,choice:ch,over:pk.load>pk.cap};
+}
 function applyPreChoice(ctx,ev,ch){
+  if(ev.type==='whoeats'){placeRequest(ctx,ev,ch);return;}
   const rid=ev.rid;
   if(ev.type==='supplier'){if(ch==='shelf')ctx.shelfDays[rid]=(ctx.shelfDays[rid]||0)+P('SUPPLIER_DAYS');if(ch==='spot'){ctx.costMult[rid]=1+P('SUPPLIER_SPOT_PREMIUM');}if(ch==='skip')ctx.lostDays[rid]=(ctx.lostDays[rid]||0)+P('SUPPLIER_DAYS');}
   if(ev.type==='road'){if(ch==='detour')ctx.detour[rid]=true;if(ch==='shelf')ctx.shelfDays[rid]=(ctx.shelfDays[rid]||0)+P('ROAD_DAYS');if(ch==='skip')ctx.lostDays[rid]=(ctx.lostDays[rid]||0)+P('ROAD_DAYS');}
@@ -1370,9 +1400,6 @@ function drawPostEvents(ctx){
   const r=ctx.simRng,evs=[],w=G.world;
   const mine=ctx.incidents.filter(i=>!i.npc);  // the player answers incidents in her own kitchen only
   if(mine.length)evs.push({type:'incident',list:mine});
-  const major=ctx.incidents.some(i=>i.major);
-  if((ctx.incidents.length>=P('SWEEP_THRESHOLD')||major)&&r()<P('SWEEP_P'))
-    evs.push({type:'sweep',uncert:w.kitchens.filter(k=>k.active&&!k.suspended&&!k.certified).map(k=>k.id)});
   return evs;
 }
 function suspendKitchen(k,year,cause){
@@ -1387,17 +1414,14 @@ function applyPostChoice(ctx,ev,ch){
     if(inc.wasCorrective){suspendKitchen(k,ny,'repeat incident under corrective plan');k.corrective=false;}  // the regulator's rule
     else if(ch==='corrective')k.corrective=true;  // 'quick': a deep-clean, nothing else changes
   }
-  if(ev.type==='sweep'){
-    if(ch==='comply')for(const id of ev.uncert){const k=w.kitchens.find(x=>x.id===id);suspendKitchen(k,ny,'enforcement sweep (no SLHS)');}
-    if(ch==='grace')w.forceCert=true;
-  }
 }
 
 function finalizeYear(ctx){
   const w=G.world,D=P('PERIOD_DAYS');
   const spend=ctx.foodSpend+ctx.opsSpend+ctx.oversight+ctx.eventCost;
-  /* Reach: children Sari served ÷ children she was asked to feed (her own schools plus any redirected to her). */
-  const asked=sum(w.kitchens.filter(k=>!k.npc).map(k=>k.baseLoad+k.redirectIn))*D;
+  /* Reach: children Sari served ÷ children she was asked to feed: her own schools plus every child named in a "who
+     eats" request this semester, whether she took them or not. */
+  const asked=sum(w.kitchens.filter(k=>!k.npc).map(k=>k.baseLoad+(k.requested||0)))*D;
   const reach=asked>0?100*Math.min(1,ctx.served/asked):0;
   const nutrition=ctx.served>0?100*ctx.nutr/ctx.served:0;
   const v100k=ctx.served>0?ctx.victims/ctx.served*1e5:0;
@@ -1431,7 +1455,7 @@ function advance(){
 function resolveEvent(choice){
   const c=G.ctx,ev=c.queue.shift();
   (c.stage==='pre'?applyPreChoice:applyPostChoice)(c,ev,choice);
-  ev.choice=choice;c.events.push(ev);G.eventLog.push({y:c.y,type:ev.type,choice,rid:ev.rid||null});
+  ev.choice=choice;c.events.push(ev);G.eventLog.push({y:c.y,type:ev.type,choice,rid:ev.rid||null,pick:ev.taken||null});
   advance();
 }
 
@@ -2144,7 +2168,7 @@ function timelineSvg(menu,pl){
 }
 const lockIcon=()=>`<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></g></svg>`;
 /* Sari's kitchen at the start: the facts, the one set-up decision (vehicles), and the neighbours around her. */
-function neighbourRows(){return NEIGHBOURS.map(n=>{const load=n.load||sum(n.schools.map(s=>s.n)),cap=P(n.cap==='cert'?'CAP_CERT_COOK':'CAP_STD');
+function neighbourRows(){return NEIGHBOURS.map(n=>{const load=sum(n.schools.map(s=>s.n)),cap=P(n.cap==='cert'?'CAP_CERT_COOK':'CAP_STD');
   return`<tr><td><b>${n.kitchen}</b></td><td>${n.hon[LANG]||n.hon.en} ${n.head}</td><td>${num(load)}</td><td>${num(cap)}</td><td>${n.fleet}</td><td>${n.certCooks?'✓':'–'}</td><td>${n.slhs?'✓':'–'}</td></tr>`;}).join('');}
 VIEWS.kitchens=()=>{const f=G.dec.fleet||PERSONA.fleet,k=planKitchen(),o=kitchenOps(k,{batch:{},lastRun:'farthest',menu:G.dec.menu},null,0),reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
   return`<div class="fade">`+card(`${head(1,T('Your kitchen'))}<p class="lead">${T('{kitchen} in {kab}, {province}: {s} schools, {n} children every school day. Your cooks are certified, so the kitchen may serve up to {cap} portions a day. Its hygiene certificate (SLHS) is valid until the end of {p}.',{kitchen:PLAYER_KITCHEN,kab:KAB(region(PLAYER_RID)),province:PROV(reg),s:PERSONA.schools.length,n:num(personaLoad()),cap:num(P('CAP_CERT_COOK')),p:periodLabel(PERSONA.slhsExpires)})}</p>
@@ -2245,7 +2269,7 @@ const SIM={DAYS_PER_SEC:8,VAN_PERIOD:1700,TOAST_MS:7000,MAX_TOASTS:5};
 function monthsFor(p){const s=semOf(p),f=new Intl.DateTimeFormat(LOCALE[LANG],{month:'short'});return[0,1,2,3,4,5].map(i=>f.format(new Date(2026,(s===1?6:0)+i,1)));}
 function newAnim(c){
   const r=rngFrom(fnv(decisionVector('anim'+c.y)));
-  const n=c.stage==='pre'?c.queue.length:0,pre=[];const PD=P('PERIOD_DAYS');for(let i=0;i<n;i++)pre.push(Math.round(PD*(.12+i*.22+r()*.11)));
+  const n=c.stage==='pre'?c.queue.length:0,pre=[];const PD=P('PERIOD_DAYS');for(let i=0;i<n;i++)pre.push(c.queue[i].type==='whoeats'?1:Math.round(PD*(.12+i*.22+r()*.11)));  // a request comes on the first day
   return{y:c.y,day:0,t:0,speed:1,playing:true,blocked:false,preDays:pre,preIdx:0,incs:null,incIdx:0,served:0,spent:0,ill:0,nInc:0,done:false,finished:false,effects:[],last:0,loop:false,started:false,vans:[],dom:null,hold:0,term2:false,bumpN:0,pops:0};
 }
 const playLabel=on=>on?'❚❚ '+T('Pause'):'▶ '+T('Play');
@@ -2412,6 +2436,17 @@ const choiceLabel=(ev,id)=>(EVENT_TEXT[ev.type](ev).opts.find(o=>o[0]===id)||[''
 function runCountUps(){document.querySelectorAll('[data-cu]').forEach(el=>{const to=+el.dataset.cu,f=el.dataset.f||'int',t0=performance.now(),dur=1000;
   const fmt=v=>f==='pct'?pct(v):f==='rp'?fmtRp(v):num(v),fin=el.textContent;
   const step=ts=>{const k=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=k<1?fmt(to*e):fin;if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);});}
+/* The request's options as physical forecasts only (A9): for each answer, the children Sari would feed, her load against
+   her cap, runs a day, and when her last run is eaten, on a dry day and on a rainy one (WX_RAIN_LEG_MULT), from
+   kitchenOps() on her kitchen as planned. No incidents, no uptake, no seed. */
+function whoRows(ev,pk,weak){const plan=(G.ctx&&G.ctx.plan)||G.draft,pick=whoTake(ev,'cap',pk),tot=sum(ev.schools.map(x=>x.n));
+  return[['all',tot],['cap',sum(pick.map(i=>ev.schools[i].n))],['hold',0]].map(([id,take])=>{const k=Object.assign({},pk,{load:pk.load+take,redirectIn:pk.redirectIn+take});
+    const dry=kitchenOps(k,plan,null,0),wet=kitchenOps(k,plan,null,0,P('WX_RAIN_LEG_MULT'));
+    return{id,take,load:k.load,cap:pk.cap,runs:dry.nRuns,dry:dry.lastHold,wet:wet.lastHold,rest:tot-take,weakLoad:weak?weak.load+(tot-take):null,weakCap:weak?weak.cap:null};});}
+function whoTable(ev,pk,weak){const lim=P('HOLD_LIMIT_MIN'),lab={all:'Take everyone',cap:'Fill to your cap',hold:'Hold'},cls=m=>m>lim?'bad':'';
+  return`<table class="whotbl"><tr><th></th><th>${T('You feed')}</th><th>${T('Your load / cap')}</th><th>${T('Runs a day')}</th><th>${T('Last run eaten (dry / rain)')}</th><th>${weak?weak.id:''}</th></tr>${whoRows(ev,pk,weak).map(r=>`<tr><td><b>${T(lab[r.id])}</b></td><td>${num(r.take)}</td><td class="${r.load>r.cap?'bad':''}">${num(r.load)} / ${num(r.cap)}</td><td>${r.runs}</td><td><span class="${cls(r.dry)}">${Math.round(r.dry)}</span> / <span class="${cls(r.wet)}">${Math.round(r.wet)}</span> ${T('min')}</td><td>${r.weakLoad!=null?`${num(r.weakLoad)} / ${num(r.weakCap)}`:''}</td></tr>`).join('')}</table>`;}
+function whoPicker(ev,pk){const room=Math.max(0,pk.cap-pk.load),pick=whoTake(ev,'cap',pk),t=sum(pick.map(i=>ev.schools[i].n));
+  return`<details class="whopick" open><summary>${T('If you fill to your cap: which schools? {t} of {r} places ticked.',{t:num(t),r:num(room)})}</summary><div class="row">${ev.schools.map((x,i)=>`<label class="chip ${pick.includes(i)?'on':''}"><input type="checkbox" ${pick.includes(i)?'checked':''} onchange="A.whoPick(${i})"> ${x.name} · ${num(x.n)}</label>`).join('')}</div></details>`;}
 const EVENT_TEXT={
   supplier:ev=>{return{title:T('Supplier failure: {kab}',{kab:KAB(region(ev.rid))}),body:T('A regional wholesaler has stopped delivering staples for about four weeks. Cooperatives can cover fresh produce only.'),
     opts:[['shelf',T('Serve the sealed emergency pack (biscuits + UHT milk) on affected days')],['spot',T('Buy on the spot market at whatever price it takes')],['skip',T('Stop service in the affected kitchens until supply resumes')]]};},
@@ -2426,13 +2461,17 @@ const EVENT_TEXT={
        incident under it suspends the kitchen for a semester (the regulator's rule, applyPostChoice). */
     opts:[['quick',T('Quick fix: throw away the day\'s food and deep-clean the kitchen tonight. Service resumes tomorrow, at no cost; nothing about how the kitchen cooks or delivers changes.')],
       ['corrective',T('Corrective plan: cook one batch per run and retrain the staff. Costs {c} a year for retraining, plus {p} a portion for the extra batches, and lowers incident risk (×{m}). Another incident under the plan suspends the kitchen for a semester.',{c:fmtRp(P('COST_CORRECTIVE_KITCHEN')).replace(/ /g,'\u00a0'),p:rpFull(P('COST_STAGGER_PORTION')),m:dec(P('CORRECTIVE_MULT'),1)})]]}),
-  sweep:ev=>({title:T('Enforcement sweep'),body:ev.uncert.length?T('After this semester\'s incidents, the regulator orders every kitchen without a {slhs} suspended. {n} of your open kitchens are uncertified: {list}.',{slhs:g('SLHS',T('hygiene certificate (SLHS)')),n:ev.uncert.length,list:ev.uncert.join(', ')}):T('After this semester\'s incidents, the regulator sweeps for kitchens without a {slhs}. All of your open kitchens hold one.',{slhs:g('SLHS',T('hygiene certificate (SLHS)'))}),
-    opts:ev.uncert.length?[['comply',T('Comply: suspend them next semester')],['grace',T('Negotiate a grace period and rush-certify them')]]:[['ok',T('Noted')]]}),
+  whoeats:ev=>{const w=G.world,pk=playerKitchen(),weak=weakestOpen(ev.from),wn=weak?NEIGHBOURS.find(n=>n.kitchen===weak.id):null,tot=sum(ev.schools.map(x=>x.n));
+    const wname=weak?`${weak.id} (${npcName({hon:wn.hon,name:wn.head})})`:T('no open kitchen: they go unfed'),pick=whoTake(ev,'cap',pk),picked=sum(pick.map(i=>ev.schools[i].n));
+    return{title:T('Who eats? {k} is suspended',{k:ev.from}),body:npcMsg(npcName(CAST.coordinator),CAST.coordinator.role,T(ev.sweep?'{who}, the regulator has suspended {k} in an enforcement sweep: it has no hygiene certificate. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?':'{who}, the regulator has suspended {k} after an incident. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?',{who:youName(),k:ev.from,n:num(tot),s:ev.schools.length}))+whoTable(ev,pk,weak)+whoPicker(ev,pk),
+    opts:[['all',T('Take everyone: all {n} children. Your kitchen goes over its cap of {cap}; the coordinator files a written exception in your name, {who}.',{n:num(tot),cap:num(pk.cap),who:youName()})],
+      ['cap',T('Fill to your cap: the schools ticked below, {t} children. The other {r} go to {weak}.',{t:num(picked),r:num(tot-picked),weak:wname})],
+      ['hold',T('Hold: take none. All {n} children go to {weak}.',{n:num(tot),weak:wname})]]};},
 };
 function eventMaps(ev){
   let rids=[],hl=[],inc=[];
   if(ev.type==='incident'){inc=ev.list.map(i=>i.kid);rids=[...new Set(ev.list.map(i=>i.rid))];}
-  else if(ev.type==='sweep'){hl=ev.uncert;rids=[...new Set(ev.uncert.map(id=>id.split('-')[1]))];}
+  else if(ev.type==='whoeats'){const wk=weakestOpen(ev.from);hl=[ev.from,playerKitchen().id].concat(wk?[wk.id]:[]);rids=[PLAYER_RID];}
   else if(ev.rid){rids=[ev.rid];hl=G.world.kitchens.filter(k=>k.rid===ev.rid&&k.active&&!k.suspended).map(k=>k.id);}
   if(!rids.length)return'';
   return`<div class="maps">${rids.map(rid=>`<div><h4 class="maph">${KAB(region(rid))}</h4>${regencyMap(rid,{ks:currentKs(rid,hl,inc)})}</div>`).join('')}</div>${mapLegend(true)}`;
@@ -2464,7 +2503,7 @@ function resultsView(c,review){
   const chains=G.world.chains.filter(ch=>ch.year===y||ch.second.some(s=>s.y===y));
   return card(`<h2>${T('{p}: results',{p:periodLabel(y)})}</h2>${pairChart()}
 <div class="kv" style="margin-top:10px"><div>${T('Children fed')} ${info('ledger')}<br><b ${cu(L.reach/100,'pct')}>${pct(L.reach/100)}</b> ${T('of target child-days')}</div><div>${T('Spent')}<br><b ${cu(L.spend,'rp')}>${fmtRp(L.spend)}</b></div><div>${T('Children ill')} ${info('hazard')}<br><b ${cu(L.victims,'int')}>${num(L.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div></div>
-<h3>${T('Kitchen finances')}</h3>${financeTable({income:L.income,costs:L.costs,net:L.net,potential:L.potential})}<p class="mute hint">${T('In the area this semester: {m} meals missed, {i} children ill.',{m:num(L.missed),i:num(L.regionIll)})}</p>${weatherSummary(c)}${c.events.length?`<h3>${T('Events this semester')}</h3><div class="evlist">${c.events.map(e=>`<div class="evitem ${e.type}">${eventArt(e,'sm')}<div><b>${EVENT_TEXT[e.type](e).title}</b><br><span class="mute">${T('You chose')}: ${choiceLabel(e,e.choice)}</span></div></div>`).join('')}</div>`:''}
+<h3>${T('Kitchen finances')}</h3>${financeTable({income:L.income,costs:L.costs,net:L.net,potential:L.potential})}<p class="mute hint">${T('In the area this semester: {m} meals missed, {i} children ill.',{m:num(L.missed),i:num(L.regionIll)})}</p>${c.request?`<p>${T(c.request.rest?'{from} was suspended: you took {t} of its {n} children; {r} went to {to}.':'{from} was suspended: you took all {n} of its children.',{from:c.request.from,t:num(c.request.taken),n:num(c.request.total),r:num(c.request.rest),to:c.request.to||T('no open kitchen')})}</p>`:''}${weatherSummary(c)}${c.events.length?`<h3>${T('Events this semester')}</h3><div class="evlist">${c.events.map(e=>`<div class="evitem ${e.type}">${eventArt(e,'sm')}<div><b>${EVENT_TEXT[e.type](e).title}</b><br><span class="mute">${T('You chose')}: ${choiceLabel(e,e.choice)}</span></div></div>`).join('')}</div>`:''}
 ${c.incidents.length?`<h3>${T('Incidents this semester')} ${info('hazard')}</h3>${c.incidents.map(i=>incExplain(i,c)).join('')}`:''}
 ${chains.length?`<h3>${T('Redirect chains')} ${info('pooling')}</h3><p class="mute hint">${T('Trace each suspension to the kitchens that took its children.')}</p>${chains.map(chainHtml).join('')}`:''}
 <h3>${T('Your kitchens this semester')}</h3>${mapsRow(rid=>regencyMap(rid,{ks:statusFromRows(c,rid),arrows:arrowsFor(y,rid)}),true)}<details><summary>${T('Kitchen-by-kitchen detail')}</summary><table><tr><th>${T('Kitchen')}</th><th>${T('Status')}</th><th>${T('Hygiene cert.')}</th><th>${T('Load / cap')}</th><th>${T('Runs')}</th><th>${T('Last run held')}</th><th>${T('Last-run main')}</th><th>${T('Last run safe')}</th><th>${T('Incident')}</th></tr>${rows}</table></details>
@@ -2509,7 +2548,7 @@ function trapReport(){
      semesters that leaned on it: no daily QA checks and no food-handler training (process compliance). */
   const leaned=c=>{const p=G.plans[c.y-1];return p&&p.qa!=='daily'&&!p.training[PLAYER_RID];};
   const certInc=R.flatMap(c=>leaned(c)?c.incidents.filter(i=>!i.npc&&i.certified):[]).length;
-  const boughtCerts=G.plans.some(p=>p.renew)||G.eventLog.some(e=>e.type==='sweep'&&e.choice==='grace');
+  const boughtCerts=G.plans.some(p=>p.renew);
   if(boughtCerts&&certInc>0)out.push([T('The certification trap'),T(incs.length===1?'You paid to keep your kitchen\'s hygiene certificate (SLHS), and your one incident happened while it was held. A certificate checks the facility on the day of inspection.':'You paid to keep your kitchen\'s hygiene certificate (SLHS), and {a} of your {b} incidents happened while it was held. A certificate checks the facility on the day of inspection.',{a:certInc,b:incs.length})+' '+T('Your incidents came from: {list}.',{list:incCauseList(R)})+' '+T('In real life, almost every kitchen linked to 2026 incidents already held SLHS, yet the biggest enforcement action, {s} suspensions, was keyed to SLHS status.',{s:num(P('REAL_SUSPENSIONS'))}),'cert']);
   const patched=quickFixRepeats();
   if(patched.length)out.push([T('The cheap patch'),T('You answered an incident in {p} with a quick fix: the food thrown away, the kitchen deep-cleaned. Food was held past its safe window again in {q}, and children fell ill again.',{p:periodLabel(patched[0].first.y),q:moreList([...new Set(patched.flatMap(x=>x.again.map(j=>periodLabel(j.y))))])})+' '+T('A deep-clean removes the day\'s contamination, not what caused it: how long the food waits between cooking and eating.'),'patch']);
@@ -2559,6 +2598,9 @@ const A={
   unreview(){A.view(null);},
   setDec(path,v){if(viewing())return;setPath(G.dec,path,v);render();},
   setDraft(path,v){if(viewing())return;setPath(G.draft,path,v);render();},
+  whoPick(i){const c=G.ctx,ev=c&&c.queue[0];if(viewing()||!ev||ev.type!=='whoeats')return;const pk=playerKitchen(),room=Math.max(0,pk.cap-pk.load);
+    let pick=ev.pick&&ev.pick.length?ev.pick.slice():whoTake(ev,'cap',pk);if(pick.includes(i))pick=pick.filter(x=>x!==i);else if(sum(pick.map(j=>ev.schools[j].n))+ev.schools[i].n<=room)pick.push(i);
+    ev.pick=pick.length?pick:[-1];if(G.anim&&!G.anim.finished)showOverlay();else render();},
   pickRun(i){G.ui.activeRun=i;render();},
   /* Assigning a meal moves the cursor to the next school day. */
   assignMenu(t,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,i=Math.min(4,G.ui.activeRun);o.menu[i].m=id;if(i<4)G.ui.activeRun=i+1;render();},
@@ -2620,7 +2662,7 @@ const ART={
   supplier:()=>`<rect width="160" height="110" rx="14" fill="#F5EBDD"/><path d="M30 52h70l-8 38H38z" fill="#c9a26b" stroke="#7A4700" stroke-width="2"/><path d="M30 52l10-12h52l8 12" fill="#e2c493" stroke="#7A4700" stroke-width="2"/><path d="M50 62h30M48 74h34" stroke="#7A4700" stroke-width="2" opacity=".5"/><circle cx="120" cy="38" r="18" fill="${ART_RED}"/><path d="M112 30l16 16M128 30l-16 16" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`,
   road:()=>`<rect width="160" height="110" rx="14" fill="#EEF0F1"/><path d="M0 92L160 70v40H0z" fill="#5E6368"/><path d="M10 92l20-3M50 86l20-3M90 81l20-3M130 75l20-3" stroke="#f2b705" stroke-width="3"/><path d="M60 80l18-34 14 10 12-20 20 40z" fill="#9b7a55"/><circle cx="72" cy="78" r="7" fill="#7d6346"/><circle cx="92" cy="74" r="9" fill="#8a6d4d"/><circle cx="110" cy="72" r="6" fill="#7d6346"/><rect x="18" y="58" width="36" height="9" rx="2" fill="#fff" stroke="${ART_RED}" stroke-width="2"/><path d="M22 58l6 9M32 58l6 9M42 58l6 9" stroke="${ART_RED}" stroke-width="3"/><path d="M22 67v14M50 67v14" stroke="${ART_INK}" stroke-width="2.5"/>`,
   price:()=>`<rect width="160" height="110" rx="14" fill="#FFF4D6"/><ellipse cx="52" cy="66" rx="20" ry="25" fill="#fbf3e4" stroke="#c9a26b" stroke-width="2"/><path d="M78 80c0-14 10-24 22-24 8 0 12 6 10 12l-14 20z" fill="#d9894a" stroke="#7A4700" stroke-width="2"/><path d="M106 70l12 12" stroke="#f3efe6" stroke-width="7" stroke-linecap="round"/><path d="M128 54V22M116 34l12-12 12 12" stroke="${ART_RED}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="44" y="30" font-size="20" font-weight="700" fill="#7A4700" font-family="var(--font-display)">Rp</text>`,
-  sweep:()=>`<rect width="160" height="110" rx="14" fill="#EEF0F1"/><path d="M28 54l42-26 42 26v40H28z" fill="#fff" stroke="#5E6368" stroke-width="2.5"/><rect x="60" y="66" width="20" height="28" fill="#cdd3d7"/><path d="M16 66l128-20M16 78l128-20" stroke="#f2b705" stroke-width="9"/><path d="M16 66l128-20M16 78l128-20" stroke="${ART_INK}" stroke-width="9" stroke-dasharray="8 8"/><rect x="104" y="72" width="26" height="22" rx="4" fill="${ART_RED}"/><path d="M109 72v-6a8 8 0 0 1 16 0v6" stroke="${ART_RED}" stroke-width="4" fill="none"/><circle cx="117" cy="83" r="3" fill="#fff"/>`,
+  whoeats:()=>`<rect width="160" height="110" rx="14" fill="#EEF0F1"/><path d="M28 54l42-26 42 26v40H28z" fill="#fff" stroke="#5E6368" stroke-width="2.5"/><rect x="60" y="66" width="20" height="28" fill="#cdd3d7"/><path d="M16 66l128-20M16 78l128-20" stroke="#f2b705" stroke-width="9"/><path d="M16 66l128-20M16 78l128-20" stroke="${ART_INK}" stroke-width="9" stroke-dasharray="8 8"/><rect x="104" y="72" width="26" height="22" rx="4" fill="${ART_RED}"/><path d="M109 72v-6a8 8 0 0 1 16 0v6" stroke="${ART_RED}" stroke-width="4" fill="none"/><circle cx="117" cy="83" r="3" fill="#fff"/>`,
 };
 function eventArt(ev,size){
   const pic=`<svg viewBox="0 0 160 110" class="evart ${size||''}" role="img" aria-label="${esc(EVENT_TEXT[ev.type](ev).title)}">${ART[ev.type]()}</svg>`;
@@ -2950,10 +2992,8 @@ const I18N={
 "Hygiene cert.":{id:"Sertifikat higiene"},
 "{a} of {b}":{id:"{a} dari {b}"},
 "certified":{id:"bersertifikat"},
-"Enforcement sweep":{id:"Razia penegakan"},
 "hygiene certificate (SLHS)":{id:"sertifikat laik higiene sanitasi (SLHS)"},
 "After this year's incidents, the regulator sweeps for kitchens without a {slhs}. All of your open kitchens hold one.":{id:"Setelah insiden tahun ini, regulator merazia dapur tanpa {slhs}. Semua dapur Anda yang buka sudah memilikinya."},
-"Noted":{id:"Dicatat"},
 "major":{id:"besar"},
 "took redirected children":{id:"menerima anak alihan"},
 "State auditors sampled your food purchasing this year. They estimate that <b>{p}</b> of food spending did not reach the plate":{id:"Auditor negara memeriksa sampel pembelian bahan pangan Anda tahun ini. Mereka memperkirakan <b>{p}</b> belanja pangan tidak sampai ke piring"},
@@ -2972,7 +3012,6 @@ const I18N={
 "none":{id:"tidak ada"},
 "After this year's incidents, the regulator orders every kitchen without a {slhs} suspended. {n} of your open kitchens are uncertified: {list}.":{id:"Setelah insiden tahun ini, regulator memerintahkan setiap dapur tanpa {slhs} dihentikan. {n} dapur Anda yang buka belum bersertifikat: {list}."},
 "Comply: suspend them next year":{id:"Patuhi: hentikan tahun depan"},
-"Negotiate a grace period and rush-certify them":{id:"Negosiasikan masa tenggang dan percepat sertifikasinya"},
 "Food-poisoning incident":{id:"Insiden keracunan makanan"},
 "Price spike: eggs and chicken":{id:"Lonjakan harga: telur dan ayam"},
 "Kitchen demand has pushed farm-gate egg and chicken prices up, and distributors favour buyers who pay cash fast (this happened in late 2025). Affected runs: {runs}.":{id:"Permintaan dapur menaikkan harga telur dan ayam di tingkat peternak, dan distributor mendahulukan pembeli yang cepat bayar tunai (ini terjadi pada akhir 2025). Putaran terdampak: {runs}."},
@@ -3352,6 +3391,24 @@ const I18N={
 "East Nusa Tenggara":{id:"Nusa Tenggara Timur"},
 "kcal":{id:"kkal"},
 "Papua":{id:"Papua"},
+"Fill to your cap: the schools ticked below, {t} children. The other {r} go to {weak}.":{id:"Isi hingga kapasitas: sekolah yang dicentang di bawah, {t} anak. {r} lainnya pergi ke {weak}."},
+"Hold: take none. All {n} children go to {weak}.":{id:"Tahan: tidak menerima siapa pun. Semua {n} anak pergi ke {weak}."},
+"If you fill to your cap: which schools? {t} of {r} places ticked.":{id:"Jika Anda mengisi hingga kapasitas: sekolah mana? {t} dari {r} tempat dicentang."},
+"Last run eaten (dry / rain)":{id:"Pengantaran terakhir dimakan (kering / hujan)"},
+"Runs a day":{id:"Pengantaran per hari"},
+"Take everyone: all {n} children. Your kitchen goes over its cap of {cap}; the coordinator files a written exception in your name, {who}.":{id:"Terima semua: seluruh {n} anak. Dapur Anda melampaui kapasitas {cap}; koordinator mengajukan pengecualian tertulis atas nama Anda, {who}."},
+"Who eats? {k} is suspended":{id:"Siapa yang makan? {k} dihentikan"},
+"You feed":{id:"Anda beri makan"},
+"Your load / cap":{id:"Beban / kapasitas Anda"},
+"no open kitchen":{id:"tidak ada dapur yang buka"},
+"no open kitchen: they go unfed":{id:"tidak ada dapur yang buka: mereka tidak makan"},
+"Take everyone":{id:"Terima semua"},
+"Fill to your cap":{id:"Isi hingga kapasitas"},
+"Hold":{id:"Tahan"},
+"{who}, the regulator has suspended {k} in an enforcement sweep: it has no hygiene certificate. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?":{id:"{who}, regulator menghentikan {k} dalam razia penegakan: dapur itu tidak punya sertifikat higiene. {n} anaknya di {s} sekolah butuh dapur mulai besok. Berapa yang bisa Anda terima?"},
+"{who}, the regulator has suspended {k} after an incident. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?":{id:"{who}, regulator menghentikan {k} setelah sebuah insiden. {n} anaknya di {s} sekolah butuh dapur mulai besok. Berapa yang bisa Anda terima?"},
+"{from} was suspended: you took {t} of its {n} children; {r} went to {to}.":{id:"{from} dihentikan: Anda menerima {t} dari {n} anaknya; {r} pergi ke {to}."},
+"{from} was suspended: you took all {n} of its children.":{id:"{from} dihentikan: Anda menerima seluruh {n} anaknya."},
 "Quick fix: throw away the day's food and deep-clean the kitchen tonight. Service resumes tomorrow, at no cost; nothing about how the kitchen cooks or delivers changes.":{id:"Perbaikan cepat: buang makanan hari itu dan bersihkan dapur secara menyeluruh malam ini. Layanan berjalan lagi besok, tanpa biaya; tidak ada yang berubah dalam cara dapur memasak atau mengantar."},
 "Corrective plan: cook one batch per run and retrain the staff. Costs {c} a year for retraining, plus {p} a portion for the extra batches, and lowers incident risk (×{m}). Another incident under the plan suspends the kitchen for a semester.":{id:"Rencana perbaikan: masak satu gelombang per pengantaran dan latih ulang petugas. Biayanya {c} per tahun untuk pelatihan ulang, ditambah {p} per porsi untuk gelombang tambahan, dan menurunkan risiko insiden (×{m}). Insiden berikutnya di bawah rencana ini menghentikan dapur selama satu semester."},
 "Your kitchen was already on a corrective plan: the regulator suspends it for next semester whatever you choose.":{id:"Dapur Anda sudah berada di bawah rencana perbaikan: regulator menghentikannya selama semester depan apa pun pilihan Anda."},
@@ -3461,11 +3518,8 @@ const I18N={
 "Four things to know":{id:"Empat hal yang perlu diketahui"},
 "Ready… go!":{id:"Siap… mulai!"},
 "School is back. Kitchens restart.":{id:"Sekolah dimulai lagi. Dapur kembali memasak."},
-"After this semester's incidents, the regulator sweeps for kitchens without a {slhs}. All of your open kitchens hold one.":{id:"Setelah insiden semester ini, regulator merazia dapur tanpa {slhs}. Semua dapur Anda yang buka sudah memilikinya."},
 "Absorb the higher price this semester":{id:"Tanggung harga lebih tinggi semester ini"},
 "Switch those runs to the fish menu this semester":{id:"Ganti putaran itu ke menu ikan semester ini"},
-"After this semester's incidents, the regulator orders every kitchen without a {slhs} suspended. {n} of your open kitchens are uncertified: {list}.":{id:"Setelah insiden semester ini, regulator memerintahkan setiap dapur tanpa {slhs} dihentikan. {n} dapur Anda yang buka belum bersertifikat: {list}."},
-"Comply: suspend them next semester":{id:"Patuhi: hentikan semester depan"},
 "A landslide has cut the main road. The repair will take about three weeks; a detour exists but is long, and it stays the only reliable route for the rest of the semester.":{id:"Longsor memutus jalan utama. Perbaikan butuh sekitar tiga minggu; ada jalan memutar tetapi jauh, dan jalur itu tetap satu-satunya rute andal sampai akhir semester."},
 "Run the detour for the rest of the semester":{id:"Pakai jalan memutar sampai akhir semester"},
 "Y{y} S{s}":{id:"T{y} S{s}"},
@@ -3696,17 +3750,21 @@ const DEV=typeof location!=='undefined'&&/dev=1/.test(location.search);
 const BASE_DEC={regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet,menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}],delivery:{batch:'single',lastRun:'nearest'}};
 const FRAGILE=[{m:'M2',a:'cutFruit'},{m:'M2',a:'none'},{m:'M5',a:'none'},{m:'M5',a:'none'},{m:'M2',a:'none'}];  // gravy, cut fruit, tempeh: short safe windows
 const SCENARIOS={
+  // The "who eats" request (a neighbour suspended in the sweep): take everyone, fill to cap, or hold. Same plan otherwise.
+  takeAll:{label:'Who eats: take everyone',choose:{whoeats:'all'}},
+  fillToCap:{label:'Who eats: fill to cap',choose:{whoeats:'cap'}},
+  hold:{label:'Who eats: hold',choose:{whoeats:'hold'}},
   // Renews the certificate but runs no QA checks and no training: the certificate is all it buys.
-  certTrap:{label:'Certification trap',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none',training:{[PLAYER_RID]:false}}),choose:{incident:'corrective',sweep:'grace'}},
+  certTrap:{label:'Certification trap',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none',training:{[PLAYER_RID]:false}}),choose:{incident:'corrective',whoeats:'cap'}},
   // Control: the same certificate, plus daily QA checks and food-handler training (process compliance).
-  certControl:{label:'Certification trap, control (QA checks)',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'daily',training:{[PLAYER_RID]:true}}),choose:{incident:'corrective',sweep:'grace'}},
+  certControl:{label:'Certification trap, control (QA checks)',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'daily',training:{[PLAYER_RID]:true}}),choose:{incident:'corrective',whoeats:'cap'}},
   // Answers every incident with a quick fix: the food thrown away, the kitchen cleaned, nothing else changed.
-  cheapPatch:{label:'Cheap patch',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none'}),choose:{incident:'quick',sweep:'comply'}},
+  cheapPatch:{label:'Cheap patch',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none'}),choose:{incident:'quick',whoeats:'cap'}},
   // Control: answers incidents with the corrective plan (a batch per run and retraining), which changes the holding time.
-  cheapPatchFixed:{label:'Cheap patch, control (corrective plan)',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none'}),choose:{incident:'corrective',sweep:'comply'}},
-  dryPack:{label:'Dominant menu: dry pack everywhere',dec:{menu:[0,1,2,3,4].map(()=>({m:'M7',a:'none'}))},choose:{}},
+  cheapPatchFixed:{label:'Cheap patch, control (corrective plan)',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none'}),choose:{incident:'corrective',whoeats:'cap'}},
+  dryPack:{label:'Dominant menu: dry pack everywhere',dec:{menu:[0,1,2,3,4].map(()=>({m:'M7',a:'none'}))},choose:{whoeats:'cap'}},
   // Control: a varied week that stays inside its safe windows (Friday M3, not the fragile M5), so it tests uptake, not safety.
-  variedMenu:{label:'Dominant menu, control: varied',dec:{menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M3',a:'none'}]},choose:{}},
+  variedMenu:{label:'Dominant menu, control: varied',dec:{menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M3',a:'none'}]},choose:{whoeats:'cap'}},
 };
 function autoplay(scn){
   G.chapter=5;resetGame();setChapter(5);G.dec=Object.assign(clone(BASE_DEC),clone(scn.dec||{}));initWorld();G.phase=YEAR_PHASE0+1;

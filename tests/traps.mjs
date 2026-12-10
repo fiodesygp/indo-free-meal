@@ -23,9 +23,11 @@ const N = Math.max(50, +(argv[argv.indexOf('--n') + 1] || 0) || 100);
 const CRN = !argv.includes('--no-crn');
 // Each trap and the control it is meant to lose to; "better" is the control's expected advantage.
 const PAIRS = [['certTrap', 'certControl'], ['cheapPatch', 'cheapPatchFixed'], ['dryPack', 'variedMenu']];
+// The "who eats" request, three ways: no answer should win on every seed.
+const TRIO = ['takeAll', 'fillToCap', 'hold'];
 
 // Runs inside the page.
-const IN_PAGE = async (N, CRN, PAIRS) => {
+const IN_PAGE = async (N, CRN, PAIRS, TRIO) => {
   const M = window.MBG, dv0 = window.decisionVector;
   let salt = null;
   window.decisionVector = s => salt == null ? dv0(s) : CRN ? `crn#${salt}|${s}` : dv0(s) + `#${salt}`;
@@ -52,7 +54,9 @@ const IN_PAGE = async (N, CRN, PAIRS) => {
       scoreWin: runs[t].filter((r, i) => runs[c][i].score > r.score).length / N,
       illWin: runs[t].filter((r, i) => runs[c][i].ill < r.ill).length / N,
       illTie: runs[t].filter((r, i) => runs[c][i].ill === r.ill).length / N }));
-    return { scen, pairs, pairNames: Object.keys(M.PAIRS).map(k => M.PAIRS[k].label) };
+    const trio = TRIO.every(k => runs[k]) ? TRIO.map(k => ({ k, best: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].score < r.score)).length / N,
+      worst: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].score > r.score)).length / N })) : null;
+    return { scen, pairs, trio, pairNames: Object.keys(M.PAIRS).map(k => M.PAIRS[k].label) };
   } finally { window.decisionVector = dv0; }
 };
 
@@ -78,10 +82,10 @@ try {
   await send('Runtime.enable'); await send('Page.enable');
   await send('Page.navigate', { url: pathToFileURL(join(ROOT, 'index.html')).href });
   for (let k = 0; k < 50; k++) { const r = await send('Runtime.evaluate', { expression: '!!(window.MBG&&window.decisionVector)', returnByValue: true }); if (r.result.result.value) break; await sleep(200); }
-  const r = await send('Runtime.evaluate', { expression: `(${IN_PAGE})(${N},${CRN},${JSON.stringify(PAIRS)})`, awaitPromise: true, returnByValue: true, timeout: 600000 });
+  const r = await send('Runtime.evaluate', { expression: `(${IN_PAGE})(${N},${CRN},${JSON.stringify(PAIRS)},${JSON.stringify(TRIO)})`, awaitPromise: true, returnByValue: true, timeout: 600000 });
   if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
   if (errors.length) throw new Error('page error: ' + errors.join('; '));
-  const { scen, pairs, pairNames } = r.result.result.value;
+  const { scen, pairs, trio, pairNames } = r.result.result.value;
   console.log(`Trap scenarios over ${N} seeds (${CRN ? 'common random numbers' : 'salted decision-vector seeds'}). Means.\n`);
   for (const s of scen) {
     console.log(`${s.k}  (${s.label})`);
@@ -90,6 +94,9 @@ try {
     const fire = Object.entries(s.fire).map(([t, n]) => `${t} ${pc(n / N)}`).join(', ');
     console.log(`  patterns fired: ${fire || 'none'}\n`);
   }
+  if (trio) { console.log('Who eats, three ways (score; best = strictly highest of the three on that seed):');
+    for (const t of trio) { const s = scen.find(x => x.k === t.k); console.log(`  ${t.k}: score ${f1(s.score)}, reach ${f1(s.reach)}, income Rp${f0(s.income / 1e6)}M, area ill ${f0(s.areaIll)}, meals missed ${f0(s.missed)}; best on ${pc(t.best)} of seeds, worst on ${pc(t.worst)}`); }
+    console.log(''); }
   for (const p of pairs) {
     const t = scen.find(s => s.k === p.trap), c = scen.find(s => s.k === p.control), ok = c.score > t.score;
     console.log(`${p.control} vs ${p.trap}: score ${f1(c.score)} vs ${f1(t.score)} (${ok ? 'control better in expectation' : 'CONTROL NOT BETTER in expectation'}); control scores higher on ${pc(p.scoreWin)} of seeds; ` +

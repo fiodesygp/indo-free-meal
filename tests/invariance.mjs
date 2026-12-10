@@ -11,7 +11,8 @@
 //    and the plans handed to the engine and the results are identical at every level.
 // 6. Kitchen finances: in every trap semester (at every level, through the plan page), the plan page's forecast
 //    (financeForecast) gives the same cost lines the engine charges (ctx.kcost, less a new certificate), and in every
-//    semester nothing disrupted (no lost or shelf-pack days, no price event, no flooded kitchen, no new certificate) the
+//    semester nothing disrupted (no lost or shelf-pack days, no price event, no flooded kitchen, no new certificate, no
+//    sweep or "who eats" request: the forecast never sees events, A9) the
 //    same income, costs and net as the ledger.
 // 5. Reproducibility: every trap scenario gives the identical run cold (a fresh page per trap) and after two different
 //    warm-ups in one page (the traps on 50 salted seeds; Stage 1 autoplay), so the same decisions always
@@ -114,7 +115,7 @@ const IN_PAGE = async () => {
         while (G.ctx.stage !== 'results') { const ev = G.ctx.queue[0]; const opts = EVENT_TEXT[ev.type](ev).opts.map(o => o[0]); const want = (scn.choose || {})[ev.type]; resolveEvent(opts.includes(want) ? want : opts[0]); }
         if (reads) fail.push(`scenario "${k}" at "${lv}": the engine read the level ${reads} time(s) in Semester ${y}`);
         { const c = G.ctx, L = c.ledger, none = o => !Object.values(o || {}).some(v => v);
-          const calm = none(c.lostDays) && none(c.shelfDays) && !c.priceAbsorb && !c.certCost && !(c.weather || []).some(e => e.kids.length);
+          const calm = none(c.lostDays) && none(c.shelfDays) && !c.priceAbsorb && !c.certCost && !c.request && !(c.sweep || []).length && !(c.weather || []).some(e => e.kids.length);
           if (calm) { fin.calm++;
             for (const [a, b] of [['income', fc.income], ['costTotal', fc.total], ['net', fc.net], ['potential', fc.potential]]) if (!near(L[a], b)) fail.push(`scenario "${k}" at "${lv}", Semester ${y} (no disruption): ${a} ${Math.round(L[a])} ≠ forecast ${Math.round(b)}`); } }
       }
