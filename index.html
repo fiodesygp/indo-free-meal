@@ -1537,29 +1537,27 @@ function resolveEvent(choice){
 
 
 /* ---- Chapter 3: one kitchen, one morning (the MBG engine, scoped; pure apart from a restored lookup) ----
-   One SPPG with one vehicle. The player picks how many runs go out (each carries VEHICLE_PORTIONS, up to the
-   2,500-portion kitchen) and the meal on each run; kitchenOps() gives each run's holding time and safe share S.
-   The kitchen sits in an existing regency (Teluk Lumba, roads 12 km/h) where the 6 km leg takes 30 min, so
-   held(run i) = 60 + 20 + 30 + (i − 1) × 60 = 110 + (i − 1) × 60 min. Scores for one morning:
-   reach = fed ÷ 2,500 · nutrition = Σ portions × menu fit × nutrient score ÷ fed (trust 1, no leakage)
-   food safety (this chapter) = 100 × (1 − portions at risk ÷ fed), portions at risk = Σ portions × (1 − S). */
-const C3_KITCHEN={rid:'PA',regency:1,radius:6};
+   Sari's kitchen (PERSONA) on her first morning, with one van: the other two are in the workshop. The player picks
+   how many runs go out (each carries VEHICLE_PORTIONS, up to her 2,450 children) and the meal on each run;
+   kitchenOps() gives each run's holding time and safe share S. In Pesisir Kering (roads 15 km/h) the 6 km leg takes
+   24 min, so held(run i) = 60 + 20 + 24 + (i − 1) × 48 = 104 + (i − 1) × 48 min. Scores for one morning:
+   reach = fed ÷ the children she is asked to feed (2,450) · nutrition = Σ portions × menu fit × nutrient score ÷ fed
+   (trust 1, no leakage) · food safety (this chapter) = 100 × (1 − portions at risk ÷ fed), portions at risk =
+   Σ portions × (1 − S). */
 function morningOps(plan){
-  const kc=C3_KITCHEN,cap=P('CAP_STD'),load=Math.min(cap,plan.runs*P('VEHICLE_PORTIONS'));
-  const keep=[G.dec.radius[kc.rid],G.dec.regency[kc.rid]];G.dec.radius[kc.rid]=kc.radius;G.dec.regency[kc.rid]=kc.regency;
+  const cap=P('CAP_CERT_COOK'),asked=personaLoad(),load=Math.min(asked,plan.runs*P('VEHICLE_PORTIONS'));
   const pl={extraFleet:{},batch:{},lastRun:'farthest',menu:WEEK().map(()=>clone(plan.runMenu[0])),runMenu:plan.runMenu};
-  const ops=kitchenOps({rid:kc.rid,load,cap,fleet:1,corrective:false,redirectIn:0},pl,null,0);
-  G.dec.radius[kc.rid]=keep[0];G.dec.regency[kc.rid]=keep[1];
+  const ops=withPersona(()=>kitchenOps({rid:PLAYER_RID,load,cap,fleet:1,corrective:false,redirectIn:0},pl,null,0));
   let nutr=0,risk=0;
   const runs=ops.runs.map(r=>{const mp=mealProps(r.menu,r.addon),up=Math.min(1,mp.fit),score=nutrientScore(mp.kcal,mp.protein);
     const weak=mealComps(r.menu,r.addon).filter(c=>c.lam!=null).reduce((a,c)=>compS(c,r.hold)<compS(a,r.hold)?c:a);
     nutr+=r.portions*up*score;risk+=r.portions*(1-r.S);return Object.assign({},r,{up,score,weak,risk:r.portions*(1-r.S)});});
-  const reach=100*load/cap,nutrition=load?100*nutr/load:0,safety=load?100*(1-risk/load):100;
+  const reach=100*load/asked,nutrition=load?100*nutr/load:0,safety=load?100*(1-risk/load):100;
   /* Food cost: a modelling decision, not a sourced rule. The Rp10,000 raw-material ceiling (FOOD_CEILING) is applied as
      an average per portion across the whole morning: Σ runs (portions × meal food cost) ≤ fed × ceiling. A plan over
      it cannot start; it is not scored. */
   const food=sum(runs.map(r=>r.portions*mealProps(r.menu,r.addon).cost)),foodAvg=load?food/load:0;
-  return{plan:clone(plan),runs,fed:load,cap,leg:ops.runs[0].leg,risk,ill:risk*P('ATTACK_RATE'),reach,nutrition,safety,delivered:(reach+nutrition)/2,
+  return{plan:clone(plan),runs,fed:load,cap,asked,leg:ops.runs[0].leg,risk,ill:risk*P('ATTACK_RATE'),reach,nutrition,safety,delivered:(reach+nutrition)/2,
     food,foodAvg,overCeiling:food>load*P('FOOD_CEILING')};
 }
 
@@ -2029,7 +2027,7 @@ ${missionCard()}<div class="bgrid fade">${BRIEF_ITEMS.scale()}</div>`+navRow(nex
 /* ---------- Chapters: briefs, bridge cards ---------- */
 const chapterHero=(n,tag)=>`<div class="card hero fade"><div class="herotitle">${logoSvg('big')}<div><p class="eyebrow">${chPos(n)}</p><h2>${chTitle(n)}</h2></div></div>${tag?`<p class="tagline">${tag}</p>`:''}</div>`;
 const CH_TAG={
-  3:'One school-meal kitchen, one morning, up to 2,500 children.',
+  3:'Your kitchen, your first morning: {s} schools, {n} children.',
   4:'One regency, one semester. You place the kitchens, size them, and choose who supplies them.',
 };
 /* Pages a chapter has not built yet show only their name (removed as each chapter lands). */
@@ -2209,13 +2207,13 @@ const calcTable=rows=>`<table class="wucalc calc">${rows.map(r=>`<tr class="${r[
    The MBG engine scoped to one kitchen: kitchenOps() with a meal per run. The brief carries one of the four facts
    (the clock) and the buffer line: cooked food cannot be held as safety stock. */
 const C3_BUFFER_LINE='In a warehouse, a buffer of extra stock absorbs surprises. Cooked food cannot be buffered: every portion\'s four-hour clock starts when cooking ends.';
-VIEWS.c3brief=()=>`${chapterHero(3,T(CH_TAG[3]))}<div class="card note fade"><p>${T(C3_BUFFER_LINE)}</p></div><div class="bgrid fade">${BRIEF_ITEMS.clock()}</div>`+navRow(nextLbl(shownPhase()+1));
+VIEWS.c3brief=()=>`${chapterHero(3,`<b>${PLAYER_KITCHEN}</b> · ${withPersona(()=>KAB(region(PLAYER_RID)))}, ${PROV(REGIONS.rows.find(r=>r.id===PLAYER_RID))}<br>`+T(CH_TAG[3],{s:PERSONA.schools.length,n:num(personaLoad())}))}<div class="card note fade"><p>${T(C3_BUFFER_LINE)}</p></div><div class="bgrid fade">${BRIEF_ITEMS.clock()}</div>`+navRow(nextLbl(shownPhase()+1));
 const C3_COOK_END=()=>P('COOK_START_MIN')+P('COOK_DURATION_MIN');  // cooking starts 02:00 and ends 06:00
-function c3Plan(){const p=G.wu.plan,vp=P('VEHICLE_PORTIONS'),cap=P('CAP_STD'),ro=viewing(),o=morningOps(p);
+function c3Plan(){const p=G.wu.plan,vp=P('VEHICLE_PORTIONS'),ro=viewing(),o=morningOps(p);
   const rows=o.runs.map(r=>`<tr><td><b>${T('Run {n}',{n:r.i+1})}</b></td><td data-l="${esc(T('Children'))}">${num(r.portions)}</td><td data-l="${esc(T('Minutes from cooking to eating'))}">${P('COOL_MIN')} + ${P('PACK_MIN')} + ${Math.round(r.leg)} + ${r.i} × ${Math.round(2*r.leg)} = <b class="${r.overLimit?'bad':''}">${Math.round(r.hold)}</b>${r.overLimit?` <span class="warn">${T('past the 4-hour limit')}</span>`:''}</td>
 <td data-l="${esc(T('Meal'))}"><span class="thumbcell">${menuPhoto(r.menu,'none','sm')}<select aria-label="${esc(T('Meal on run {n}',{n:r.i+1}))}" ${ro?'disabled':''} onchange="A.wuPol('plan.runMenu.${r.i}.m',this.value)">${MENU_IDS.map(id=>`<option value="${id}" ${id===r.menu?'selected':''}>${esc(menuName(id))} · Rp${num(MENUS[id].cost)}</option>`).join('')}</select></span></td></tr>`).join('');
-  return`<div class="fade">`+card(`<h2>${T('Menu and runs')}</h2><p class="lead">${T('Cooking ends at {t}. One vehicle carries {v} portions a run, and each run leaves when it is back. Choose how many runs go out and which meal each one carries.',{t:hhmm(C3_COOK_END()),v:num(vp)})}</p>
-<div class="ctl"><span>${T('Runs this morning')}</span>${seg([1,2,3,4].map(x=>[x,String(x)]),p.runs,v=>ro?'':`A.c3Runs(${v})`)}<small>${T('{r} × {v} = {f} children fed, of {c}',{r:p.runs,v:num(vp),f:num(o.fed),c:num(cap)})}</small></div>
+  return`<div class="fade">`+card(`<h2>${T('Menu and runs')}</h2><p class="lead">${T('{who}, cooking ends at {t}. {d} of your {n} vehicles are in the workshop this morning, so one vehicle carries {v} portions a run, and each run leaves when it is back. Choose how many runs go out and which meal each one carries.',{who:youName(),t:hhmm(C3_COOK_END()),d:PERSONA.fleet-1,n:PERSONA.fleet,v:num(vp)})}</p>
+<div class="ctl"><span>${T('Runs this morning')}</span>${seg([1,2,3,4].map(x=>[x,String(x)]),p.runs,v=>ro?'':`A.c3Runs(${v})`)}<small>${p.runs} × ${num(vp)} = ${num(p.runs*vp)} · ${T('{f} of {c} children fed',{f:num(o.fed),c:num(o.asked)})}</small></div>
 <table class="wucalc c2plan stack"><tr><th>${T('Run')}</th><th>${T('Children')}</th><th>${T('Minutes from cooking to eating')}</th><th>${T('Meal')}</th></tr>${rows}</table>
 <p class="mute hint">${T('Held = cooling {a} + packing {b} + drive {c} + (run − 1) × round trip {d} min.',{a:P('COOL_MIN'),b:P('PACK_MIN'),c:Math.round(o.leg),d:Math.round(2*o.leg)})}</p>${c3FoodCost(o)}${c3Timeline(o,null)}`)+`</div>`+navRow('▶ '+T('Run the morning'),!o.overCeiling,'A.c3Run()');}
 /* Food cost readout: the morning's average ingredient cost per portion against the ceiling, with its arithmetic. */
@@ -2255,7 +2253,7 @@ function c3Results(){const o=G.wu.res;
   const rows=o.runs.map(r=>`<tr><td><b>${T('Run {n}',{n:r.i+1})}</b></td><td data-l="${esc(T('Children'))}">${num(r.portions)}</td><td data-l="${esc(T('Held (min)'))}" class="${r.overLimit?'bad':''}">${Math.round(r.hold)}${r.overLimit?` <span class="tag r">${T('past the 4-hour limit')}</span>`:''}</td><td data-l="${esc(T('Meal'))}">${menuName(r.menu)}</td><td data-l="${esc(T('Weakest component'))}">${compName(r.weak)} (λ ${r.weak.lam}, h ${r.weak.h})</td><td data-l="${esc(T('Safe share S'))}">${sExpr(r)}</td><td data-l="${esc(T('Portions at risk'))}">${num(r.risk)}</td></tr>`).join('');
   return`<div class="fade">`+card(`<h2>${T('The morning: results')}</h2><table class="wucalc stack"><tr><th>${T('Run')}</th><th>${T('Children')}</th><th>${T('Held (min)')}</th><th>${T('Meal')}</th><th>${T('Weakest component')}</th><th>${T('Safe share S')}</th><th>${T('Portions at risk')}</th></tr>${rows}</table>
 <p class="mute hint">${T('Portions at risk on a run = children × (1 − S). S is the safe share of a meal: 1 until λ, then halving every h minutes. A meal is as safe as its weakest component.')}</p>
-${calcTable([[T(DIMS.reach),`${num(o.fed)} ÷ ${num(o.cap)}`,sc(o.reach)],[T(DIMS.nutrition),T('Σ children × menu fit × nutrient score ÷ children fed'),sc(o.nutrition)],[T(PAIRS.delivered.label),`(${sc(o.reach)} + ${sc(o.nutrition)}) ÷ 2`,`<b>${sc(o.delivered)}</b>`,'tot'],
+${calcTable([[T(DIMS.reach),`${num(o.fed)} ÷ ${num(o.asked)}`,sc(o.reach)],[T(DIMS.nutrition),T('Σ children × menu fit × nutrient score ÷ children fed'),sc(o.nutrition)],[T(PAIRS.delivered.label),`(${sc(o.reach)} + ${sc(o.nutrition)}) ÷ 2`,`<b>${sc(o.delivered)}</b>`,'tot'],
 [T(DIMS.safety),`100 × (1 − ${num(o.risk)} ÷ ${num(o.fed)})`,`<b>${sc(o.safety)}</b>`,'tot'],
 [T('Food cost per portion'),`${rpFull(Math.round(o.food))} ÷ ${num(o.fed)} (${T('ceiling {c}',{c:rpFull(P('FOOD_CEILING'))})})`,rpFull(Math.round(o.foodAvg))]])}
 ${o.runs.filter(r=>r.overLimit).map(r=>`<p class="wuverdict bad">${T('Run {n} broke the 4-hour rule: {c} children ate {m} minutes after cooking ended, past the {l}-minute limit.',{n:r.i+1,c:num(r.portions),m:Math.round(r.hold),l:P('HOLD_LIMIT_MIN')})}</p>`).join('')}<p class="wuverdict ${o.risk>=1?'bad':'good'}">${o.risk>=1?o.ill<0.5?c3Chance(o.risk):T(num(o.ill)==='1'?'About {n} child could fall ill: {p} of the portions at risk, the simulation\'s attack rate.':'About {n} children could fall ill: {p} of the portions at risk, the simulation\'s attack rate.',{n:num(o.ill),p:pct(P('ATTACK_RATE'))}):T('Every child ate inside the safe window.')}</p>${c3Timeline(o,c3End(o))}`)+`</div>`;}
@@ -2964,6 +2962,7 @@ const XPL_SCENES=[
   'Cooking starts at {start}. The first trays reach schools around {first}, and every tray must be eaten within four hours of cooking.',
   'For the next two years, every decision is yours, and so is every tray. First, a few questions to see where you should start.',
 ];
+const youName=()=>`${PERSONA.hon[LANG]||PERSONA.hon.en} ${PLAYER_HEAD_NAME}`;  // "Ms. Sari" / "Bu Sari"
 const clockTxt=m=>LANG==='id'?hhmm(m).replace(':','.'):hhmm(m);  // BI writes times as 07.45
 function xplVars(){const reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
   return{m:num(P('REAL_BENEFICIARIES')/1e6),cap:num(P('CAP_STD')),capc:num(P('CAP_CERT_COOK')),inc:'Rp'+num(P('INCENTIVE_PER_PORTION')),
@@ -3206,9 +3205,7 @@ const I18N={
 "In a warehouse, a buffer of extra stock absorbs surprises. Cooked food cannot be buffered: every portion's four-hour clock starts when cooking ends.":{id:"Di gudang, stok penyangga menyerap kejutan. Makanan matang tidak bisa disangga: waktu empat jam setiap porsi mulai berjalan saat memasak selesai."},
 "Meal on run {n}":{id:"Menu pada pengantaran {n}"},
 "past the 4-hour limit":{id:"melewati batas 4 jam"},
-"Cooking ends at {t}. One vehicle carries {v} portions a run, and each run leaves when it is back. Choose how many runs go out and which meal each one carries.":{id:"Memasak selesai pukul {t}. Satu kendaraan membawa {v} porsi per pengantaran, dan setiap pengantaran berangkat saat kendaraan kembali. Pilih berapa kali pengantaran dan menu apa yang dibawa masing-masing."},
 "Runs this morning":{id:"Pengantaran pagi ini"},
-"{r} × {v} = {f} children fed, of {c}":{id:"{r} × {v} = {f} anak makan, dari {c}"},
 "Children":{id:"Anak"},
 "Minutes from cooking to eating":{id:"Menit dari masak sampai makan"},
 "Meal":{id:"Menu"},
@@ -3257,7 +3254,6 @@ const I18N={
 "Ledger after the morning":{id:"Buku besar setelah pagi itu"},
 "Ledger fills in after the morning":{id:"Buku besar terisi setelah pagi itu"},
 "food safety only in this chapter":{id:"hanya keamanan pangan di bab ini"},
-"One school-meal kitchen, one morning, up to 2,500 children.":{id:"Satu dapur makan sekolah, satu pagi, hingga 2.500 anak."},
 "Cooked food cannot be buffered. Every portion's clock starts when cooking ends, and the last run decides how many children eat safely.":{id:"Makanan matang tidak bisa disangga. Waktu setiap porsi mulai berjalan saat memasak selesai, dan pengantaran terakhir menentukan berapa anak yang makan dengan aman."},
 "Next, a whole regency: you place the kitchens yourself, under Indonesia's 6 km and 30-minute rule, with a partner who must earn back the build.":{id:"Berikutnya, satu kabupaten utuh: Anda sendiri yang menempatkan dapur, di bawah aturan 6 km dan 30 menit Indonesia, dengan mitra yang harus balik modal pembangunannya."},
 "Where kitchens sit and how many children each one serves decide holding time, cost, and whether a partner can pay back the build.":{id:"Letak dapur dan berapa anak yang dilayani masing-masing menentukan waktu tunggu, biaya, dan apakah mitra bisa balik modal pembangunannya."},
@@ -3791,6 +3787,9 @@ const I18N={
 "East Nusa Tenggara":{id:"Nusa Tenggara Timur"},
 "kcal":{id:"kkal"},
 "Papua":{id:"Papua"},
+"{who}, cooking ends at {t}. {d} of your {n} vehicles are in the workshop this morning, so one vehicle carries {v} portions a run, and each run leaves when it is back. Choose how many runs go out and which meal each one carries.":{id:"{who}, memasak selesai pukul {t}. {d} dari {n} kendaraan Anda sedang di bengkel pagi ini, jadi satu kendaraan membawa {v} porsi per pengantaran, dan setiap pengantaran berangkat saat kendaraan kembali. Pilih berapa kali pengantaran dan menu apa yang dibawa masing-masing."},
+"{f} of {c} children fed":{id:"{f} dari {c} anak mendapat makan"},
+"Your kitchen, your first morning: {s} schools, {n} children.":{id:"Dapur Anda, pagi pertama Anda: {s} sekolah, {n} anak."},
 "repeat incident under corrective plan":{id:"insiden berulang saat rencana perbaikan"},
 "incident (policy fixed)":{id:"insiden (kebijakan diperbaiki)"},
 "enforcement sweep (no SLHS)":{id:"razia penegakan (tanpa SLHS)"},
