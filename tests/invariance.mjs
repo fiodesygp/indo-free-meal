@@ -9,16 +9,17 @@
 // 4. The same scenarios played through the semester plan page with the level's gating: each decision group opens
 //    in its level's fixed semester whatever the incidents, rendering never changes the plan, the engine never reads the level,
 //    and the plans handed to the engine and the results are identical at every level.
-// 6. Meals forecast: in every trap semester (at every level, through the plan page), the Meals cost the budget page
-//    forecasts (budgetNeeds) equals the engine's planned Meals cost at full service (ctx.plannedCost), and equals the
-//    Meals cost actually charged in every semester nothing disrupted (full funding, no lost or shelf-pack days, no price
-//    or menu events, no flooded kitchens, no reserve shortfall). Disruptions are charged on top of the plan by design.
+// 6. Kitchen finances: in every trap semester (at every level, through the plan page), the plan page's forecast
+//    (financeForecast) gives the same cost lines the engine charges (ctx.kcost, less a new certificate), and in every
+//    semester nothing disrupted (no lost or shelf-pack days, no price event, no flooded kitchen, no new certificate, no
+//    sweep or "who eats" request: the forecast never sees events, A9) the
+//    same income, costs and net as the ledger.
 // 5. Reproducibility: every trap scenario gives the identical run cold (a fresh page per trap) and after two different
-//    warm-ups in one page (the traps on 50 salted seeds; Stage 1 and Stage 2 autoplay), so the same decisions always
+//    warm-ups in one page (the traps on 50 salted seeds; Stage 1 autoplay), so the same decisions always
 //    give the same run, however long the page has been running.
 // 7. Header ledger: every trap scenario is played through the real Run screen, at every step of every semester's run
 //    (its start, each event popup, the end card), the header still shows the previous semester's ledger (note,
-//    scores and chips), whether or not a popup comes up; once the end card is closed it shows this semester's.
+//    scores, chips, the kitchen-finances panel and the area counters), whether or not a popup comes up; once the end card is closed it shows this semester's.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -61,10 +62,9 @@ const IN_PAGE = async () => {
   const forecasts = {};
   for (const lv of LEVELS) {
     trapLevel(); value = lv;
-    M.startChapter(5);  // Stage 3 with this level's pre-fill, then the same decisions for every level
+    M.startChapter(5);  // Stage 2 with this level's pre-fill, then the same decisions for every level
     const G = M.G;
-    Object.assign(G.dec, JSON.parse(JSON.stringify({ posture: 'balanced', regions: ['JT', 'KB'], regency: { JT: 0, KB: 0 }, radius: { JT: 6, KB: 4.5 },
-      siting: { JT: { target: 2500, tenure: 'build', fleet: 2 }, KB: { target: 3000, tenure: 'rent', fleet: 1 } }, sourcing: { arch: 'mixed', rails: false, receipts: false },
+    Object.assign(G.dec, JSON.parse(JSON.stringify({ fleet: 4,
       menu: [{ m: 'M2', a: 'cutFruit' }, { m: 'M1', a: 'none' }, { m: 'M3', a: 'none' }, { m: 'M5', a: 'sambal' }, { m: 'M7', a: 'none' }], delivery: { batch: 'single', lastRun: 'farthest' } })));
     const out = [];
     window.decisionVector = (...a) => { spy.dv++; return dv0(...a); };
@@ -91,7 +91,7 @@ const IN_PAGE = async () => {
   //    the default budget split, as it does for every player, so the plan it hands the engine must be identical at
   //    every level; the engine calls must read the level zero times; and the results must be identical at every level.
   //    Each group must open in the fixed semester LV_UNLOCK gives, whatever incidents happened (no early unlock).
-  const ui = {}, opened = {}, plans = {}, mealChecks = { planned: 0, calm: 0 };
+  const ui = {}, opened = {}, plans = {}, fin = { planned: 0, calm: 0 };
   for (const lv of LEVELS) {
     trapLevel(); value = lv; ui[lv] = {}; opened[lv] = {}; plans[lv] = {};
     for (const [k, scn] of Object.entries(M.SCENARIOS)) {
@@ -105,20 +105,19 @@ const IN_PAGE = async () => {
         if (lv !== 'beginner' && plans[lv][k + y] !== plans.beginner[k + y]) fail.push(`scenario "${k}": the Semester ${y} plan page left a different plan at "${lv}" than at beginner`);
         open.push(unlockAt('safety') <= y ? 1 : 0);
         if (y > 1 && unlockAt('safety') === y && !document.querySelector('.unlockcard')) fail.push(`scenario "${k}" at "${lv}": safety opened in Semester ${y} without its card`);
-        for (const g of ['activation', 'menu', 'delivery', 'safety']) if (unlockAt(g) !== LV_UNLOCK[lv][g]) fail.push(`scenario "${k}" at "${lv}": ${g} opens in Semester ${unlockAt(g)}, not the fixed Semester ${LV_UNLOCK[lv][g]}`);
-        const forecastMeals = budgetNeeds(G.draft, y).meals;
+        for (const g of ['menu', 'delivery', 'safety']) if (unlockAt(g) !== LV_UNLOCK[lv][g]) fail.push(`scenario "${k}" at "${lv}": ${g} opens in Semester ${unlockAt(g)}, not the fixed Semester ${LV_UNLOCK[lv][g]}`);
+        const fc = financeForecast(G.draft, y);
         reads = 0;
         G.plans[y - 1] = clone(G.draft); G.draft = null; beginYear(y, G.plans[y - 1]);
-        // 6. The Meals forecast equals what the engine plans to charge, and what it charges when nothing disrupts service.
-        const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
-        if (!near(forecastMeals, G.ctx.plannedCost)) fail.push(`scenario "${k}" at "${lv}", Semester ${y}: Meals forecast ${Math.round(forecastMeals)} ≠ planned ${Math.round(G.ctx.plannedCost)}`);
-        mealChecks.planned++;
+        const near = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
+        for (const [key, v] of Object.entries(G.ctx.kcost)) if (key !== 'slhs' && !near(fc.costs[key], v)) fail.push(`scenario "${k}" at "${lv}", Semester ${y}: forecast ${key} cost ${Math.round(fc.costs[key])} ≠ charged ${Math.round(v)}`);
+        fin.planned++;
         while (G.ctx.stage !== 'results') { const ev = G.ctx.queue[0]; const opts = EVENT_TEXT[ev.type](ev).opts.map(o => o[0]); const want = (scn.choose || {})[ev.type]; resolveEvent(opts.includes(want) ? want : opts[0]); }
         if (reads) fail.push(`scenario "${k}" at "${lv}": the engine read the level ${reads} time(s) in Semester ${y}`);
-        { const c = G.ctx, none = o => !Object.values(o || {}).some(v => v);
-          const calm = c.fundFrac >= 1 && none(c.lostDays) && none(c.shelfDays) && none(c.costMult) && !c.priceAbsorb && !c.menuSwap && !(c.reserveShort > 0) && !(c.weather || []).some(e => e.kids.length);
-          if (calm) { mealChecks.calm++; const charged = c.foodSpend + c.opsSpend + c.eventCost;
-            if (!near(forecastMeals, charged)) fail.push(`scenario "${k}" at "${lv}", Semester ${y} (no disruption): Meals forecast ${Math.round(forecastMeals)} ≠ charged ${Math.round(charged)}`); } }
+        { const c = G.ctx, L = c.ledger, none = o => !Object.values(o || {}).some(v => v);
+          const calm = none(c.lostDays) && none(c.shelfDays) && !c.priceAbsorb && !c.certCost && !c.request && !(c.sweep || []).length && !(c.weather || []).some(e => e.kids.length);
+          if (calm) { fin.calm++;
+            for (const [a, b] of [['income', fc.income], ['costTotal', fc.total], ['net', fc.net], ['potential', fc.potential]]) if (!near(L[a], b)) fail.push(`scenario "${k}" at "${lv}", Semester ${y} (no disruption): ${a} ${Math.round(L[a])} ≠ forecast ${Math.round(b)}`); } }
       }
       opened[lv][k] = open.join('');
       ui[lv][k] = JSON.stringify({ ledger: G.results.map(c => c.ledger), seeds: G.results.map(c => c.seed), events: G.eventLog, incidents: G.results.map(c => c.incidents) });
@@ -126,7 +125,7 @@ const IN_PAGE = async () => {
   }
   for (const k of Object.keys(M.SCENARIOS)) for (const lv of LEVELS.slice(1))
     if (ui[lv][k] !== ui.beginner[k]) fail.push(`scenario "${k}" through the plan page: results differ between beginner and ${lv}`);
-  return { fail, scenarios: Object.keys(M.SCENARIOS).length, forecasts: JSON.parse(forecasts.beginner).length, opened: opened.beginner, mealChecks };
+  return { fail, scenarios: Object.keys(M.SCENARIOS).length, forecasts: JSON.parse(forecasts.beginner).length, opened: opened.beginner, fin };
 };
 
 // 5. Fingerprint of one trap's run, and the warm-ups. Run inside the page.
@@ -138,12 +137,12 @@ const FP = `(k=>{const M=window.MBG,dv0=window.decisionVector,out=[];M.G.carry.l
   return out;})`;
 const WARM = {
   'after the traps on 50 salted seeds': `(()=>{const M=window.MBG,dv0=window.decisionVector;try{for(const k of Object.keys(M.SCENARIOS))for(let i=0;i<50;i++){window.decisionVector=s=>dv0(s)+'#warm'+i;M.autoplay(M.SCENARIOS[k]);}}finally{window.decisionVector=dv0;}})()`,
-  'after Stage 1 and Stage 2 autoplay': `(()=>{const M=window.MBG;M.autoplayChapter(3);M.autoplayChapter(4);M.autoplayChapter(3);M.autoplayChapter(4);})()`,
+  'after Stage 1 autoplay': `(()=>{const M=window.MBG;M.autoplayChapter(3);M.autoplayChapter(3);})()`,
 };
 // 7. Run inside the page.
 const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));G.carry.level='advanced';
   const sig=()=>{const h=document.getElementById('hdr');return JSON.stringify({note:(h.querySelector('.lednote')||{}).textContent,
-    cu:[...h.querySelectorAll('.ledger [data-cu]')].map(e=>e.dataset.cu),chips:[...h.querySelectorAll('.dchip')].map(e=>e.textContent)});};
+    cu:[...h.querySelectorAll('.ledger [data-cu]')].map(e=>e.dataset.cu),chips:[...h.querySelectorAll('.dchip')].map(e=>e.textContent),fin:(h.querySelector('.finpanel')||{}).textContent,counters:(h.querySelector('.counters')||{}).textContent});};
   for(const[k,scn]of Object.entries(M.SCENARIOS)){
     G.chapter=5;resetGame();setChapter(5);G.dec=Object.assign(clone(BASE_DEC),clone(scn.dec||{}));initWorld();
     const pick=ev=>{const o=EVENT_TEXT[ev.type](ev).opts.map(x=>x[0]),w=(scn.choose||{})[ev.type];return o.includes(w)?w:o[0];};
@@ -187,7 +186,7 @@ try {
   await load();
   const r = await send('Runtime.evaluate', { expression: `(${IN_PAGE})()`, awaitPromise: true, returnByValue: true, timeout: 240000 });
   if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
-  const { fail, scenarios, forecasts, opened, mealChecks } = r.result.result.value;
+  const { fail, scenarios, forecasts, opened, fin } = r.result.result.value;
   // 5. Reproducibility across warm-ups.
   const keys = await evalPage('Object.keys(window.MBG.SCENARIOS)'), cold = {};
   for (const k of keys) { await load(); cold[k] = await evalPage(`${FP}(${JSON.stringify(k)})`); }
@@ -200,6 +199,6 @@ try {
   await load(); const hdr = await evalPage(HDR); fail.push(...hdr.fail);
   fail.push(...errors.map(e => 'page error: ' + e));
   if (fail.length) { console.error('FAIL\n- ' + fail.join('\n- ')); }
-  else { console.log(`PASS: ${scenarios} scenarios identical at all three levels with no level reads; ${forecasts} forecasts per level identical, no level reads, no seed, no Math.random, decisions unchanged; played through the plan page at all three levels with the level gating on: identical results, no engine level reads, unlocks fixed by level whatever the incidents (beginner safety open by semester: ${Object.entries(opened).map(([k, v]) => k + ' ' + v).join(', ')}); every trap gives the identical run cold and after ${Object.keys(WARM).length} warm-ups; the Meals forecast equals the engine's planned Meals cost in all ${mealChecks.planned} trap semesters, and the charged cost in the ${mealChecks.calm} with no disruption; on the Run screen the header kept the previous semester's ledger at all ${hdr.steps} steps before each run finished (${hdr.popups} event popups).`); code = 0; }
+  else { console.log(`PASS: ${scenarios} scenarios identical at all three levels with no level reads; ${forecasts} forecasts per level identical, no level reads, no seed, no Math.random, decisions unchanged; played through the plan page at all three levels with the level gating on: identical results, no engine level reads, unlocks fixed by level whatever the incidents (beginner safety open by semester: ${Object.entries(opened).map(([k, v]) => k + ' ' + v).join(', ')}); every trap gives the identical run cold and after ${Object.keys(WARM).length} warm-ups; the finance forecast matches the engine's cost lines in all ${fin.planned} trap semesters, and its income, costs and net in the ${fin.calm} with no disruption; on the Run screen the header kept the previous semester's ledger at all ${hdr.steps} steps before each run finished (${hdr.popups} event popups).`); code = 0; }
 } catch (e) { console.error('FAIL: ' + e.message); }
 finally { try { ws && ws.close(); } catch {} chrome.kill(); await sleep(300); try { rmSync(prof, { recursive: true, force: true }); } catch {} process.exit(code); }

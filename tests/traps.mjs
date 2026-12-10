@@ -22,18 +22,21 @@ const argv = process.argv.slice(2);
 const N = Math.max(50, +(argv[argv.indexOf('--n') + 1] || 0) || 100);
 const CRN = !argv.includes('--no-crn');
 // Each trap and the control it is meant to lose to; "better" is the control's expected advantage.
-const PAIRS = [['cheapPatch', 'cheapPatchFixed'], ['dryPack', 'variedMenu']];
+const PAIRS = [['certTrap', 'certControl'], ['cheapPatch', 'cheapPatchFixed'], ['dryPack', 'variedMenu']];
+// The "who eats" request, three ways: no answer should win on every seed.
+const TRIO = ['takeAll', 'fillToCap', 'hold'];
 
 // Runs inside the page.
-const IN_PAGE = async (N, CRN, PAIRS) => {
+const IN_PAGE = async (N, CRN, PAIRS, TRIO) => {
   const M = window.MBG, dv0 = window.decisionVector;
   let salt = null;
   window.decisionVector = s => salt == null ? dv0(s) : CRN ? `crn#${salt}|${s}` : dv0(s) + `#${salt}`;
   M.G.carry.level = 'advanced';
   const play = k => {
     const a = M.autoplay(M.SCENARIOS[k]), R = M.G.results, L = R[R.length - 1].ledger;
-    return { score: L.score, delivered: L.delivered, exposure: L.exposure, cost: L.cost, ill: R.reduce((t, c) => t + c.ledger.victims, 0),
-      incidents: R.reduce((t, c) => t + c.incidents.length, 0), second: a.secondOrder, traps: a.traps };
+    return { score: L.score, pairs: Object.keys(M.PAIRS).map(k => L[k]), ill: R.reduce((t, c) => t + c.ledger.victims, 0),
+      incidents: R.reduce((t, c) => t + c.incidents.length, 0), second: a.secondOrder, traps: a.traps,
+      areaIll: R.reduce((t, c) => t + (c.ledger.regionIll || 0), 0), missed: R.reduce((t, c) => t + (c.ledger.missed || 0), 0), income: R.reduce((t, c) => t + (c.ledger.income || 0), 0), reach: R.reduce((t, c) => t + c.ledger.reach, 0) / R.length };
   };
   const keys = Object.keys(M.SCENARIOS), runs = {};
   try {
@@ -44,14 +47,16 @@ const IN_PAGE = async (N, CRN, PAIRS) => {
     const scen = keys.map(k => {
       const fire = {};
       for (const r of runs[k]) for (const t of r.traps) fire[t] = (fire[t] || 0) + 1;
-      return { k, label: M.SCENARIOS[k].label, score: mean(k, 'score'), delivered: mean(k, 'delivered'), exposure: mean(k, 'exposure'), cost: mean(k, 'cost'),
-        ill: mean(k, 'ill'), incidents: mean(k, 'incidents'), second: mean(k, 'second'), fire, single: single[k] };
+      return { k, label: M.SCENARIOS[k].label, score: mean(k, 'score'), pairs: Object.keys(M.PAIRS).map((_, j) => runs[k].reduce((t, r) => t + r.pairs[j], 0) / N),
+        ill: mean(k, 'ill'), incidents: mean(k, 'incidents'), second: mean(k, 'second'), areaIll: mean(k, 'areaIll'), missed: mean(k, 'missed'), income: mean(k, 'income'), reach: mean(k, 'reach'), fire, single: single[k] };
     });
     const pairs = PAIRS.map(([t, c]) => ({ trap: t, control: c,
       scoreWin: runs[t].filter((r, i) => runs[c][i].score > r.score).length / N,
       illWin: runs[t].filter((r, i) => runs[c][i].ill < r.ill).length / N,
       illTie: runs[t].filter((r, i) => runs[c][i].ill === r.ill).length / N }));
-    return { scen, pairs };
+    const trio = TRIO.every(k => runs[k]) ? TRIO.map(k => ({ k, best: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].score < r.score)).length / N,
+      worst: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].score > r.score)).length / N })) : null;
+    return { scen, pairs, trio, pairNames: Object.keys(M.PAIRS).map(k => M.PAIRS[k].label) };
   } finally { window.decisionVector = dv0; }
 };
 
@@ -77,17 +82,21 @@ try {
   await send('Runtime.enable'); await send('Page.enable');
   await send('Page.navigate', { url: pathToFileURL(join(ROOT, 'index.html')).href });
   for (let k = 0; k < 50; k++) { const r = await send('Runtime.evaluate', { expression: '!!(window.MBG&&window.decisionVector)', returnByValue: true }); if (r.result.result.value) break; await sleep(200); }
-  const r = await send('Runtime.evaluate', { expression: `(${IN_PAGE})(${N},${CRN},${JSON.stringify(PAIRS)})`, awaitPromise: true, returnByValue: true, timeout: 600000 });
+  const r = await send('Runtime.evaluate', { expression: `(${IN_PAGE})(${N},${CRN},${JSON.stringify(PAIRS)},${JSON.stringify(TRIO)})`, awaitPromise: true, returnByValue: true, timeout: 600000 });
   if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
   if (errors.length) throw new Error('page error: ' + errors.join('; '));
-  const { scen, pairs } = r.result.result.value;
+  const { scen, pairs, trio, pairNames } = r.result.result.value;
   console.log(`Trap scenarios over ${N} seeds (${CRN ? 'common random numbers' : 'salted decision-vector seeds'}). Means.\n`);
   for (const s of scen) {
     console.log(`${s.k}  (${s.label})`);
-    console.log(`  score ${f1(s.score)}  D/E/C ${f1(s.delivered)}/${f1(s.exposure)}/${f1(s.cost)}  ill ${f0(s.ill)}  incidents ${f1(s.incidents)}  second-order ${f1(s.second)}`);
+    console.log(`  score ${f1(s.score)}  ${pairNames.map(n => n[0]).join('/')} ${s.pairs.map(f1).join('/')}  ill ${f0(s.ill)}  incidents ${f1(s.incidents)}  second-order ${f1(s.second)}`);
+    console.log(`  reach ${f1(s.reach)}  income Rp${f0(s.income / 1e6)}M  area: ill ${f0(s.areaIll)}, meals missed ${f0(s.missed)}`);
     const fire = Object.entries(s.fire).map(([t, n]) => `${t} ${pc(n / N)}`).join(', ');
     console.log(`  patterns fired: ${fire || 'none'}\n`);
   }
+  if (trio) { console.log('Who eats, three ways (score; best = strictly highest of the three on that seed):');
+    for (const t of trio) { const s = scen.find(x => x.k === t.k); console.log(`  ${t.k}: score ${f1(s.score)}, reach ${f1(s.reach)}, income Rp${f0(s.income / 1e6)}M, area ill ${f0(s.areaIll)}, meals missed ${f0(s.missed)}; best on ${pc(t.best)} of seeds, worst on ${pc(t.worst)}`); }
+    console.log(''); }
   for (const p of pairs) {
     const t = scen.find(s => s.k === p.trap), c = scen.find(s => s.k === p.control), ok = c.score > t.score;
     console.log(`${p.control} vs ${p.trap}: score ${f1(c.score)} vs ${f1(t.score)} (${ok ? 'control better in expectation' : 'CONTROL NOT BETTER in expectation'}); control scores higher on ${pc(p.scoreWin)} of seeds; ` +
