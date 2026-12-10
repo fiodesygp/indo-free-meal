@@ -769,7 +769,7 @@ const PARAMS = {
   INSPECTOR_KITCHENS:{v:8,unit:'kitchens/inspector',src:'estimate',note:'Kitchens one inspector can cover in a year.'},
   COST_TRAINING_KITCHEN:{v:60e6,unit:'Rp/yr/kitchen',src:'estimate',note:'Handler training to at least 50% of staff (anchor: Sambas standard, sourced).'},
   COST_SLHS_KITCHEN:{v:25e6,unit:'Rp/kitchen',src:'estimate',note:'Certificate application and remediation.'},
-  COST_EXTRA_VEHICLE:{v:90e6,unit:'Rp/yr',src:'estimate',note:'Each vehicle beyond the starting fleet (PERSONA.fleet: Sari\'s three vans).'},
+  COST_EXTRA_VEHICLE:{v:90e6,unit:'Rp/yr',src:'estimate',note:'Each vehicle beyond the starting fleet (PERSONA.fleet: Ratna\'s three vans).'},
   COST_STAGGER_PORTION:{v:300,unit:'Rp/portion',src:'estimate',note:'Extra cook shifts for per-run batches.'},
   COST_CORRECTIVE_KITCHEN:{get v(){return PARAMS.COST_TRAINING_KITCHEN.v;},unit:'Rp/yr/kitchen',src:'estimate',note:'Corrective plan: handler retraining only, priced as COST_TRAINING_KITCHEN. Its one batch per run is charged per portion (COST_STAGGER_PORTION), the single batch-per-run price everywhere. Was Rp150M for batches plus retraining, which double-counted: the batch cost alone is Rp300 × 2,500 × 200 = Rp150M a year at a standard kitchen.'},
   // ---- Safety model
@@ -856,7 +856,7 @@ const REGIONS = {
 };
 
 
-/* Sari's own hygiene checks (QA staff): the inspector mechanic of noncompliance(), scoped to her kitchen. Coverage is
+/* Ratna's own hygiene checks (QA staff): the inspector mechanic of noncompliance(), scoped to her kitchen. Coverage is
    the share of the kitchen's work her checks reach; one inspector covers INSPECTOR_KITCHENS kitchens a year, so full
    coverage of one kitchen costs COST_INSPECTOR ÷ INSPECTOR_KITCHENS a year (derived). Weekly checks reach half (estimate). */
 const QA_LEVELS = {
@@ -929,8 +929,9 @@ const DIMS = {reach:'Reach',nutrition:'Nutritional adequacy',safety:'Food safety
    state from the design brief (src: estimate); engine constants (caps, run size, holding physics) are not repeated.
    School km values only order the schools onto the engine's runs (farthest first) for display: the engine keeps one
    drive time per kitchen (legMin), so they never change a hold. mal = a village with high child malnutrition (display). */
-const PLAYER_HEAD_NAME='Sari';
-const PLAYER_KITCHEN='SPPG Watu 02';
+const PLAYER_HEAD_NAME='Ratna';            // how she is addressed: "Bu Ratna" / "Ms. Ratna"
+const PLAYER_FULL_NAME='Ratna Wulandari';  // the teaching case's kitchen head
+const PLAYER_KITCHEN='SPPG Kambera 02';
 const PLAYER_RID='NT';  // PROVINCE: REGIONS.NT, "East Nusa Tenggara" / "Nusa Tenggara Timur"
 const PERSONA={
   _src:{p:'estimate: starting state from the design brief; names invented (O4)'},
@@ -956,10 +957,10 @@ const PERSONA={
    enforcement sweep suspends it and its children are the "who eats" request. B is the weaker kitchen where children
    go if the player says no: no certified cooks, two vans, in its first year, with a past incident. C is solid. */
 const NEIGHBOURS=[
-  {id:'A',kitchen:'SPPG Watu 01',head:'Yakobus',hon:{en:'Mr.',id:'Pak'},cap:'std',fleet:2,certCooks:false,slhs:false,yearsActive:2,pastIncident:false,
+  {id:'A',kitchen:'SPPG Lewa 01',head:'Agnes Lede',hon:{en:'Ms.',id:'Bu'},cap:'std',fleet:2,certCooks:false,slhs:false,yearsActive:2,pastIncident:false,
     schools:[{name:'SDN Fatumela 1',n:220},{name:'SDN Fatumela 2',n:200},{name:'SD Inpres Fatumela',n:180},{name:'SDN Oebola',n:190},{name:'SD Inpres Oebola',n:160},
       {name:'SDN Wailoro',n:170},{name:'SD Inpres Wailoro',n:150},{name:'SDN Lamatuka',n:180},{name:'SD Inpres Lamatuka',n:150}]},  // 1,600 children
-  {id:'B',kitchen:'SPPG Batu Lima',head:'Agnes',hon:{en:'Ms.',id:'Bu'},cap:'std',fleet:2,certCooks:false,slhs:true,yearsActive:0,pastIncident:true,
+  {id:'B',kitchen:'SPPG Melolo 03',head:'Yustina',hon:{en:'Ms.',id:'Bu'},cap:'std',fleet:2,certCooks:false,slhs:true,yearsActive:0,pastIncident:true,
     schools:[{name:'SDN Batu Lima 1',n:220},{name:'SDN Batu Lima 2',n:190},{name:'SDN Lelofa',n:170},{name:'SD Inpres Lelofa',n:200},{name:'SDN Nunbena',n:150},{name:'SD Inpres Nunbena',n:180},{name:'SDN Tuamese',n:160},{name:'SD Inpres Tuamese',n:190},{name:'SDN Watumera',n:170},{name:'SD Inpres Watumera',n:200},{name:'SDN Oetunu',n:160},{name:'SD Inpres Oetunu',n:210}]},  // 2,200 children
   {id:'C',kitchen:'SPPG Padang Sabu',head:'Frans',hon:{en:'Mr.',id:'Pak'},cap:'cert',fleet:3,certCooks:true,slhs:true,yearsActive:4,pastIncident:false,
     schools:[{name:'SDN Padang Sabu 1',n:230},{name:'SDN Padang Sabu 2',n:200},{name:'SDN Lewotala',n:180},{name:'SD Inpres Lewotala',n:190},{name:'SDN Nuamuri',n:170},{name:'SD Inpres Nuamuri',n:200},{name:'SDN Oenasi',n:160},{name:'SD Inpres Oenasi',n:190},{name:'SDN Kolaraja',n:170},{name:'SD Inpres Kolaraja',n:200},{name:'SDN Bukanara',n:180},{name:'SD Inpres Bukanara',n:170},{name:'SDN Tanajawa',n:160}]},  // 2,400 children
@@ -970,9 +971,9 @@ const NPC_PLAN={extraFleet:{},batch:{},lastRun:'farthest',menu:NPC_WEEK};
 /* Recurring characters. Each speaks in 1–2 sentences, only at consequence moments (a request, an incident, a redirect,
    the end of a semester), with numbers filled in from the engine. */
 const CAST={
-  coordinator:{name:'Yohanes',hon:{en:'Mr.',id:'Pak'},role:'Regional coordinator'},
-  owner:{name:'Maria',hon:{en:'Ms.',id:'Bu'},role:'Foundation owner'},
-  nutritionist:{name:'Dewi',hon:{en:'Ms.',id:'Bu'},role:'Kitchen nutritionist'},
+  coordinator:{name:'Markus',hon:{en:'Mr.',id:'Pak'},role:'Regional coordinator'},
+  owner:{name:'Yohanis',hon:{en:'Mr.',id:'Pak'},role:'Foundation owner'},
+  nutritionist:{name:'Maria',hon:{en:'Ms.',id:'Bu'},role:'Kitchen nutritionist'},
   principalMal:{name:'Rosa',hon:{en:'Ms.',id:'Bu'},role:'Principal',school:'SDN Tanaroja'},
   principalFar:{name:'Daniel',hon:{en:'Mr.',id:'Pak'},role:'Principal',school:'SD Inpres Bukakai'},
 };
@@ -1150,7 +1151,7 @@ function noncompliance(k,plan,ctx){
   const ya=Math.floor(k.yearsActive/2);  // yearsActive counts semesters
   const base=ya===0?P('NC_NEW'):ya===1?P('NC_SECOND'):P('NC_MATURE');
   if(k.npc)return clamp(base-(k.certified?P('CERT_EFFECT'):0),P('NC_MIN'),P('NC_MAX'));  // neighbours: no inspectors or training
-  const cov=QA_LEVELS[plan.qa].cov;  // Sari's own QA checks
+  const cov=QA_LEVELS[plan.qa].cov;  // Ratna's own QA checks
   let nc=base*(1-P('INSPECTION_EFFECT')*cov);
   if(plan.training[k.rid])nc-=P('TRAINING_EFFECT');
   if(k.certified)nc-=P('CERT_EFFECT');
@@ -1159,8 +1160,8 @@ function noncompliance(k,plan,ctx){
 function capStress(u){const kn=P('CAPSTRESS_KNEE');let s=1;if(u>kn)s+=2*(Math.min(u,1)-kn)/(1-kn);if(u>1)s+=2*(u-1)/0.2;return s;}
 function hazard(k,ops,nc){let hz=P('HAZARD_BASE')+P('HAZARD_K')*ops.riskShare*(P('NC_FLOOR_WEIGHT')+nc)*capStress(ops.util);if(ops.breach)hz*=P('BREACH_MULT');if(k.corrective)hz*=P('CORRECTIVE_MULT');return hz;}
 
-/* The world: Sari's kitchen (PERSONA) and her neighbours (NEIGHBOURS), all open from the first semester, on the same
-   physics. Sari's kitchen is the one the player runs; the neighbours (npc: their letter) follow NPC_PLAN. */
+/* The world: Ratna's kitchen (PERSONA) and her neighbours (NEIGHBOURS), all open from the first semester, on the same
+   physics. Ratna's kitchen is the one the player runs; the neighbours (npc: their letter) follow NPC_PLAN. */
 function kitchenProfiles(){return[{id:PLAYER_KITCHEN,npc:false,load:personaLoad(),cap:P('CAP_CERT_COOK'),fleet:G.dec.fleet||PERSONA.fleet,certified:PERSONA.slhs,yearsActive:PERSONA.yearsActive},
   ...NEIGHBOURS.map(n=>({id:n.kitchen,npc:n.id,load:sum(n.schools.map(s=>s.n)),cap:P(n.cap==='cert'?'CAP_CERT_COOK':'CAP_STD'),fleet:n.fleet,certified:n.slhs,yearsActive:n.yearsActive}))];}
 function layoutFor(rid){const pr=kitchenProfiles();return kitchenLayout(rid,pr.length,Math.round(sum(pr.map(p=>p.load))/pr.length));}
@@ -1172,7 +1173,7 @@ function initWorld(){
   G.world=w;
 }
 const playerKitchen=()=>G.world.kitchens.find(k=>!k.npc);
-/* Sari's kitchen as planned, before the world exists or for a forecast: her children, cap and chosen fleet. */
+/* Ratna's kitchen as planned, before the world exists or for a forecast: her children, cap and chosen fleet. */
 const planKitchen=()=>({rid:PLAYER_RID,load:personaLoad(),cap:P('CAP_CERT_COOK'),fleet:G.dec.fleet||PERSONA.fleet,corrective:false,redirectIn:0});
 
 /* Posture ramps are given per year; semester p sits at year (p+1)/2, so interpolate. */
@@ -1194,7 +1195,7 @@ function semesterNetwork(y,plan){
   for(const rid of G.dec.regions){
     const ks=w.kitchens.filter(k=>k.rid===rid);
     const st=ks.map(k=>({k,active:k.active,suspended:k.suspendedYear===y,load:k.baseLoad,redirectIn:0}));
-    const act=st.filter(s=>s.active&&!s.suspended&&s.k.npc);  // automatic redirects go to the neighbours, never to Sari
+    const act=st.filter(s=>s.active&&!s.suspended&&s.k.npc);  // automatic redirects go to the neighbours, never to Ratna
     for(const s of st.filter(s=>s.active&&s.suspended&&s.k.requestY!==y)){
       const nb=act.slice().sort((a,b)=>Math.hypot(a.k.x-s.k.x,a.k.y-s.k.y)-Math.hypot(b.k.x-s.k.x,b.k.y-s.k.y)||a.k.idx-b.k.idx).slice(0,2);
       if(!nb.length){out.moves.push({from:s.k,to:null});continue;}
@@ -1211,7 +1212,7 @@ function semesterNetwork(y,plan){
 function mealsAtFullService(ks,plan){let m=0;
   for(const k of ks)for(const d of WEEK()){const o=kitchenOps(k,plan,null,d);m+=0.2*sum(o.runs.map(r=>r.portions*(mealProps(r.menu,r.addon).cost+P('OPS_PER_PORTION')+P('INCENTIVE_PER_PORTION')+(o.stag?P('COST_STAGGER_PORTION'):0))))*P('PERIOD_DAYS');}
   return m;}
-/* Kitchen finances. Income is the partner incentive: portions served × INCENTIVE_PER_PORTION. Costs are Sari's own,
+/* Kitchen finances. Income is the partner incentive: portions served × INCENTIVE_PER_PORTION. Costs are Ratna's own,
    from existing constants only: QA checks, food-handler training, vehicles beyond her first three, the corrective
    plan's retraining, renewing the hygiene certificate (or a rushed one after a sweep), cooking a batch per run (COST_STAGGER_PORTION a portion)
    and a price spike she absorbs. Food and operations are paid by BGN and are not hers. kitchenCosts() is the one
@@ -1235,8 +1236,8 @@ function beginYear(y,plan){
   const w=G.world;
   const ctx={y,plan,stage:'pre',queue:[],events:[],detour:{},lostDays:{},shelfDays:{},costMult:{},menuSwap:null,priceAbsorb:null,proteinTrim:null,activeCount:{},unservedRedirect:0,newlyCert:0,certCost:0,notes:[]};
   ctx.preRng=rngFrom(fnv(decisionVector('pre'+y)));
-  /* The enforcement sweep (Semester w.sweepY): every open kitchen without an SLHS is suspended from today, Sari's too
-     if hers has lapsed. A neighbour suspended this semester (by the sweep, or after an incident) brings Sari a "who
+  /* The enforcement sweep (Semester w.sweepY): every open kitchen without an SLHS is suspended from today, Ratna's too
+     if hers has lapsed. A neighbour suspended this semester (by the sweep, or after an incident) brings Ratna a "who
      eats" request, at most two in the run; its children wait for her answer (applyPreChoice). Past that, and for her
      own kitchen, children go to the nearest open neighbours automatically. */
   if(y===w.sweepY){ctx.sweep=[];for(const k of w.kitchens.filter(k=>k.active&&k.suspendedYear!==y&&(k.npc?!k.certified:!k.certified&&y>w.slhsValidTo))){suspendKitchen(k,y,'enforcement sweep (no SLHS)');ctx.sweep.push(k.id);}}
@@ -1245,14 +1246,14 @@ function beginYear(y,plan){
   const net=semesterNetwork(y,plan);
   // 1. Suspensions decided last year take effect now
   w.kitchens.forEach(k=>{k.suspended=k.suspendedYear===y;k.load=k.baseLoad;k.redirectIn=0;k.requested=0;k.chainIds=[];});
-  // 2. Certification (Sari's kitchen only; R3: a certificate buys only CERT_EFFECT). Costs are priced first, on the
+  // 2. Certification (Ratna's kitchen only; R3: a certificate buys only CERT_EFFECT). Costs are priced first, on the
   //    certificate as it stood: renewing in the expiry semester keeps it; a lapsed one can be applied for again.
   const pk=w.kitchens.find(k=>!k.npc),pkActive=pk.active&&!pk.suspended;
   ctx.kcost=kitchenCosts(plan,pk,pkActive,y);
   if(plan.renew&&slhsDue(pk,y)){pk.certified=true;w.slhsValidTo=NP()+1;ctx.renewed=true;}
   else if(pk.certified&&y>w.slhsValidTo){pk.certified=false;ctx.slhsLapsed=true;}
   // 3. Redirect: suspended kitchens' children go to the nearest open kitchens (R4), as semesterNetwork() worked out
-  for(const rid of G.dec.regions)ctx.activeCount[rid]=w.kitchens.filter(k=>!k.npc&&k.rid===rid&&k.active&&!k.suspended).length;  // Sari's open kitchens: what her inspectors cover
+  for(const rid of G.dec.regions)ctx.activeCount[rid]=w.kitchens.filter(k=>!k.npc&&k.rid===rid&&k.active&&!k.suspended).length;  // Ratna's open kitchens: what her inspectors cover
   for(const x of net.moves){
     const s=x.from,chain=w.chains.find(c=>c.id===s.pendingChain);
     if(!x.to){ctx.unservedRedirect+=s.baseLoad;if(chain)chain.lost=(chain.lost||0)+s.baseLoad;continue;}
@@ -1304,7 +1305,7 @@ function drawPreEvents(ctx){
   if(slots.length>=2&&r()<P('PRICE_P')*PF())evs.push({type:'price',slots});
   return evs;
 }
-/* "Who eats": the schools Sari takes from a suspended neighbour. Everyone (over her cap, a written exception in her
+/* "Who eats": the schools Ratna takes from a suspended neighbour. Everyone (over her cap, a written exception in her
    name); fill to her cap (the schools she ticked, or the list in order while they fit); or hold (none). The rest go to
    the weakest open neighbour (WEAK_ORDER: B, then C, then A); with none open they go unfed. */
 const WEAK_ORDER=['B','C','A'];
@@ -1352,7 +1353,7 @@ function simulateYear(ctx){
     const slowD=Math.min(D,sum(slowEv.map(e=>e.dur))),slowM=slowEv.length?sum(slowEv.map(e=>e.mult*e.dur))/Math.max(1,sum(slowEv.map(e=>e.dur))):1;
     const weekSlow=slowD?WEEK().map(d=>kitchenOps(k,plan,ctx,d,slowM)):week;
     const o=Object.assign({},week[0],{riskShare:sum(week.map(x=>x.riskShare))/5,breach:week.some(x=>x.breach),lastHold:week[0].lastHold});
-    const lost=(k.npc?0:(ctx.lostDays[k.rid]||0))+blocked,shelf=k.npc?0:(ctx.shelfDays[k.rid]||0);  // event choices touch Sari's kitchen only
+    const lost=(k.npc?0:(ctx.lostDays[k.rid]||0))+blocked,shelf=k.npc?0:(ctx.shelfDays[k.rid]||0);  // event choices touch Ratna's kitchen only
     missed+=Math.min(D,lost)*k.load;  // children-days with no meal
     ctx.wxLost=(ctx.wxLost||0)+Math.min(D,blocked)*k.load;
     const days=Math.max(0,D-lost);
@@ -1420,7 +1421,7 @@ function applyPostChoice(ctx,ev,ch){
 function finalizeYear(ctx){
   const w=G.world,D=P('PERIOD_DAYS');
   const spend=ctx.foodSpend+ctx.opsSpend+ctx.oversight+ctx.eventCost;
-  /* Reach: children Sari served ÷ children she was asked to feed: her own schools plus every child named in a "who
+  /* Reach: children Ratna served ÷ children she was asked to feed: her own schools plus every child named in a "who
      eats" request this semester, whether she took them or not. */
   const asked=sum(w.kitchens.filter(k=>!k.npc).map(k=>k.baseLoad+(k.requested||0)))*D;
   const reach=asked>0?100*Math.min(1,ctx.served/asked):0;
@@ -1435,7 +1436,7 @@ function finalizeYear(ctx){
     income,costs,costTotal,net,potential,missed:ctx.missed,regionIll:ctx.victims+ctx.npcVictims};
   L.delivered=(reach+nutrition)/2;L.exposure=(safety+finance)/2;L.score=overallScore(L);
   for(const rid of G.dec.regions){
-    const inc=ctx.incidents.filter(i=>i.rid===rid&&!i.npc);  // parents' trust in Sari's meals: her own incidents
+    const inc=ctx.incidents.filter(i=>i.rid===rid&&!i.npc);  // parents' trust in Ratna's meals: her own incidents
     w.trust[rid]=clamp(w.trust[rid]+P('TRUST_RECOVERY')*PF()-P('TRUST_HIT_INCIDENT')*inc.length-P('TRUST_HIT_MAJOR')*inc.filter(i=>i.major).length,P('TRUST_FLOOR'),1);
   }
   L.trustNext=clone(w.trust);
@@ -1462,7 +1463,7 @@ function resolveEvent(choice){
 
 
 /* ---- Chapter 3: one kitchen, one morning (the MBG engine, scoped; pure apart from a restored lookup) ----
-   Sari's kitchen (PERSONA) on her first morning, with one van: the other two are in the workshop. The player picks
+   Ratna's kitchen (PERSONA) on her first morning, with one van: the other two are in the workshop. The player picks
    how many runs go out (each carries VEHICLE_PORTIONS, up to her 2,450 children) and the meal on each run;
    kitchenOps() gives each run's holding time and safe share S. In Pesisir Kering (roads 15 km/h) the 6 km leg takes
    24 min, so held(run i) = 60 + 20 + 24 + (i − 1) × 48 = 104 + (i − 1) × 48 min. Scores for one morning:
@@ -1486,7 +1487,7 @@ function morningOps(plan){
     food,foodAvg,overCeiling:food>load*P('FOOD_CEILING')};
 }
 
-/* Sari's kitchen (PERSONA, Section 1): the engine's province settings for her kabupaten and cluster radius, applied
+/* Ratna's kitchen (PERSONA, Section 1): the engine's province settings for her kabupaten and cluster radius, applied
    while fn runs and then restored, so her kitchen runs on the same physics (legMin, kitchenOps) as any other. */
 function withPersona(fn){const d=G.dec;d.radius=d.radius||{};d.regency=d.regency||{};const had=[PLAYER_RID in d.radius,PLAYER_RID in d.regency],keep=[d.radius[PLAYER_RID],d.regency[PLAYER_RID]];
   d.radius[PLAYER_RID]=PERSONA.radius;d.regency[PLAYER_RID]=PERSONA.regency;
@@ -1720,7 +1721,7 @@ const fullTitle=()=>'Makan Bergizi Gratis: '+gameTitle();
    player has closed the end-of-semester card, simDone()), whether or not an event popup came up. Display only. */
 const shownResults=()=>{const a=G.anim;return G.results.filter(c=>c&&!(a&&a.y===c.y&&!a.finished));};
 /* Region counters beside the ledger, read straight from the engine (finished semesters only): children-days with no
-   meal (lost service days, children of a suspended kitchen with nowhere to go), and children ill in Sari's kitchen and
+   meal (lost service days, children of a suspended kitchen with nowhere to go), and children ill in Ratna's kitchen and
    her neighbours'. Shown at every level. */
 function countersHtml(R){const m=sum(R.map(c=>c.ledger.missed||0)),ill=sum(R.map(c=>c.ledger.regionIll||0));
   return`<div class="counters"><span>${T('Meals missed in the area')}<b>${R.length?num(m):'–'}</b></span><span>${T('Children ill in the area')}<b>${R.length?num(ill):'–'}</b></span></div>`;}
@@ -2002,7 +2003,7 @@ function levelPrefill(){}
 /* Forecast: deterministic physical quantities only, from kitchenOps() on a copy of the current decisions, with no
    events, no incident draws and no seed (it never calls decisionVector or the semester RNGs, and never reads the
    level). Per run: minutes held, λ of the meal's weakest component, slack = λ − held, safe share S, portions at risk.
-   Stage 1: the morning (morningOps). Stage 2: Sari's kitchen as planned (planKitchen) on the weekday being edited.
+   Stage 1: the morning (morningOps). Stage 2: Ratna's kitchen as planned (planKitchen) on the weekday being edited.
    Totals: portions at risk a day and cost a day for her kitchen. Incidents, uptake and next
    year's allocation are never forecast. */
 function forecast(){
@@ -2155,7 +2156,7 @@ function c3Chance(risk){const n=Math.round(risk),x=Math.round(100*(1-Math.pow(1-
     :(an?'{n} portions are at risk: about an {x} chance at least one child falls ill.':'{n} portions are at risk: about a {x} chance at least one child falls ill.'),{n:num(n),x:x+'%'});}
 /* ---------- Set-up: your kitchen ---------- */
 const head=(n,t)=>`<h2><span class="num">${n}</span>${t}</h2>`;
-/* The timeline's runs: Sari's kitchen as planned (planKitchen) through kitchenOps(). */
+/* The timeline's runs: Ratna's kitchen as planned (planKitchen) through kitchenOps(). */
 function timelineRows(menu,pl){
   const plan=Object.assign({menu},pl),k=planKitchen();
   return kitchenOps(k,plan,null).runs.map(r=>({rid:k.rid,i:r.i,hold:r.hold,leg:r.leg}));}
@@ -2173,7 +2174,7 @@ function timelineSvg(menu,pl){
   return s+`</svg><div class="legend"><span><i class="lg" style="background:#c9c2b3"></i>${T('cooling + packing')}</span><span><i class="lg" style="background:#e6dfcf"></i>${T('waiting for a vehicle')}</span><span><i class="lg" style="background:#007D0E"></i>${T('on the road')}</span><span class="mute">${T('Minutes after cooking ends, for a typical kitchen in each regency.')}</span></div>`;
 }
 const lockIcon=()=>`<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></g></svg>`;
-/* Sari's kitchen at the start: the facts, the one set-up decision (vehicles), and the neighbours around her. */
+/* Ratna's kitchen at the start: the facts, the one set-up decision (vehicles), and the neighbours around her. */
 function neighbourRows(){return NEIGHBOURS.map(n=>{const load=sum(n.schools.map(s=>s.n)),cap=P(n.cap==='cert'?'CAP_CERT_COOK':'CAP_STD');
   return`<tr><td><b>${n.kitchen}</b></td><td>${n.hon[LANG]||n.hon.en} ${n.head}</td><td>${num(load)}</td><td>${num(cap)}</td><td>${n.fleet}</td><td>${n.certCooks?'✓':'–'}</td><td>${n.slhs?'✓':'–'}</td></tr>`;}).join('');}
 VIEWS.kitchens=()=>{const f=G.dec.fleet||PERSONA.fleet,k=planKitchen(),o=kitchenOps(k,{batch:{},lastRun:'farthest',menu:G.dec.menu},null,0),reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
@@ -2400,7 +2401,7 @@ function incDriver(inc,c){const x=incCause(inc,c);if(!x)return'';
   const base=x.risk>0?T('Cause: food held past its safe window ({p} of this kitchen\'s portions over the week were at risk), made worse by process non-compliance ({nc}), on top of the baseline incident rate.',{p:pct(x.risk),nc:pct(x.nc)})+(x.cs>1?' '+T('Crowding multiplied the holding risk by {c}.',{c:dec(x.cs,1)}):'')
     :T('Cause: the baseline incident rate, {b} a kitchen-year, which applies even when holding is safe.',{b:dec(P('HAZARD_BASE'),3)});
   return base+mult;}
-/* Sari's schools on the engine's runs, for display only (the engine keeps one drive time per kitchen): in route order
+/* Ratna's schools on the engine's runs, for display only (the engine keeps one drive time per kitchen): in route order
    the nearest go first; with "nearest schools last" the farthest go first. Schools taken in from a request ride the
    last run, which is where the engine lengthens the drive (REDIRECT_LEG_MULT). A school sits on the run its first
    child goes out on. */
@@ -2410,7 +2411,7 @@ function runSchools(runs,lastRun,extra){const q=schoolOrder(lastRun).map(x=>Obje
   for(const sc of q){while(ri<runs.length-1&&room<=0){ri++;room=runs[ri].portions;}out[ri].push(sc);room-=sc.n;}
   return out;}
 const takenSchools=c=>{const ev=c&&(c.events||[]).concat(c.queue||[]).find(e=>e.type==='whoeats'&&e.taken);return ev?ev.taken.map(i=>ev.schools[i]):[];};
-/* Messages from the people around Sari: 1–2 sentences, only at consequence moments, every number from the engine. */
+/* Messages from the people around Ratna: 1–2 sentences, only at consequence moments, every number from the engine. */
 function principalMsg(inc,c){const pk=playerKitchen(),plan=c.plan,ops=kitchenOps(pk,plan,null,inc.dow||0),rs=runSchools(ops.runs,plan.lastRun,takenSchools(c))[inc.run-1]||[];
   const sc=rs[0];if(!sc)return'';const pr=Object.values(CAST).find(x=>x.school&&rs.some(r=>r.name===x.school));
   return npcMsg(pr?npcName(pr):T('The principal'),pr?T(pr.role):sc.name,T('Children from {school} were among the {n} who fell ill after {day}\'s meal. Parents are asking what happened.',{school:pr?pr.school:sc.name,n:num(inc.victims),day:dayName(inc.dow||0)}))+(()=>{const x=incCause(inc,c);return x&&x.lam!=null?whyLine(T(x.hold>x.lam?'Why: that meal was held {h} min, past its safe window of {l} min.':'Why: that meal was held {h} min, inside its safe window of {l} min: the baseline risk remains.',{h:num(x.hold),l:num(x.lam)})):'';})();}
@@ -2465,7 +2466,7 @@ const choiceLabel=(ev,id)=>(EVENT_TEXT[ev.type](ev).opts.find(o=>o[0]===id)||[''
 function runCountUps(){document.querySelectorAll('[data-cu]').forEach(el=>{const to=+el.dataset.cu,f=el.dataset.f||'int',t0=performance.now(),dur=1000;
   const fmt=v=>f==='pct'?pct(v):f==='rp'?fmtRp(v):num(v),fin=el.textContent;
   const step=ts=>{const k=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=k<1?fmt(to*e):fin;if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);});}
-/* The request's options as physical forecasts only (A9): for each answer, the children Sari would feed, her load against
+/* The request's options as physical forecasts only (A9): for each answer, the children Ratna would feed, her load against
    her cap, runs a day, and when her last run is eaten, on a dry day and on a rainy one (WX_RAIN_LEG_MULT), from
    kitchenOps() on her kitchen as planned. No incidents, no uptake, no seed. */
 function whoRows(ev,pk,weak){const plan=(G.ctx&&G.ctx.plan)||G.draft,pick=whoTake(ev,'cap',pk),tot=sum(ev.schools.map(x=>x.n));
@@ -2567,7 +2568,7 @@ function incCauseList(R){const xs=R.flatMap(c=>c.incidents.filter(i=>!i.npc).map
    are not a cook-to-serve failure, so no cook-to-serve change was owed. */
 /* A list in a sentence: at most three items, then "and N more", which expands in place to the rest. */
 const moreList=(items,max=3)=>items.length<=max?items.join('; '):`${items.slice(0,max).join('; ')}<span class="more"><span class="more-sep">; </span><button class="more-btn" onclick="this.parentNode.classList.add('open')">${T('and {n} more',{n:items.length-max})}</button><span class="more-rest">; ${items.slice(max).join('; ')}</span></span>`;
-/* The cheap patch: an incident in Sari's kitchen answered with a quick fix, followed later by another incident in her
+/* The cheap patch: an incident in Ratna's kitchen answered with a quick fix, followed later by another incident in her
    kitchen with the same cause, food held past its safe window (incCause). Incidents inside the safe window (the baseline
    rate) are left out: no fix removes those. */
 function quickFixRepeats(){const R=G.results||[],held=(i,c)=>{const x=incCause(i,c);return x&&x.lam!=null&&x.hold>x.lam;},out=[];
@@ -2582,7 +2583,7 @@ function quickFixRepeats(){const R=G.results||[],held=(i,c)=>{const x=incCause(i
 const PATTERN_ORDER=['menu','cert','patch','window'];
 function trapReport(){
   const R=G.results,w=G.world,out=[];
-  const incs=R.flatMap(c=>c.incidents.filter(i=>!i.npc));  // Sari's kitchen: the patterns judge her decisions
+  const incs=R.flatMap(c=>c.incidents.filter(i=>!i.npc));  // Ratna's kitchen: the patterns judge her decisions
   /* The certification trap: she paid to keep (or rush) the certificate, and incidents happened while it was held in
      semesters that leaned on it: no daily QA checks and no food-handler training (process compliance). */
   const leaned=c=>{const p=G.plans[c.y-1];return p&&p.qa!=='daily'&&!p.training[PLAYER_RID];};
@@ -2729,7 +2730,7 @@ function weatherSummary(c){
    has no voice for that language, or the viewer mutes it, captions carry the story and scenes advance on a timer. */
 /* The script: MBG context, the player by name and role, then the hand-off to the calibration. Every figure is filled
    from an engine constant or the persona (xplVars): caps, incentive, beneficiaries, schools and children, the cooking
-   start (COOK_START_MIN) and the engine's first arrival at Sari's kitchen (personaFirstArrival, shown to 5 minutes). */
+   start (COOK_START_MIN) and the engine's first arrival at Ratna's kitchen (personaFirstArrival, shown to 5 minutes). */
 const XPL_SCENES=[
   'Indonesia\'s free school meal program, Makan Bergizi Gratis, began in January 2025. Every school day, local kitchens called SPPG cook a free meal for the schoolchildren nearby.',
   'By September 2026 the program reached about {m} million people.',
@@ -2738,10 +2739,10 @@ const XPL_SCENES=[
   'Cooking starts at {start}. The first trays reach schools around {first}, and every tray must be eaten within four hours of cooking.',
   'For the next two years, every decision is yours, and so is every tray. First, a few questions to see where you should start.',
 ];
-const youName=()=>`${PERSONA.hon[LANG]||PERSONA.hon.en} ${PLAYER_HEAD_NAME}`;  // "Ms. Sari" / "Bu Sari"
+const youName=()=>`${PERSONA.hon[LANG]||PERSONA.hon.en} ${PLAYER_HEAD_NAME}`;  // "Ms. Ratna" / "Bu Ratna"
 function xplVars(){const reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
   return{m:num(P('REAL_BENEFICIARIES')/1e6),cap:num(P('CAP_STD')),capc:num(P('CAP_CERT_COOK')),inc:'Rp'+num(P('INCENTIVE_PER_PORTION')),
-    name:PLAYER_HEAD_NAME,kitchen:PLAYER_KITCHEN,province:PROV(reg),s:PERSONA.schools.length,n:num(personaLoad()),
+    name:PLAYER_FULL_NAME,kitchen:PLAYER_KITCHEN,province:PROV(reg),s:PERSONA.schools.length,n:num(personaLoad()),
     start:hhmm(P('COOK_START_MIN')),first:hhmm(Math.round(personaFirstArrival()/5)*5)};}
 const xplText=i=>T(XPL_SCENES[i],xplVars());
 const XPL={i:-1,playing:false,muted:false,timer:null,safety:null,utter:null,tok:0};
