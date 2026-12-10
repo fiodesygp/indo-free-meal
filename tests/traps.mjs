@@ -32,7 +32,7 @@ const IN_PAGE = async (N, CRN, PAIRS) => {
   M.G.carry.level = 'advanced';
   const play = k => {
     const a = M.autoplay(M.SCENARIOS[k]), R = M.G.results, L = R[R.length - 1].ledger;
-    return { score: L.score, delivered: L.delivered, exposure: L.exposure, cost: L.cost, ill: R.reduce((t, c) => t + c.ledger.victims, 0),
+    return { score: L.score, pairs: Object.keys(M.PAIRS).map(k => L[k]), ill: R.reduce((t, c) => t + c.ledger.victims, 0),
       incidents: R.reduce((t, c) => t + c.incidents.length, 0), second: a.secondOrder, traps: a.traps };
   };
   const keys = Object.keys(M.SCENARIOS), runs = {};
@@ -44,14 +44,14 @@ const IN_PAGE = async (N, CRN, PAIRS) => {
     const scen = keys.map(k => {
       const fire = {};
       for (const r of runs[k]) for (const t of r.traps) fire[t] = (fire[t] || 0) + 1;
-      return { k, label: M.SCENARIOS[k].label, score: mean(k, 'score'), delivered: mean(k, 'delivered'), exposure: mean(k, 'exposure'), cost: mean(k, 'cost'),
+      return { k, label: M.SCENARIOS[k].label, score: mean(k, 'score'), pairs: Object.keys(M.PAIRS).map((_, j) => runs[k].reduce((t, r) => t + r.pairs[j], 0) / N),
         ill: mean(k, 'ill'), incidents: mean(k, 'incidents'), second: mean(k, 'second'), fire, single: single[k] };
     });
     const pairs = PAIRS.map(([t, c]) => ({ trap: t, control: c,
       scoreWin: runs[t].filter((r, i) => runs[c][i].score > r.score).length / N,
       illWin: runs[t].filter((r, i) => runs[c][i].ill < r.ill).length / N,
       illTie: runs[t].filter((r, i) => runs[c][i].ill === r.ill).length / N }));
-    return { scen, pairs };
+    return { scen, pairs, pairNames: Object.keys(M.PAIRS).map(k => M.PAIRS[k].label) };
   } finally { window.decisionVector = dv0; }
 };
 
@@ -80,11 +80,11 @@ try {
   const r = await send('Runtime.evaluate', { expression: `(${IN_PAGE})(${N},${CRN},${JSON.stringify(PAIRS)})`, awaitPromise: true, returnByValue: true, timeout: 600000 });
   if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
   if (errors.length) throw new Error('page error: ' + errors.join('; '));
-  const { scen, pairs } = r.result.result.value;
+  const { scen, pairs, pairNames } = r.result.result.value;
   console.log(`Trap scenarios over ${N} seeds (${CRN ? 'common random numbers' : 'salted decision-vector seeds'}). Means.\n`);
   for (const s of scen) {
     console.log(`${s.k}  (${s.label})`);
-    console.log(`  score ${f1(s.score)}  D/E/C ${f1(s.delivered)}/${f1(s.exposure)}/${f1(s.cost)}  ill ${f0(s.ill)}  incidents ${f1(s.incidents)}  second-order ${f1(s.second)}`);
+    console.log(`  score ${f1(s.score)}  ${pairNames.map(n => n[0]).join('/')} ${s.pairs.map(f1).join('/')}  ill ${f0(s.ill)}  incidents ${f1(s.incidents)}  second-order ${f1(s.second)}`);
     const fire = Object.entries(s.fire).map(([t, n]) => `${t} ${pc(n / N)}`).join(', ');
     console.log(`  patterns fired: ${fire || 'none'}\n`);
   }

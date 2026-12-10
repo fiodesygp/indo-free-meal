@@ -760,11 +760,6 @@ const PARAMS = {
   FOOD_CEILING:{v:10000,unit:'Rp/portion',src:'sourced',note:'Raw-material ceiling.'},
   OPS_PER_PORTION:{v:3000,unit:'Rp/portion',src:'sourced',note:'Operations line.'},
   INCENTIVE_PER_PORTION:{v:2000,unit:'Rp/portion',src:'sourced',note:'Partner incentive per portion served, BGN Reg. 13/2026, eff. 5 Oct 2026.'},
-  RESERVE_DEFAULT:{v:0.05,unit:'share',src:'estimate',note:'Default contingency reserve suggested on the Budget page.'},
-  HEADROOM_FRAC:{v:0.06,unit:'share',src:'estimate',note:'Allocation above full-coverage cost. Thin by construction (record).'},
-  ALLOC_CUT_FACTOR:{v:0.8,unit:'×',src:'estimate',note:"Next year's allocation is cut by this times the unspent share (record, cascade link 2). Anchor: 2025 closed at 72.5% realisation (sourced)."},
-  ALLOC_GROWTH_CAP:{v:1.3,unit:'×/yr',src:'estimate',note:'A cut allocation can grow back at most this fast.'},
-  ALLOC_FLOOR:{v:0.3,unit:'share',src:'estimate',note:'Allocation never falls below this share of full coverage.'},
   PAYBACK_HORIZON_YR:{v:2.25,unit:'yr',src:'derived',note:"Midpoint of BGN's stated 2–2.5 year payback horizon."},
   CAPEX_RENT:{v:1.0e9,unit:'Rp',src:'estimate',note:'Equipment-only capex for a partner who rents the facility (record).'},
   NONVIABLE_ACTIVATION_CAP:{v:0.6,unit:'share',src:'estimate',note:'Share of planned kitchens that find a partner when the partner cannot recover capex inside the horizon.'},
@@ -936,9 +931,8 @@ const TARGET_OPTIONS = [1000,1500,2000,2500,3000];
 const PAIRS = {
   delivered:{label:'Delivered',dims:['reach','nutrition'],desc:'Reach and nutritional adequacy: what actually arrived in a child.'},
   exposure:{label:'Exposure',dims:['safety'],desc:"Food safety: it reads fine until it doesn't."},
-  cost:{label:'Cost',dims:['fiscal'],desc:'Fiscal discipline: whether the allocation was spent on time.'},
 };
-const DIMS = {reach:'Reach',nutrition:'Nutritional adequacy',safety:'Food safety',fiscal:'Fiscal discipline'};
+const DIMS = {reach:'Reach',nutrition:'Nutritional adequacy',safety:'Food safety'};
 
 /* ---- The player and the people around her (invented, O4) ----
    The player is the head of one SPPG in a real province (East Nusa Tenggara) and an invented kabupaten (Pesisir
@@ -1008,7 +1002,7 @@ let G;
 function resetGame(){
   const keep=G?{chapter:G.chapter,carry:G.carry,chTimes:G.chTimes}:{chapter:0,carry:{},chTimes:{}};
   G = {...keep,wu:null,phase:0,
-    dec:{values:['delivered','exposure','cost'],posture:null,regions:[],regency:{},radius:{},siting:{},
+    dec:{posture:null,regions:[],regency:{},radius:{},siting:{},
       menu:[0,1,2,3,4].map(()=>({m:'M1',a:'none'})),  // Monday..Friday; repeats every week
       delivery:{batch:'single',lastRun:'farthest'}},
     plans:[],world:null,ctx:null,draft:null,eventLog:[],results:[],showDims:false,lastPhase:-1,ui:{activeRun:0,nRuns:1},review:null,anim:null,cuPending:false};
@@ -1042,9 +1036,9 @@ const CH=()=>CHAPTER_SCOPE[(G&&G.chapter)||5];
 const NP=()=>CH().periods||P('PERIODS');
 const yearOf=p=>Math.ceil(p/2),semOf=p=>(p-1)%2+1;
 /* Priority weights: the pair ranked first counts 50%, second 30%, third 20% of the overall score. */
-const PRIORITY_WEIGHTS=[0.5,0.3,0.2];  // estimate (design choice)
-const weightedScore=L=>sum(G.dec.values.map((id,i)=>PRIORITY_WEIGHTS[i]*L[id]));
-function decisionVector(salt){return JSON.stringify({d:Object.assign({},G.dec,{values:null}),p:G.plans,e:G.eventLog.map(e=>[e.y,e.type,e.choice]),s:salt});}
+/* Overall score: the equal-weight mean of the ledger's dimensions (DIMS). */
+const overallScore=L=>sum(Object.keys(DIMS).map(d=>L[d]))/Object.keys(DIMS).length;
+function decisionVector(salt){return JSON.stringify({d:G.dec,p:G.plans,e:G.eventLog.map(e=>[e.y,e.type,e.choice]),s:salt});}
 function seedHex(salt){return fnv(decisionVector(salt)).toString(16).padStart(8,'0');}
 
 /* region(rid) = the province merged with the regency the player picked inside it (G.dec.regency). */
@@ -1177,9 +1171,8 @@ function noncompliance(k,plan,ctx){
   const ya=Math.floor(k.yearsActive/2);  // yearsActive counts semesters
   const base=ya===0?P('NC_NEW'):ya===1?P('NC_SECOND'):P('NC_MATURE');
   const cov=Math.min(1,(plan.inspectors[k.rid]*P('INSPECTOR_KITCHENS'))/Math.max(1,ctx.activeCount[k.rid]));
-  const sc=ctx.ovScale==null?1:ctx.ovScale;
-  let nc=base*(1-P('INSPECTION_EFFECT')*cov*sc);
-  if(plan.training[k.rid])nc-=P('TRAINING_EFFECT')*sc;
+  let nc=base*(1-P('INSPECTION_EFFECT')*cov);
+  if(plan.training[k.rid])nc-=P('TRAINING_EFFECT');
   if(k.certified)nc-=P('CERT_EFFECT');
   if(G.dec.siting[k.rid].tenure==='rent')nc+=P('RENT_PENALTY');
   if(!G.world.viable[k.rid])nc+=P('NONVIABLE_PENALTY');
@@ -1189,51 +1182,21 @@ function capStress(u){const kn=P('CAPSTRESS_KNEE');let s=1;if(u>kn)s+=2*(Math.mi
 function hazard(k,ops,nc){let hz=P('HAZARD_BASE')+P('HAZARD_K')*ops.riskShare*(P('NC_FLOOR_WEIGHT')+nc)*capStress(ops.util);if(ops.breach)hz*=P('BREACH_MULT');if(k.corrective)hz*=P('CORRECTIVE_MULT');return hz;}
 
 function initWorld(){
-  const w={kitchens:[],viable:{},trust:{},allocFrac:1,chains:[],regionFix:{},forceCert:false,menuPortions:{}};
+  const w={kitchens:[],viable:{},trust:{},chains:[],regionFix:{},forceCert:false,menuPortions:{}};
   for(const rid of G.dec.regions){
     const rp=regionPlan(rid);w.viable[rid]=rp.viable;w.trust[rid]=1;
     const lay=kitchenLayout(rid);
     for(let i=0;i<rp.n;i++)w.kitchens.push({x:lay.sites[i].x,y:lay.sites[i].y,id:`K-${rid}-${String(i+1).padStart(2,'0')}`,rid,idx:i,baseLoad:rp.load,load:rp.load,cap:rp.cap,fleet:G.dec.siting[rid].fleet,certified:false,active:false,activatedYear:null,yearsActive:0,suspendedYear:null,suspended:false,pendingChain:null,corrective:false,redirectIn:0,chainIds:[],incidents:[]});
   }
   w.students=sum(G.dec.regions.map(r=>region(r).students));
-  w.Afull=w.students*P('PERIOD_DAYS')*P('PORTION_CEILING')*(1+P('HEADROOM_FRAC'));  // per semester
   G.world=w;
 }
 
-/* ---- Budget envelopes ----
-   needs(): what the plan would cost this semester at full funding, as Rp. Used to suggest a split and to show the
-   player what each envelope has to cover. Before launch it estimates from the set-up (no world yet). */
-function budgetNeeds(plan,p){
-  p=p||1;const regs=G.dec.regions,PD=P('PERIOD_DAYS'),w=G.world;
-  /* Once the world exists, Meals is priced on the network this semester will actually run (semesterNetwork: openings,
-     suspensions, redirected loads, corrective kitchens) with the engine's own pricing (mealsAtFullService), so it
-     equals the engine's planned Meals cost. */
-  const net=w?semesterNetwork(p,plan):null,open=net?net.kitchens.filter(s=>s.active&&!s.suspended):null;
-  const perP=sum(plan.menu.map(d=>mealProps(d.m,d.a).cost))/5+P('OPS_PER_PORTION')+P('INCENTIVE_PER_PORTION');
-  let meals=0,ov=0;
-  for(const rid of regs){
-    const rp=regionPlan(rid),cap=(w?w.viable[rid]:rp.viable)?1:P('NONVIABLE_ACTIVATION_CAP');
-    const nOpen=w?open.filter(s=>s.k.rid===rid).length:Math.ceil(rp.n*Math.min(plan.activation,cap));
-    if(!w)meals+=nOpen*rp.load*PD*(perP+(plan.batch[rid]==='staggered'?P('COST_STAGGER_PORTION'):0));
-    if(w)ov+=open.filter(s=>s.k.rid===rid&&s.k.corrective).length*P('COST_CORRECTIVE_KITCHEN')*PF();
-    ov+=(plan.inspectors[rid]*P('COST_INSPECTOR')+(plan.training[rid]?nOpen*P('COST_TRAINING_KITCHEN'):0)+plan.extraFleet[rid]*nOpen*P('COST_EXTRA_VEHICLE'))*PF();
-    const lvl=SLHS_LEVELS[plan.slhs];ov+=nOpen*(1-Math.pow(1-lvl.p,PF()))*P('COST_SLHS_KITCHEN')*(plan.slhs==='all'?P('SLHS_RUSH_MULT'):1);
-  }
-  if(w)meals=mealsAtFullService(open.map(s=>Object.assign({},s.k,{load:s.load,redirectIn:s.redirectIn})),plan);
-  return{meals,oversight:ov};
-}
-function allocationFor(p){const w=G.world;if(w)return w.allocFrac*w.Afull;return sum(G.dec.regions.map(r=>region(r).students))*P('PERIOD_DAYS')*P('PORTION_CEILING')*(1+P('HEADROOM_FRAC'));}
-/* Suggested split: oversight covers its needs, a small reserve, meals take the rest. */
-function defaultBudget(plan,A,y){
-  A=A||allocationFor();const n=budgetNeeds(plan,y);const r2=x=>Math.round(x*100)/100;
-  const ov=Math.min(0.3,Math.ceil(n.oversight/A*100)/100),res=P('RESERVE_DEFAULT');
-  return{meals:r2(1-ov-res),oversight:ov,reserve:res};
-}
 /* Posture ramps are given per year; semester p sits at year (p+1)/2, so interpolate. */
 function rampAt(post,p){const t=(p-1)/2,i=Math.floor(t),f=t-i,r=post.ramp;return i>=r.length-1?r[r.length-1]:r[i]+(r[i+1]-r[i])*f;}
 function defaultPlan(y){
   const post=POSTURES.rows.find(p=>p.id===G.dec.posture)||POSTURES.rows[1];const regs=G.dec.regions;const w=G.world;
-  if(y===1)return{budget:G.dec.budget?clone(G.dec.budget):null,activation:rampAt(post,1),inspectors:Object.fromEntries(regs.map(r=>[r,post.inspectors])),training:Object.fromEntries(regs.map(r=>[r,false])),slhs:post.slhs,extraFleet:Object.fromEntries(regs.map(r=>[r,0])),batch:Object.fromEntries(regs.map(r=>[r,G.dec.delivery.batch])),lastRun:G.dec.delivery.lastRun,menu:clone(G.dec.menu)};
+  if(y===1)return{activation:rampAt(post,1),inspectors:Object.fromEntries(regs.map(r=>[r,post.inspectors])),training:Object.fromEntries(regs.map(r=>[r,false])),slhs:post.slhs,extraFleet:Object.fromEntries(regs.map(r=>[r,0])),batch:Object.fromEntries(regs.map(r=>[r,G.dec.delivery.batch])),lastRun:G.dec.delivery.lastRun,menu:clone(G.dec.menu)};
   const p=clone(G.plans[y-2]);
   p.activation=Math.max(p.activation,rampAt(post,y));
   for(const rid of Object.keys(w.regionFix))p.batch[rid]='staggered';
@@ -1243,9 +1206,8 @@ function defaultPlan(y){
 /* ---- Year cycle: begin -> pre-events -> simulate -> post-events -> finalize ---- */
 /* The network a semester runs on, without touching the world: who is open (activation, capped by partner viability),
    who is suspended this semester, and each open kitchen's load after the suspended kitchens' children are redirected
-   to their two nearest open kitchens (R4). beginYear() applies it; budgetNeeds() prices it, so the Meals forecast and
-   the engine's planned Meals cost come from one implementation. moves lists each redirect in order (to:null = no open
-   kitchen nearby, the children go unfed). */
+   to their two nearest open kitchens (R4). beginYear() applies it and prices it with mealsAtFullService(). moves lists
+   each redirect in order (to:null = no open kitchen nearby, the children go unfed). */
 function semesterNetwork(y,plan){
   const w=G.world,out={kitchens:[],moves:[]};
   for(const rid of G.dec.regions){
@@ -1300,7 +1262,7 @@ function beginYear(y,plan){
     const b=kitchenOps(Object.assign({},kn,{load:r.loadBefore,redirectIn:0}),plan,null),a=kitchenOps(kn,plan,null);
     Object.assign(r,{loadAfter:kn.load,runsBefore:b.nRuns,runsAfter:a.nRuns,holdBefore:b.lastHold,holdAfter:a.lastHold,menuLast:a.runs[a.runs.length-1].menu,overCap:kn.load>kn.cap});
   }
-  // 5. Funding: oversight comes out of the allocation first; kitchens are funded from what is left
+  // 5. Costs: oversight (inspectors, training, extra vehicles, corrective plans, certificates) and meals are funded in full
   const regs=G.dec.regions;let ov=ctx.certCost;
   for(const rid of regs){
     const n=ctx.activeCount[rid];
@@ -1308,15 +1270,9 @@ function beginYear(y,plan){
   }
   ov+=w.kitchens.filter(k=>k.active&&!k.suspended&&k.corrective).length*P('COST_CORRECTIVE_KITCHEN');
   ov=ctx.certCost+(ov-ctx.certCost)*PF();  // yearly running costs, charged per semester; certificates are one-off
-  ctx.A=w.allocFrac*w.Afull;ctx.allocFrac=w.allocFrac;
-  // Budget envelopes: the player splits the allocation into meals, oversight and a reserve (Budget page; revisable each semester)
-  const bud=plan.budget||defaultBudget(plan,ctx.A,y);
-  ctx.budget={meals:ctx.A*bud.meals,oversight:ctx.A*bud.oversight,reserve:ctx.A*bud.reserve,shares:clone(bud)};
-  ctx.ovPlanned=ov;ctx.ovScale=ov>0?Math.min(1,ctx.budget.oversight/ov):1;  // underfunded oversight does proportionally less
-  ov=Math.min(ov,ctx.budget.oversight);ctx.oversight=ov;
+  ctx.oversight=ov;
   const planned=mealsAtFullService(w.kitchens.filter(k=>k.active&&!k.suspended),plan);
-  ctx.fundFrac=planned>0?clamp(ctx.budget.meals/planned,0,1):1;  // the meals envelope funds service days
-  ctx.plannedCost=planned;ctx.plannedServed=sum(w.kitchens.filter(k=>k.active&&!k.suspended).map(k=>k.load))*ctx.fundFrac;
+  ctx.plannedCost=planned;ctx.plannedServed=sum(w.kitchens.filter(k=>k.active&&!k.suspended).map(k=>k.load));
   ctx.queue=drawPreEvents(ctx);
   ctx.weather=drawWeather(ctx);
   G.ctx=ctx;advance();
@@ -1377,9 +1333,9 @@ function simulateYear(ctx){
     const weekSlow=slowD?WEEK().map(d=>kitchenOps(k,plan,ctx,d,slowM)):week;
     const o=Object.assign({},week[0],{riskShare:sum(week.map(x=>x.riskShare))/5,breach:week.some(x=>x.breach),lastHold:week[0].lastHold});
     const lost=(ctx.lostDays[k.rid]||0)+blocked,shelf=ctx.shelfDays[k.rid]||0;
-    ctx.wxLost=(ctx.wxLost||0)+Math.min(D,blocked)*k.load*ctx.fundFrac;
-    const days=Math.max(0,D-lost)*ctx.fundFrac;
-    const shelfD=Math.min(shelf,Math.max(0,D-lost))*ctx.fundFrac;
+    ctx.wxLost=(ctx.wxLost||0)+Math.min(D,blocked)*k.load;
+    const days=Math.max(0,D-lost);
+    const shelfD=Math.min(shelf,Math.max(0,D-lost));
     const normD=days-shelfD;
     const trust=w.trust[k.rid],vm=varietyMult(plan.menu,ctx.menuSwap);
     const slowShare=Math.min(1,slowD/Math.max(1,D-lost));
@@ -1414,10 +1370,6 @@ function simulateYear(ctx){
       const mu=ctx.menuUse[run.menu];mu.portions+=run.portions*normD;mu.up+=run.portions*normD*up;mu.score+=run.portions*normD*score;
     }
   }
-  // The reserve absorbs overruns on the meals envelope (spot buying, price spikes); past it, service days are cut.
-  const mealsActual=food+ops+eventCost,over=Math.max(0,mealsActual-ctx.budget.meals);
-  ctx.reserveUsed=Math.min(ctx.budget.reserve,over);ctx.reserveShort=over-ctx.reserveUsed;
-  if(ctx.reserveShort>0){const f=(ctx.budget.meals+ctx.budget.reserve)/mealsActual;served*=f;nutr*=f;food*=f;ops*=f;eventCost*=f;for(const u of Object.values(ctx.menuUse)){u.portions*=f;u.up*=f;u.score*=f;}}
   Object.assign(ctx,{served,nutr,foodSpend:food,opsSpend:ops,victims,eventCost});
 }
 
@@ -1452,17 +1404,12 @@ function applyPostChoice(ctx,ev,ch){
 function finalizeYear(ctx){
   const w=G.world,D=P('PERIOD_DAYS');
   const spend=ctx.foodSpend+ctx.opsSpend+ctx.oversight+ctx.eventCost;
-  const abs=spend/ctx.A;
   const reach=100*Math.min(1,ctx.served/(w.students*D));
   const nutrition=ctx.served>0?100*ctx.nutr/ctx.served:0;
   const v100k=ctx.served>0?ctx.victims/ctx.served*1e5:0;
   const safety=100*Math.exp(-v100k/P('SAFETY_SCALE'));
-  const fiscal=abs<=1?100*Math.pow(abs,1.3):Math.max(0,100-400*(abs-1));
-  const L={reach,nutrition,safety,fiscal,absorption:abs,spend,A:ctx.A,allocFrac:ctx.allocFrac,served:ctx.served,victims:ctx.victims,v100k,fundFrac:ctx.fundFrac};
-  L.delivered=(reach+nutrition)/2;L.exposure=safety;L.cost=fiscal;L.score=weightedScore(L);
-  // Consequences land next year
-  const next=Math.min(1,Math.max(P('ALLOC_FLOOR'),1-P('ALLOC_CUT_FACTOR')*Math.max(0,1-abs)),w.allocFrac*P('ALLOC_GROWTH_CAP'));
-  L.allocNext=next;w.allocFrac=next;
+  const L={reach,nutrition,safety,spend,served:ctx.served,victims:ctx.victims,v100k};
+  L.delivered=(reach+nutrition)/2;L.exposure=safety;L.score=overallScore(L);
   for(const rid of G.dec.regions){
     const inc=ctx.incidents.filter(i=>i.rid===rid);
     w.trust[rid]=clamp(w.trust[rid]+P('TRUST_RECOVERY')*PF()-P('TRUST_HIT_INCIDENT')*inc.length-P('TRUST_HIT_MAJOR')*inc.filter(i=>i.major).length,P('TRUST_FLOOR'),1);
@@ -1543,7 +1490,7 @@ function T(s,v){
 }
 T.missing=new Set();
 const LOCALE={en:'en-US',id:'id-ID'};
-let PHASES=[['brief','Brief'],['setup1','Priorities'],['setup2','Provinces'],['kitchens','Kitchens'],['budget','Budget'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Scorecard'],['debrief','Debrief']];
+let PHASES=[['brief','Brief'],['setup1','Launch posture'],['setup2','Provinces'],['kitchens','Kitchens'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Scorecard'],['debrief','Debrief']];
 /* Semester p (1..4) lives at G.phase = YEAR_PHASE0 + p; the engine's ctx.y is the semester index. Both this and the
    nav categories are read off PHASES, so removing a set-up page cannot shift them out of step. */
 let YEAR_PHASE0=PHASES.findIndex(p=>p[0]==='year')-1;
@@ -1642,17 +1589,13 @@ const INFO={
     th:'Risk pooling relies on spare capacity in the pool. When a node fails and its demand moves to neighbours with little slack, the shock propagates: a cascading failure, as in power grids and tightly coupled supply networks.',
     calc:'Suspended kitchen\'s load is split between its 2 nearest open kitchens\nReceivers\' load rises → more runs → longer holds → higher hazard next year\nTheir last leg × 1.5 (schools outside their cluster)',
     lab:'Mechanism: sourced (2026 enforcement). Magnitudes: estimates.'},
-  absorption:{t:'Budget absorption: use-it-or-lose-it',
-    th:'Public-finance budgeting: unspent allocation is read as low capacity and cut next cycle, a ratchet that rewards spending speed.',
-    calc:'Absorption = spent ÷ allocation\nNext allocation = full × min(1, max(0.3, 1 − 0.8 × unspent share), this semester × 1.3)\nApplied every semester',
-    lab:'2025 absorption 72.5%: sourced. 0.8, 0.3, 1.3: estimates.'},
   uptake:{t:'Nutrition delivered, not served',
     th:'Last-mile effectiveness: output only counts if it is consumed. Plate waste is the final loss stage of a food supply chain.',
     calc:'Uptake = menu fit × trust (trust falls 0.07 per incident, recovers 0.10 a year)\nNutrient score = ½ × min(1, kcal ÷ 475) + ½ × min(1, protein ÷ 20 g)\nAdequacy = Σ portions × uptake × score ÷ portions served',
     lab:'475 kcal: derived from the sourced 450–500 target. Fit and trust values: estimates.'},
   ledger:{t:'The ledger: how the scores are built',
     th:'A balanced scorecard: paired measures so one cannot be optimised by quietly sacrificing its partner.',
-    calc:'Reach = child-days served ÷ target child-days\nFood safety = 100 × e^(−ill per 100k portions ÷ 4)\nFiscal = 100 × absorption^1.3 (overspend penalised)',
+    calc:'Reach = child-days served ÷ target child-days\nFood safety = 100 × e^(−ill per 100k portions ÷ 4)',
     lab:'Scales: estimates. No international incident benchmark exists, so the sim defines its own.'},
 };
 const infoTxt=k=>Object.assign({},INFO[k],(LANG!=='en'&&INFO_L[LANG]&&INFO_L[LANG][k])||{});
@@ -1780,7 +1723,7 @@ function renderHeader(){
   const pair=id=>{const d=PAIRS[id].dims;return`<div class="pair ${id} ${pairCls(id)}"><div class="t"><span>${T(PAIRS[id].label)} ${info(id==='delivered'?'uptake':id==='exposure'?'hazard':'ledger')}</span><span class="pscore"><b ${L?cu(L[id]):''}>${L?sc(L[id]):'–'}</b><small>/ 100</small>${dl(id)}</span></div><div class="dims">${d.map(x=>`<span>${T(DIMS[x])}<br><b ${L?cu(L[x]):''}>${L?sc(L[x]):'·'}</b>${L?'<small>/100</small>':''}${dl(x)}</span>`).join('')}</div>${d.length>1?`<p class="pnote">${T('= average of the two, each scored 0–100')}</p>`:''}</div>`;};
   const lang=`<div class="seg lang" role="group" aria-label="${esc(T('Language'))}">${LANGS.map(([c,s,n])=>`<button class="${LANG===c?'on':''}" lang="${c}" title="${n}" aria-pressed="${LANG===c}" onclick="A.setLang('${c}')">${s}</button>`).join('')}</div>`;
   if($('nav')){$('nav').innerHTML=steps;navScroll();}
-  $('hdr').innerHTML=`<div class="brand"><div class="brandmark">${logoSvg('')}<div><small>Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</small><h1>${gameTitle()}</h1></div></div><span class="mute lednote" style="font-size:12px">${entry?'':wu?wu.note:last?T('Ledger after {p}',{p:periodLabel(last.y)}):T('Ledger fills in after the first semester')}</span><span class="row" style="gap:8px">${lang}${canBack()?`<button class="ghost" onclick="A.back()">← ${T('Back')}</button>`:''}<button class="ghost" onclick="A.restart()">${T('Restart')}</button></span></div>${entry?'':wu?`<div class="ledger n${wu.pairs.length}">${wu.pairs.map(wuPair).join('')}</div>`:`<div class="ledger">${['delivered','exposure','cost'].map(pair).join('')}</div>`}`;
+  $('hdr').innerHTML=`<div class="brand"><div class="brandmark">${logoSvg('')}<div><small>Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</small><h1>${gameTitle()}</h1></div></div><span class="mute lednote" style="font-size:12px">${entry?'':wu?wu.note:last?T('Ledger after {p}',{p:periodLabel(last.y)}):T('Ledger fills in after the first semester')}</span><span class="row" style="gap:8px">${lang}${canBack()?`<button class="ghost" onclick="A.back()">← ${T('Back')}</button>`:''}<button class="ghost" onclick="A.restart()">${T('Restart')}</button></span></div>${entry?'':wu?`<div class="ledger n${wu.pairs.length}">${wu.pairs.map(wuPair).join('')}</div>`:`<div class="ledger n${Object.keys(PAIRS).length}">${Object.keys(PAIRS).map(pair).join('')}</div>`}`;
 }
 /* Stage 1 ledger: the same pair tiles, Delivered and Exposure (food safety only). Values come from the morning's
    result, G.wu.led. (The wu- names date from the removed warm-up chapters; Stage 1 still uses this shell.) */
@@ -1941,11 +1884,11 @@ function briefBackground(){
 <p class="mute hint">${T('Source: UNICEF Indonesia fact sheet, July 2025 (prevalence data from SSGI 2024 and SKI 2023).')}</p></div>`;
 }
 function missionCard(){
-  const must=[['clock','Every meal is eaten within 4 hours of the end of cooking, on every run, every day.'],['kitchen','Every school is reached within 6 km and 30 minutes, and no kitchen is pushed past what it can cook.'],['fed','Children are fed on as many school days as possible, with meals they will actually eat.'],['scale','The allocation is spent on time. Money left unspent is taken back.']];
+  const must=[['clock','Every meal is eaten within 4 hours of the end of cooking, on every run, every day.'],['kitchen','Every school is reached within 6 km and 30 minutes, and no kitchen is pushed past what it can cook.'],['fed','Children are fed on as many school days as possible, with meals they will actually eat.']];
   return`<div class="card mission fade"><p class="eyebrow">${T('Your mission')}</p><h3>${T('Run the school channel of MBG in two regencies for four semesters.')}</h3>
-<p>${T('You decide where kitchens go and how big they are, who supplies them, how the budget is split, what children eat each day of the week, and how hard you push the rollout. Then you live with the consequences, one semester at a time.')}</p>
+<p>${T('You decide where kitchens go and how big they are, what children eat each day of the week, and how hard you push the rollout. Then you live with the consequences, one semester at a time.')}</p>
 <h4>${T('You are responsible for making sure that:')}</h4><ul class="musts">${must.map(([ic,t])=>`<li>${ICONS[ic]('')}<span>${T(t)}</span></li>`).join('')}</ul>
-<h4>${T('How you will be judged')}</h4><div class="teaser"><div><b>${T(PAIRS.delivered.label)}</b><span>${T('Did the food arrive, and was it eaten?')}</span></div><div><b>${T(PAIRS.exposure.label)}</b><span>${T('Who got hurt, and what went missing?')}</span></div><div><b>${T(PAIRS.cost.label)}</b><span>${T('Where did the money go?')}</span></div></div>
+<h4>${T('How you will be judged')}</h4><div class="teaser"><div><b>${T(PAIRS.delivered.label)}</b><span>${T('Did the food arrive, and was it eaten?')}</span></div><div><b>${T(PAIRS.exposure.label)}</b><span>${T('Who got hurt?')}</span></div></div>
 <p class="mute">${T('Each score is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.')}</p></div>`;
 }
 function clockSvg(){
@@ -2076,7 +2019,7 @@ function meterOn(){const ph=PHASES[shownPhase()][0];if(viewing())return false;
   if(G.chapter===3)return ph==='c3plan';
   if(G.chapter<4)return false;
   if(ph==='year')return!!G.draft&&!(G.ctx&&G.ctx.y===G.phase-YEAR_PHASE0);
-  return['setup2','kitchens','budget','setup3'].includes(ph);}
+  return['setup2','kitchens','setup3'].includes(ph);}
 const SLACK_HINT=15;  // minutes: below this, a run is close to spoiling (hints)
 /* Delta chips: show a change for ~1.5 s, then settle. good = which direction is better. */
 const dchip=(d,good,fmt,fresh)=>{if(!d||Math.round(d)===0)return'';const up=d>0;return` <span class="dchip ${up===(good>0)?'up':'down'} ${fresh?'fresh':''}">${up?'▲':'▼'}${fmt(Math.abs(d))}</span>`;};
@@ -2104,7 +2047,7 @@ function meterHtml(){
   return card(`<p class="eyebrow">${T('Forecast')}</p><h3>${T('Holding meter')} ${info('holding')}</h3><p class="mute hint">${sub}</p><div class="hmeter">${bars}</div><div class="legend"><span><i class="lg hm-in"></i>${T('held, within λ')}</span><span><i class="lg hm-near"></i>${T('under {m} min to spare',{m:SLACK_HINT})}</span><span><i class="lg hm-past"></i>${T('past λ')}</span><span><i class="lg hm-lamk"></i>λ</span></div>${chips}${why}${hint}${formula}`,'hmcard');
 }
 /* Ledger weighting by level: pages that touch only some pairs. Beginner collapses the others, Intermediate dims them. */
-const PAGE_PAIRS={setup2:['delivered','cost'],budget:['delivered','cost']};
+const PAGE_PAIRS={setup2:['delivered']};
 function pairCls(id){const a=PAGE_PAIRS[PHASES[shownPhase()][0]],lv=LV();if(!a||a.includes(id)||lv==='advanced')return'';return lv==='beginner'?'collapsed':'dim';}
 /* Moving between chapters: a fresh game state for the new chapter, keeping what earlier chapters hand forward. */
 function startChapter(n){if(G.anim)G.anim.loop=false;wuStop();G.chapter=n;resetGame();setChapter(n);levelPrefill();if(n>0){const t=G.chTimes[n]=G.chTimes[n]||{};if(!t.start){t.start=Date.now();t.end=null;}}render();}
@@ -2207,17 +2150,8 @@ function c3Chance(risk){const n=Math.round(risk),x=Math.round(100*(1-Math.pow(1-
 const head=(n,t)=>`<h2><span class="num">${n}</span>${t}</h2>`;
 const rampBars=post=>{const r=[1,2,3,4].map(p=>rampAt(post,p));return`<svg viewBox="0 0 176 56" width="176" height="56">${r.map((v,i)=>`<rect class="grow" x="${i*44+6}" y="${38-v*34}" width="28" height="${v*34}" rx="2" fill="#007D0E" opacity="${.4+.2*i}"><title>${pct(v)}</title></rect><text x="${i*44+20}" y="52" font-size="12" text-anchor="middle" fill="#5E6368">${periodShort(i+1)}</text>`).join('')}</svg>`;};
 /* What each ledger pair measures, what feeds it, and what ranking it higher means for the score. */
-const PAIR_EXPLAIN={
-  delivered:{m:'How much food actually reached children and was eaten.',f:'Reach (child-days served against the target: kitchens open, suspensions, unfunded days, days lost to supply failures and weather) and Nutritional adequacy (energy and protein in what children actually ate: the weekly menu, variety, trust after incidents, emergency packs).',r:'Your score rewards opening kitchens fast, keeping them open and serving meals children eat.'},
-  exposure:{m:'Harm: the risk that looks fine until something goes wrong.',f:'Food safety (children ill per 100,000 portions: holding time, menu, crowding, process compliance, inspection).',r:'Your score punishes incidents hardest, so slower ramps, inspection and shorter holds pay off even if fewer children are fed.'},
-  cost:{m:'Where the money went.',f:'Fiscal discipline (spending close to the allocation: underspending cuts next semester\'s budget, overspending is penalised).',r:'Your score rewards absorbing the budget on time.'},
-};
-const rankChip=(id,i)=>{const e=PAIR_EXPLAIN[id];return`<div class="rank-chip ${id}" data-id="${id}" onpointerdown="A.dragStart(event)"><span class="grip" aria-hidden="true">⠿</span><b class="pos">${i+1}</b>${ICONS[id](T(PAIRS[id].label))}<div class="rtext"><strong>${T(PAIRS[id].label)}</strong> <span class="mute">· ${T(PAIRS[id].desc)}</span><dl><dt>${T('Measures')}</dt><dd>${T(e.m)}</dd><dt>${T('Fed by')}</dt><dd>${T(e.f)}</dd><dt>${T('Ranked higher')}</dt><dd>${T(e.r)}</dd></dl></div><span class="wt"><b>${Math.round(PRIORITY_WEIGHTS[i]*100)}%</b><small>${T('of your score')}</small></span><span class="mv"><button class="ghost" aria-label="${esc(T('Move up'))}" onclick="A.move('${id}',-1)" ${i===0?'disabled':''}>↑</button><button class="ghost" aria-label="${esc(T('Move down'))}" onclick="A.move('${id}',1)" ${i===2?'disabled':''}>↓</button></span></div>`;};
-function secPriorities(){return card(`${head(1,T('Priorities'))}<p class="lead">${T('Drag the three pairs into the order that matters most to you. Your order weights your overall score: first 50%, second 30%, third 20%. It does not change what happens in the kitchens; it decides what counts as doing well.')}</p><div class="ranks" id="ranks">${G.dec.values.map(rankChip).join('')}</div>${weightsWhy()}`);}
-function weightsWhy(){const bars=[50,30,20].map((v,i)=>`<div class="wbar"><span>#${i+1}</span><i style="width:${v*2}%"></i><b>${v}%</b></div>`).join('');
-  return`<details class="wwhy" open><summary>${T('Why 50%, 30% and 20%?')}</summary><div class="wgrid"><div>${bars}</div><div><p>${T('The split turns your ranking into weights the way multi-criteria decision analysis often does, with rank-sum weights: for three items they come to 3/6, 2/6 and 1/6, or 50%, 33% and 17%. We round them to 50, 30 and 20.')}</p><p><b>${T('Your top priority carries half the score.')}</b> ${T('It weighs as much as the other two together, so when the pairs pull against each other, the one you said matters most decides the result.')}</p><p><b>${T('Nothing drops below a fifth.')}</b> ${T('Even your last pair still counts for 20%, so you cannot score well by ignoring one entirely: a weak result anywhere still shows.')}</p></div></div></details>`;}
-function secPosture(){return card(`${head(2,T('Launch posture')+' '+info('ramp'))}<p class="lead">${T('How fast do you open kitchens? The {alloc} is sized for every child in your pilot regencies from day one, whichever you pick.',{alloc:g('allocation',T('year\'s budget allocation'))})}</p><div class="opts">${POSTURES.rows.map(p=>`<div class="opt ${G.dec.posture===p.id?'sel':''}" onclick="A.setDec('posture','${p.id}')"><div class="phead">${ICONS[p.id](T(p.label))}<h4>${T(p.label)}</h4></div>${rampBars(p)}<p>${T(p.desc)}</p><p>${T('Hygiene certification')}: ${T(SLHS_LEVELS[p.slhs].label).toLowerCase()} · ${plural(p.inspectors,'{n} inspector per regency','{n} inspectors per regency')}</p></div>`).join('')}</div>`);}
-VIEWS.setup1=()=>`<div class="fade">${secPriorities()}${secPosture()}</div>`+navRow(nextLbl(shownPhase()+1),!!G.dec.posture);
+function secPosture(){return card(`${head(1,T('Launch posture')+' '+info('ramp'))}<p class="lead">${T('How fast do you open kitchens? The {alloc} is sized for every child in your pilot regencies from day one, whichever you pick.',{alloc:g('allocation',T('year\'s budget allocation'))})}</p><div class="opts">${POSTURES.rows.map(p=>`<div class="opt ${G.dec.posture===p.id?'sel':''}" onclick="A.setDec('posture','${p.id}')"><div class="phead">${ICONS[p.id](T(p.label))}<h4>${T(p.label)}</h4></div>${rampBars(p)}<p>${T(p.desc)}</p><p>${T('Hygiene certification')}: ${T(SLHS_LEVELS[p.slhs].label).toLowerCase()} · ${plural(p.inspectors,'{n} inspector per regency','{n} inspectors per regency')}</p></div>`).join('')}</div>`);}
+VIEWS.setup1=()=>`<div class="fade">${secPosture()}</div>`+navRow(nextLbl(shownPhase()+1),!!G.dec.posture);
 
 /* ---------- Set-up page 2: regions, regencies, delivery ---------- */
 function secRegions(){const nR=CH().regions,left=nR-G.dec.regions.length;return card(`${head(1,T(nR===1?'Pilot province':'Pilot provinces'))}<p class="lead">${nR===1?T('Choose one province on the map or from the cards. Inside it you will then pick one of three candidate {regencies}. Provinces are real; the regencies are invented.',{regencies:g('kabupaten',T('regencies'))}):T('Choose two provinces on the map or from the cards. Inside each you will then pick one of three candidate {regencies}. Provinces are real; the regencies are invented.',{regencies:g('kabupaten',T('regencies'))})}</p>${indoMap()}
@@ -2292,49 +2226,6 @@ VIEWS.setup2=()=>{const two=G.dec.regions.length===CH().regions;
 VIEWS.kitchens=()=>`<div class="fade"><p class="lead pagelead">${CH().regions===1?T('Set up the kitchens in your regency. The defaults are a reasonable start; change them only if you want to.'):T('Set up the kitchens in each regency. The defaults are a reasonable start; change them only if you want to.')}</p>${G.dec.regions.map((rid,i)=>regionPanel(rid,String(i+1))).join('')}</div>${regencyModal()}`+navRow(nextLbl(shownPhase()+1));
 /* Stage 2: what the semester plans hold, by level. */
 
-/* ---------- Set-up page: budget ----------
-   The allocation is fixed from above; the player splits it into three envelopes. Meals funds service days,
-   oversight pays for the inspection, training, certification and controls the plan asks for, and the reserve
-   absorbs shocks. Too little cuts service or oversight; too much is unspent and shrinks next semester's allocation. */
-const BUDGET_KEYS=[['meals','#007D0E'],['oversight','#2f80c4'],['reserve','#C98A00']];
-const BUDGET_TEXT={
-  meals:['Meals','Ingredients, kitchen operations (staff, gas, transport) and the partner incentive, for every portion served.'],
-  oversight:['Safety and oversight','Inspectors, food-handler training and hygiene certificates your plan asks for.'],
-  reserve:['Reserve','Covers shocks during the semester: spot buying after a supplier failure, price spikes, emergency packs.'],
-};
-function budgetCtx(target,y){
-  const plan=target==='dec'?defaultPlan(1):G.draft;const b=(target==='dec'?G.dec:G.draft).budget;
-  const A=allocationFor(y),need=budgetNeeds(plan,y);return{plan,b,A,need};
-}
-function budgetStatus(key,amt,need){
-  if(key==='reserve')return amt<=0?['warn',T('No cushion: any shock cuts service days.')]:amt>0.15*need.A?['warn',T('Large: unused reserve counts as unspent.')]:['ok',T('A cushion for shocks.')];
-  const n=need[key];if(n<=0)return amt>0?['warn',T('Nothing to pay for: this will go unspent.')]:['ok',T('Nothing needed.')];
-  const r=amt/n;
-  if(r<0.97)return['bad',key==='meals'?T('Short: kitchens serve only {p} of planned days.',{p:pct(Math.min(1,r))}):T('Short: oversight works at {p} strength.',{p:pct(Math.min(1,r))})];
-  if(r>1.15&&amt-n>0.01*need.A)return['warn',key==='meals'?T('More than your rollout can use: about {x} will go unspent unless more kitchens open.',{x:fmtRp(amt-n)}):T('More than needed: about {x} will go unspent.',{x:fmtRp(amt-n)})];
-  return['ok',T('Covers what you planned.')];
-}
-function budgetPanel(target,y){
-  const{b,A,need}=budgetCtx(target,y);need.A=A;
-  const bar=`<div class="bbar">${BUDGET_KEYS.map(([k,c])=>`<i id="bb-${k}" style="width:${b[k]*100}%;background:${c}"></i>`).join('')}${['meals','oversight'].map(k=>`<span class="needmark ${k}" style="left:${Math.min(100,(k==='meals'?need.meals:need.meals+need.oversight)/A*100)}%" title="${esc(T('What your plan needs'))}"></span>`).join('')}</div>`;
-  const rows=BUDGET_KEYS.map(([k,c])=>{const amt=A*b[k],[cls,msg]=budgetStatus(k,amt,need);
-    return`<div class="brow"><div class="bhd"><i style="background:${c}"></i><b>${T(BUDGET_TEXT[k][0])}</b><span class="bpct" id="bp-${k}">${pct(b[k])}</span><span class="bamt" id="ba-${k}">${fmtRp(amt)}</span></div>
-<input type="range" min="0" max="100" step="1" value="${Math.round(b[k]*100)}" id="br-${k}" oninput="A.setBudget('${target}','${k}',+this.value)" onchange="render()" aria-label="${esc(T(BUDGET_TEXT[k][0]))}">
-<p class="bdesc">${T(BUDGET_TEXT[k][1])}${k!=='reserve'?` <span class="mute">${T('Your plan needs about {x}.',{x:fmtRp(need[k])})}</span>`:''}</p><p class="bstat ${cls}" id="bs-${k}">${msg}</p></div>`;}).join('');
-  return`${bar}<div class="brows">${rows}</div>`;
-}
-VIEWS.budget=()=>{
-  if(!G.dec.budget)G.dec.budget=defaultBudget(defaultPlan(1),allocationFor());
-  const st=sum(G.dec.regions.map(r=>region(r).students)),A=allocationFor();
-  return`<div class="fade">`+card(`${head(1,T('Your budget'))}<p class="lead">${T('The government gives your two regencies one allocation per semester from the state budget (APBN), paid through BGN. It is sized for every child from day one, whatever your ramp.')}</p>
-<div class="bigbudget"><div><small>${T('Allocation for the first semester')}</small><b>${fmtRp(A)}</b></div><div class="formula">${T('{n} schoolchildren × {d} school days × Rp15,000 a portion, plus {h} headroom',{n:num(st),d:P('PERIOD_DAYS'),h:pct(P('HEADROOM_FRAC'))})}</div></div>
-<div class="portion"><span style="flex:10"><b>Rp10,000</b> ${T('ingredients (ceiling)')}</span><span style="flex:3"><b>Rp3,000</b> ${T('operations')}</span><span style="flex:2"><b>Rp2,000</b> ${T('partner incentive')}</span></div>
-<p class="mute hint">${T('Every portion is paid at these rates by regulation; they all come out of the Meals envelope.')}</p>`)+
-card(`${head(2,T('Split the allocation')+' '+info('absorption'))}<p class="lead">${T('Divide the money into three envelopes. The marks on the bar show what your set-up needs. You can change the split before every semester.')}</p><div id="budgetpanel">${budgetPanel('dec',1)}</div>
-<ul class="brules"><li>${T('Too little for meals: kitchens serve fewer school days.')}</li><li>${T('Too little for oversight: inspection, training and controls work at reduced strength.')}</li><li>${T('A reserve absorbs shocks; without one, a shock cuts service days.')}</li><li>${T('Anything unspent is taken back, and next semester\'s allocation shrinks.')}</li></ul>`)+`</div>`+navRow(nextLbl(shownPhase()+1));
-};
-
-
 /* ---------- Set-up page 3: menu ---------- */
 /* Weekly menu: one meal per school day, Monday to Friday; the week repeats all semester. */
 function weekRows(target,menu){
@@ -2363,7 +2254,6 @@ VIEWS.year=()=>{
 };
 function planView(y){
   const p=G.draft,w=G.world,prev=G.results[y-2],regs=G.dec.regions;
-  if(!p.budget)p.budget=defaultBudget(p,allocationFor(y),y);
   const minAct=y>1?G.plans[y-2].activation:0;
   if(G.ui.activeRun>4)G.ui.activeRun=0;
   const sus=w.kitchens.filter(k=>k.suspendedYear===y).map(k=>k.id);
@@ -2384,14 +2274,13 @@ ${timelineSvg(p.menu,{batch:p.batch,lastRun:p.lastRun,extraFleet:p.extraFleet})}
     delivery:[T('Delivery timing'),T('Holding time is where food goes bad. You can now cook again before each run, change who eats last, and add vehicles so fewer runs are needed.'),delivery],
     menu:[T('Weekly menu'),T('Choose the meal for each school day. A fragile meal is riskiest on the run that waits longest.'),`${weekRows('draft',p.menu)}<details><summary>${T('Menu cards')}</summary>${menuCatalogue('draft')}</details>`]};
   const menuLine=WEEK().map(d=>`<span><b>${dayName(d).slice(0,3)}</b> ${menuName(p.menu[d].m).split(' · ')[0]}</span>`).join('');
-  const recap=prev?`<div class="recap"><h3>${T('Last semester')}</h3><div class="kv"><div>${T('Children fed')}<br><b>${pct(prev.ledger.reach/100)}</b></div><div>${T('Children ill')}<br><b class="${prev.ledger.victims?'bad':''}">${num(prev.ledger.victims)}</b></div><div>${T('Absorption')}<br><b>${pct(prev.ledger.absorption)}</b></div><div>${T('Allocation this semester')}<br><b class="${w.allocFrac<1?'bad':''}">${pct(w.allocFrac)}</b> ${T('of full coverage')}</div><div>${T('Kitchens suspended this semester')}<br><b>${sus.length}</b></div></div></div>`:'';
+  const recap=prev?`<div class="recap"><h3>${T('Last semester')}</h3><div class="kv"><div>${T('Children fed')}<br><b>${pct(prev.ledger.reach/100)}</b></div><div>${T('Children ill')}<br><b class="${prev.ledger.victims?'bad':''}">${num(prev.ledger.victims)}</b></div><div>${T('Kitchens suspended this semester')}<br><b>${sus.length}</b></div></div></div>`:'';
   const LATER={safety:T('Safety and controls: inspectors, training, certification.'),delivery:T('Delivery timing: cooking batches, who eats last, extra vehicles.'),menu:T('Weekly menu: the meal on each school day.')};
   const later=['delivery','menu','safety'].filter(g=>!open(g)).map(g=>[lockText(g),LATER[g]]);
   const details=['safety','delivery','menu'].filter(g=>open(g)&&!fresh.includes(g)).map(g=>`<h3>${UNLOCK[g][0]}</h3>${UNLOCK[g][2]}`).join('');
-  return`<div class="fade">`+card(`<h2>${T('{p}: plan',{p:periodLabel(y)})}</h2><p class="lead">${y===1?(open('activation')?T('Two decisions before the first semester runs: how many kitchens open, and how the money is split. Everything else starts on the settings you chose.'):T('One decision before the first semester runs: how the money is split. Everything else runs on the settings shown.')):T('Everything carries over from last semester. Make this semester\'s two decisions, then adjust anything else if you want to.')}</p>${recap}
+  return`<div class="fade">`+card(`<h2>${T('{p}: plan',{p:periodLabel(y)})}</h2><p class="lead">${y===1?T('One decision before the first semester runs: how many kitchens open. Everything else starts on the settings you chose.'):T('Everything carries over from last semester. Decide how many kitchens open, then adjust anything else if you want to.')}</p>${recap}
 <h3><span class="num">1</span>${T('How many kitchens open')} ${info('ramp')}</h3><div class="ctl"><span>${T('Share of planned kitchens open this semester')}</span>${open('activation')?seg(ACTIVATION_STEPS.filter(x=>x>=minAct).map(x=>[x,pct(x)]),p.activation,v=>`A.setDraft('activation',${v})`):`<b>${pct(p.activation)}</b>`}</div>${open('activation')?'':lockNote('activation')}
-${mapsRow(rid=>regencyMap(rid,{ks:previewKs(rid,y,p.activation)}),true)}
-<h3><span class="num">2</span>${T('Budget split for this semester')} ${info('absorption')}</h3><p class="mute hint">${T('Allocation this semester: {a}. Change the plan below and the needs update when you release a slider.',{a:fmtRp(allocationFor(y))})}</p><div id="budgetpanel">${budgetPanel('draft',y)}</div>`)
+${mapsRow(rid=>regencyMap(rid,{ks:previewKs(rid,y,p.activation)}),true)}`)
 +fresh.map(g=>card(`<p class="eyebrow unlocked">🔓 ${T('New this semester')}</p><h2>${UNLOCK[g][0]}</h2><p class="lead">${UNLOCK[g][1]}</p>${UNLOCK[g][2]}`,'unlockcard')).join('')
 +card(`<details class="adjust"><summary><b>${T('Adjust details')}</b> <span class="mute">${T('optional · the weekly menu repeats unless you change it')}</span></summary><div class="menuline">${menuLine}</div>${details}</details>
 ${later.length?`<div class="locks">${later.map(([n,t])=>`<div class="lockrow">${lockIcon()}<span><b>${n}</b> · ${t}</span></div>`).join('')}</div>`:''}`)+`</div>`+navRow('▶ '+fullName(YEAR_PHASE0+y),true,'A.commitPlan()');
@@ -2468,7 +2357,6 @@ function startToasts(){
   for(const rid of G.dec.regions){const ks=w.kitchens.filter(k=>k.rid===rid),open=ks.filter(k=>k.active&&!k.suspended).length,nw=ks.filter(k=>k.activatedYear===c.y).length;
     toast(`${T('Day {d}',{d:1})} · <b>${KAB(region(rid))}</b>: ${T(ks.length===1?'{a} of {b} kitchen open':'{a} of {b} kitchens open',{a:open,b:ks.length})}${nw?` (${T('{n} new this semester',{n:nw})})`:''}.`,'info');}
   for(const ch of w.chains.filter(ch=>ch.year===c.y))toast(`<b>${ch.origin}</b> ${T('is suspended')} (${T(ch.cause)}). ${ch.redirects.length?T('Its children now go to {list}.',{list:ch.redirects.map(r=>`<b>${r.to}</b>`).join(' '+T('and')+' ')}):T('No open kitchen nearby: its children go unfed.')}`,'warn');
-  if(c.fundFrac<0.999)toast(T('The allocation only funds {p} of planned service days this semester.',{p:pct(c.fundFrac)}),'warn');
 }
 function toast(html,kind){const box=G.anim&&G.anim.dom&&G.anim.dom.toasts;if(!box)return;const d=document.createElement('div');d.className='toast t-'+(kind||'info');d.innerHTML=html;box.prepend(d);
   while(box.children.length>SIM.MAX_TOASTS)box.lastChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),700);},SIM.TOAST_MS);}
@@ -2485,7 +2373,7 @@ function advanceDays(dd){
   if(c.stage==='pre'&&a.preIdx<a.preDays.length)target=Math.min(target,a.preDays[a.preIdx]);
   const step=Math.max(0,target-a.day);
   const servedRate=c.served!=null?c.served/D:c.plannedServed;
-  const spendRate=(c.foodSpend!=null?c.foodSpend+c.opsSpend+c.eventCost:c.plannedCost*c.fundFrac)/D+c.oversight/D;
+  const spendRate=(c.foodSpend!=null?c.foodSpend+c.opsSpend+c.eventCost:c.plannedCost)/D+c.oversight/D;
   a.served+=servedRate*step;a.spent+=spendRate*step;a.day=target;
   if(c.stage!=='pre'&&!a.incs)assignIncidentDays();
   if(a.incs)while(a.incIdx<a.incs.length&&a.incs[a.incIdx].day<=a.day){fireIncident(a.incs[a.incIdx]);a.incIdx++;}
@@ -2620,8 +2508,8 @@ function eventView(c){const ev=c.queue[0],t=EVENT_TEXT[ev.type](ev);return`<div 
 
 function pairChart(){
   const R=G.results.filter(Boolean);const W=640,H=230,px=44,py=18;const xs=i=>px+i*(W-2*px)/Math.max(1,NP()-1),ys=v=>py+(100-v)*(H-2*py)/100;
-  const series=G.showDims?Object.keys(DIMS).map(d=>({id:d,label:T(DIMS[d]),col:{reach:'#00AA13',nutrition:'#6FD27B',safety:'#D9480F',fiscal:'#9A5B00'}[d],k:L=>L[d]}))
-    :['delivered','exposure','cost'].map(id=>({id,label:T(PAIRS[id].label),col:{delivered:'#00AA13',exposure:'#D9480F',cost:'#9A5B00'}[id],k:L=>L[id]}));
+  const series=G.showDims?Object.keys(DIMS).map(d=>({id:d,label:T(DIMS[d]),col:{reach:'#00AA13',nutrition:'#6FD27B',safety:'#D9480F'}[d],k:L=>L[d]}))
+    :Object.keys(PAIRS).map(id=>({id,label:T(PAIRS[id].label),col:{delivered:'#00AA13',exposure:'#D9480F'}[id],k:L=>L[id]}));
   let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px" role="img" aria-label="${esc(T('Ledger over time'))}">`;
   for(const v of [0,25,50,75,100])s+=`<line x1="${px}" x2="${W-px}" y1="${ys(v)}" y2="${ys(v)}" stroke="#e5e0d6"/><text x="${px-8}" y="${ys(v)+4}" font-size="12" text-anchor="end" fill="#5E6368">${v}</text>`;
   for(let i=0;i<NP();i++)s+=`<text x="${xs(i)}" y="${H-2}" font-size="12" text-anchor="middle" fill="#5E6368">${periodShort(i+1)}</text>`;
@@ -2642,28 +2530,18 @@ function resultsView(c,review){
   const rows=c.rows.map(r=>`<tr><td>${r.id}</td><td>${T(r.status)}${r.corrective?' · '+T('corrective'):''}</td><td>${r.certified?'✓':''}</td><td>${r.status==='active'?num(r.load)+' / '+num(r.cap):''}</td><td>${r.nRuns||''}</td><td>${r.lastHold?Math.round(r.lastHold)+' min':''}</td><td>${r.lastMenu?menuName(r.lastMenu).split(' · ')[0]:''}</td><td>${r.lastS!=null?pct(r.lastS):''}</td><td>${r.incident?`<b class="bad">${T('{n} ill',{n:num(r.incident)})}</b>`:''}${r.chainIds&&r.chainIds.length?' <span class="tag r">'+r.chainIds.join(',')+'</span>':''}</td></tr>`).join('');
   const chains=G.world.chains.filter(ch=>ch.year===y||ch.second.some(s=>s.y===y));
   return card(`<h2>${T('{p}: results',{p:periodLabel(y)})}</h2>${pairChart()}
-<div class="kv" style="margin-top:10px"><div>${T('Children fed')} ${info('ledger')}<br><b ${cu(L.reach/100,'pct')}>${pct(L.reach/100)}</b> ${T('of target child-days')}</div><div>${T('Spent')}<br><b ${cu(L.spend,'rp')}>${fmtRp(L.spend)}</b> ${T('of {n}',{n:fmtRp(L.A)})} (${pct(L.absorption)})</div><div>${T('Next semester\'s allocation')} ${info('absorption')}<br><b class="${L.allocNext<1?'bad':''}">${pct(L.allocNext)}</b> ${T('of full coverage')}</div><div>${T('Children ill')} ${info('hazard')}<br><b ${cu(L.victims,'int')}>${num(L.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div>${L.fundFrac<0.999?`<div>${T('Service days funded')}<br><b class="bad">${pct(L.fundFrac)}</b></div>`:''}</div>
-${envelopeSummary(c)}${weatherSummary(c)}${c.events.length?`<h3>${T('Events this semester')}</h3><div class="evlist">${c.events.map(e=>`<div class="evitem ${e.type}">${eventArt(e,'sm')}<div><b>${EVENT_TEXT[e.type](e).title}</b><br><span class="mute">${T('You chose')}: ${choiceLabel(e,e.choice)}</span></div></div>`).join('')}</div>`:''}
+<div class="kv" style="margin-top:10px"><div>${T('Children fed')} ${info('ledger')}<br><b ${cu(L.reach/100,'pct')}>${pct(L.reach/100)}</b> ${T('of target child-days')}</div><div>${T('Spent')}<br><b ${cu(L.spend,'rp')}>${fmtRp(L.spend)}</b></div><div>${T('Children ill')} ${info('hazard')}<br><b ${cu(L.victims,'int')}>${num(L.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div></div>
+${weatherSummary(c)}${c.events.length?`<h3>${T('Events this semester')}</h3><div class="evlist">${c.events.map(e=>`<div class="evitem ${e.type}">${eventArt(e,'sm')}<div><b>${EVENT_TEXT[e.type](e).title}</b><br><span class="mute">${T('You chose')}: ${choiceLabel(e,e.choice)}</span></div></div>`).join('')}</div>`:''}
 ${c.incidents.length?`<h3>${T('Incidents this semester')} ${info('hazard')}</h3>${c.incidents.map(i=>incExplain(i,c)).join('')}`:''}
 ${chains.length?`<h3>${T('Redirect chains')} ${info('pooling')}</h3><p class="mute hint">${T('Trace each suspension to the kitchens that took its children.')}</p>${chains.map(chainHtml).join('')}`:''}
 <h3>${T('Your kitchens this semester')}</h3>${mapsRow(rid=>regencyMap(rid,{ks:statusFromRows(c,rid),arrows:arrowsFor(y,rid)}),true)}<details><summary>${T('Kitchen-by-kitchen detail')}</summary><table><tr><th>${T('Kitchen')}</th><th>${T('Status')}</th><th>${T('Hygiene cert.')}</th><th>${T('Load / cap')}</th><th>${T('Runs')}</th><th>${T('Last run held')}</th><th>${T('Last-run main')}</th><th>${T('Last run safe')}</th><th>${T('Incident')}</th></tr>${rows}</table></details>
 <p class="mute hint">${T('Run seed {s} · derived from your decisions',{s:c.seed})}</p>`+(review?navRow(T('Return to {p} →',{p:periodLabel(G.phase-YEAR_PHASE0)}),true,'A.unreview()'):navRow(y<NP()?nextLbl(YEAR_PHASE0+y+1):nextLbl(YEAR_PHASE0+NP()+1))));
 }
-function envelopeSummary(c){if(!c.budget)return'';const B=c.budget,mealsSpent=c.foodSpend+c.opsSpend+c.eventCost;
-  const row=(k,spent,note)=>`<tr><td><i class="bdot" style="background:${BUDGET_KEYS.find(x=>x[0]===k)[1]}"></i>${T(BUDGET_TEXT[k][0])}</td><td>${fmtRp(B[k])}</td><td>${fmtRp(spent)}</td><td>${note}</td></tr>`;
-  const unspent=Math.max(0,c.A-(mealsSpent+c.oversight));
-  return`<h3>${T('Your budget envelopes')}</h3><table class="envtbl"><tr><th></th><th>${T('Set aside')}</th><th>${T('Spent')}</th><th></th></tr>
-${row('meals',Math.min(mealsSpent,B.meals),c.fundFrac<0.999?`<span class="bad">${T('Funded only {p} of planned school days.',{p:pct(c.fundFrac)})}</span>`:'')}
-${row('oversight',c.oversight,c.ovScale<0.999?`<span class="bad">${T('Oversight ran at {p} strength.',{p:pct(c.ovScale)})}</span>`:'')}
-${row('reserve',c.reserveUsed||0,c.reserveShort>0?`<span class="bad">${T('Ran out: service was cut to cover {x}.',{x:fmtRp(c.reserveShort)})}</span>`:(c.reserveUsed?T('Used to absorb shocks.'):T('Not needed this semester.')))}
-<tr class="tot"><td>${T('Unspent, taken back')}</td><td></td><td>${fmtRp(unspent)}</td><td class="mute">${T('Next semester\'s allocation reacts to this.')}</td></tr></table>`;}
 function finalLedger(){return G.results[NP()-1].ledger;}
 VIEWS.score=()=>{const L=finalLedger();const R=G.results;
   const tbl=`<table><tr><th></th>${R.map(c=>`<th>${periodShort(c.y)}</th>`).join('')}</tr>${Object.keys(DIMS).map(d=>`<tr><td>${T(DIMS[d])}</td>${R.map(c=>`<td>${sc(c.ledger[d])}</td>`).join('')}</tr>`).join('')}
-  <tr><td><b>${T('Your overall score')}</b></td>${R.map(c=>`<td><b>${sc(weightedScore(c.ledger))}</b></td>`).join('')}</tr><tr><td>${T('Absorption')}</td>${R.map(c=>`<td>${pct(c.ledger.absorption)}</td>`).join('')}</tr><tr><td>${T('Allocation')}</td>${R.map(c=>`<td>${pct(c.ledger.allocFrac)}</td>`).join('')}</tr><tr><td>${T('Children ill')}</td>${R.map(c=>`<td>${num(c.ledger.victims)}</td>`).join('')}</tr></table>`;
-  const ranked=['delivered','exposure','cost'].slice().sort((a,b)=>L[b]-L[a]);
-  const W=G.dec.values.map((id,i)=>`${T(PAIRS[id].label)} ${Math.round(PRIORITY_WEIGHTS[i]*100)}%`).join(' · ');
-  return card(`<h2>${T('Scorecard')}</h2><div class="scorebig"><div><small>${T('Your overall score')}</small><b data-cu="${L.score}">${sc(L.score)}</b><span>/ 100</span></div><p>${T('Weighted by the priorities you set: {w}. Reorder them on the Priorities page and this number changes; the kitchens do not.',{w:W})}</p></div>${pairChart()}<div class="kv" style="margin-top:10px">${['delivered','exposure','cost'].map(id=>`<div>${T(PAIRS[id].label)}<br><b>${sc(L[id])}</b> <span class="mute">${T('you ranked it #{a}; it finished #{b}',{a:G.dec.values.indexOf(id)+1,b:ranked.indexOf(id)+1})}</span></div>`).join('')}</div><h3>${T('Semester by semester')}</h3>${tbl}
+  <tr><td><b>${T('Your overall score')}</b></td>${R.map(c=>`<td><b>${sc(c.ledger.score)}</b></td>`).join('')}</tr><tr><td>${T('Children ill')}</td>${R.map(c=>`<td>${num(c.ledger.victims)}</td>`).join('')}</tr></table>`;
+  return card(`<h2>${T('Scorecard')}</h2><div class="scorebig"><div><small>${T('Your overall score')}</small><b data-cu="${L.score}">${sc(L.score)}</b><span>/ 100</span></div><p>${T('The average of the {n} measures, each weighted equally.',{n:Object.keys(DIMS).length})}</p></div>${pairChart()}<div class="kv" style="margin-top:10px">${Object.keys(PAIRS).map(id=>`<div>${T(PAIRS[id].label)}<br><b>${sc(L[id])}</b></div>`).join('')}</div><h3>${T('Semester by semester')}</h3>${tbl}
 <h3>${T('Your network at the end of Year 2')}</h3>${mapsRow(rid=>regencyMap(rid,{ks:statusFromRows(R[NP()-1],rid),arrows:arrowsFor(NP(),rid)}),true)}<div class="row" style="margin-top:12px"><button class="ghost" onclick="A.downloadLog()">${T('Download run log (JSON)')}</button><span class="mute" style="font-size:12px">${T('Decision hash {h}',{h:seedHex('final')})}</span></div>`+navRow(nextLbl(YEAR_PHASE0+NP()+2)));};
 
 /* The causes that actually applied to the player's incidents (incCause: the engine's values), in a fixed order. */
@@ -2686,11 +2564,11 @@ function unfixedSuspensions(){const R=G.results||[],out=[];
     const popup=R.some(c2=>c2.y>c.y&&(c2.events||[]).some(e=>e.type==='incident'&&e.choice==='policy'&&e.list.some(j=>j.rid===i.rid)));
     if(!batch&&!menu&&!popup)out.push(Object.assign({},i,{y:c.y}));}
   return out;}
-/* Debrief pattern order: by when the decision a pattern judges is made. Spending pace first (posture at build, Semester 1's
-   activation), then the weekly menu (set at build, before any semester runs), then certification (each semester plan's
+/* Debrief pattern order: by when the decision a pattern judges is made. The weekly menu first (set at build, before any
+   semester runs), then certification (each semester plan's
    SLHS choice), then incident responses (made during the runs); last, incidents inside the safe window, which judges no
    decision. trapReport() sorts by this list; it is the only place the order is set. */
-const PATTERN_ORDER=['alloc','menu','cert','patch','window'];
+const PATTERN_ORDER=['menu','cert','patch','window'];
 function trapReport(){
   const R=G.results,w=G.world,out=[];
   const incs=R.flatMap(c=>c.incidents);
@@ -2711,8 +2589,6 @@ function trapReport(){
   /* Incidents with every portion inside its safe window: the baseline rate, not holding (incCause, presentation only). */
   const inWin=R.flatMap(c=>c.incidents.map(i=>incCause(i,c))).filter(x=>x&&(x.lam==null||x.hold<=x.lam)).length;
   if(inWin)out.push([T('Incidents inside the safe window'),T(incs.length===1?'Your one incident happened with food inside its safe window. A baseline risk remains even when holding is safe.':'{n} of your {b} incidents happened with food inside its safe window. A baseline risk remains even when holding is safe.',{n:inWin,b:incs.length}),'window']);
-  const slow=G.dec.posture==='cautious'||G.plans[0].activation<=0.5;
-  if(slow&&R[0].ledger.absorption<0.7)out.push([T('Unspent allocation'),T('The first semester spent {a} of the allocation. The next semester\'s allocation fell to {b} of full coverage, and the one after was {c}. Unspent money is not saved; it is taken back, and the children it was sized for go unfed. In 2025 the real programme spent {r} of its allocation.',{a:pct(R[0].ledger.absorption),b:pct(R[1].ledger.allocFrac),c:pct(R[2].ledger.allocFrac),r:pct(P('REAL_ABSORPTION_2025'),1)}),'alloc']);
   return out.sort((a,b)=>PATTERN_ORDER.indexOf(a[2])-PATTERN_ORDER.indexOf(b[2]));
 }
 VIEWS.debrief=()=>{const w=G.world,R=G.results;const traps=trapReport();
@@ -2748,28 +2624,6 @@ const A={
   unreview(){A.view(null);},
   setDec(path,v){if(viewing())return;setPath(G.dec,path,v);render();},
   setDraft(path,v){if(viewing())return;setPath(G.draft,path,v);render();},
-  rank(id){if(viewing())return;const v=G.dec.values;v.splice(v.indexOf(id),1);v.unshift(id);render();},
-  /* Budget sliders: the moved envelope takes its value; the other two share the remainder in proportion. */
-  setBudget(t,key,v){if(viewing())return;const o=t==='dec'?G.dec:G.draft;const b=o.budget;v=Math.max(0,Math.min(100,v))/100;
-    const others=BUDGET_KEYS.map(x=>x[0]).filter(k=>k!==key),rest=sum(others.map(k=>b[k]));b[key]=v;
-    others.forEach(k=>{b[k]=rest>0?b[k]/rest*(1-v):(1-v)/2;});
-    const r2=x=>Math.round(x*100)/100;others.forEach(k=>b[k]=r2(b[k]));b[others[1]]=r2(1-b[key]-b[others[0]]);
-    const{A,need}=budgetCtx(t,t==='dec'?1:G.phase-YEAR_PHASE0);need.A=A;
-    for(const[k]of BUDGET_KEYS){const e=$('bb-'+k);if(e)e.style.width=b[k]*100+'%';const pc=$('bp-'+k);if(pc)pc.textContent=pct(b[k]);const am=$('ba-'+k);if(am)am.textContent=fmtRp(A*b[k]);
-      const rg=$('br-'+k);if(rg&&k!==key)rg.value=Math.round(b[k]*100);const[cls,msg]=budgetStatus(k,A*b[k],need);const bs=$('bs-'+k);if(bs){bs.textContent=msg;bs.className='bstat '+cls;}}},
-  move(id,d){if(viewing())return;const v=G.dec.values,i=v.indexOf(id),j=i+d;if(j<0||j>2)return;v.splice(i,1);v.splice(j,0,id);render();},
-  /* Drag to reorder (pointer events, so it works with mouse, pen and touch). Weights follow position live. */
-  dragStart(e){if(viewing()||e.button>0||e.target.closest('button,a,summary'))return;
-    const el=e.currentTarget,list=el.parentElement;e.preventDefault();el.classList.add('dragging');
-    const st={y0:e.clientY,base:0};
-    const relabel=()=>[...list.children].forEach((c,i)=>{c.querySelector('.pos').textContent=i+1;c.querySelector('.wt b').textContent=Math.round(PRIORITY_WEIGHTS[i]*100)+'%';});
-    const mv=ev=>{el.style.transform=`translateY(${ev.clientY-st.y0-st.base}px)`;
-      const r=el.getBoundingClientRect(),mid=r.top+r.height/2,nx=el.nextElementSibling,pv=el.previousElementSibling;
-      if(nx){const q=nx.getBoundingClientRect();if(mid>q.top+q.height/2){const b0=el.offsetTop;list.insertBefore(nx,el);st.base+=el.offsetTop-b0;el.style.transform=`translateY(${ev.clientY-st.y0-st.base}px)`;relabel();}}
-      if(pv){const q=pv.getBoundingClientRect();if(mid<q.top+q.height/2){const b0=el.offsetTop;list.insertBefore(el,pv);st.base+=el.offsetTop-b0;el.style.transform=`translateY(${ev.clientY-st.y0-st.base}px)`;relabel();}}};
-    const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
-      el.classList.remove('dragging');el.style.transform='';G.dec.values=[...list.children].map(c=>c.dataset.id);render();};
-    window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);},
   toggleRegion(id){if(viewing())return;const r=G.dec.regions,i=r.indexOf(id);const unfill=x=>{if(G.ui.prefilled)G.ui.prefilled=G.ui.prefilled.filter(y=>y!==x);};if(i>=0){r.splice(i,1);if(G.ui.regPicked)delete G.ui.regPicked[id];unfill(id);G.ui.regModal=null;}else{if(r.length>=CH().regions){const gone=r.shift();if(G.ui.regPicked)delete G.ui.regPicked[gone];unfill(gone);}r.push(id);G.ui.justPicked=id;G.ui.regModal=id;}
     for(const rid of r){if(G.dec.regency[rid]==null)G.dec.regency[rid]=0;if(G.dec.radius[rid]==null)G.dec.radius[rid]=6;if(!G.dec.siting[rid])G.dec.siting[rid]={target:2500,tenure:'build',fleet:2};}render();},
   pickRegency(rid,i){if(viewing())return;G.dec.regency[rid]=i;G.ui.regPicked=G.ui.regPicked||{};G.ui.regPicked[rid]=true;G.ui.regModal=null;render();const e=$('panel-'+rid);if(e&&e.scrollIntoView){e.scrollIntoView({behavior:'smooth',block:'start'});e.classList.add('flash');}},
@@ -2906,7 +2760,7 @@ ${[0,1,2,3].map(k=>`<g class="xpop" style="animation-delay:${.2+k*.3}s"><rect x=
   if(i===4)return`<rect width="640" height="360" fill="#FFF4F2"/><circle cx="210" cy="180" r="120" fill="#fff" stroke="#1C1C1C" stroke-width="6"/><path d="M210 180 L210 60 A120 120 0 0 1 330 180 Z" fill="#E2F4E4"/><path class="xwedge" d="M210 180 L330 180 A120 120 0 0 1 210 300 Z" fill="#FCE1DC"/>${[0,1,2,3,4,5,6,7,8,9,10,11].map(k=>{const a=k/12*2*Math.PI;return`<line x1="${210+105*Math.sin(a)}" y1="${180-105*Math.cos(a)}" x2="${210+115*Math.sin(a)}" y2="${180-115*Math.cos(a)}" stroke="#1C1C1C" stroke-width="3"/>`;}).join('')}<g class="xhand"><line x1="210" y1="180" x2="210" y2="80" stroke="#D3302F" stroke-width="6" stroke-linecap="round"/></g><circle cx="210" cy="180" r="9" fill="#1C1C1C"/>
 <text x="495" y="60" text-anchor="middle" font-size="26" font-weight="700" fill="#1C1C1C" font-family="var(--font-display)">${esc(T('4 hours'))}</text>
 <rect x="400" y="80" width="190" height="200" rx="16" fill="#fff" stroke="#C9CED2" stroke-width="2"/><path d="M420 250c0-30 150-30 150 0z" fill="#F6F2E8" stroke="#C9CED2"/>${[[440,230],[470,215],[500,232],[530,218],[455,200],[515,200],[485,188],[545,236],[430,212],[560,205],[470,240],[500,176]].map(([x,y],k)=>`<g class="xbug" style="animation-delay:${1.6+k*.18}s" transform="translate(${x} ${y})"><circle r="6" fill="#7DBA3A"/><circle r="6" fill="none" stroke="#3F6F14" stroke-width="1.5"/><path d="M-7 0h-3M7 0h3M0-7v-3" stroke="#3F6F14" stroke-width="1.5"/></g>`).join('')}`;
-  return`<rect width="640" height="360" fill="#00AA13"/><g class="xpop" style="animation-delay:.2s" transform="translate(240 40) scale(2.5)">${logoSvg('').replace(/<svg[^>]*>/,'').replace('</svg>','')}</g>${[['delivered','#E2F4E4'],['exposure','#FCE8DF'],['cost','#F5EBDD']].map(([id,bg],k)=>`<g class="xrise" style="animation-delay:${1.4+k*.4}s"><rect x="${70+k*175}" y="226" width="150" height="56" rx="14" fill="#fff"/><text x="${145+k*175}" y="260" text-anchor="middle" font-size="18" font-weight="700" fill="#1C1C1C" font-family="var(--font-display)">${esc(T(PAIRS[id].label))}</text></g>`).join('')}`;
+  return`<rect width="640" height="360" fill="#00AA13"/><g class="xpop" style="animation-delay:.2s" transform="translate(240 40) scale(2.5)">${logoSvg('').replace(/<svg[^>]*>/,'').replace('</svg>','')}</g>${Object.keys(PAIRS).map(id=>[id,{delivered:'#E2F4E4',exposure:'#FCE8DF'}[id]]).map(([id,bg],k,a)=>`<g class="xrise" style="animation-delay:${1.4+k*.4}s"><rect x="${320-(a.length*175-25)/2+k*175}" y="226" width="150" height="56" rx="14" fill="#fff"/><text x="${320-(a.length*175-25)/2+75+k*175}" y="260" text-anchor="middle" font-size="18" font-weight="700" fill="#1C1C1C" font-family="var(--font-display)">${esc(T(PAIRS[id].label))}</text></g>`).join('')}`;
 }
 function explainerHtml(){
   return`<div class="xpl" id="xpl"><div class="xstage"><svg viewBox="0 0 640 360" id="xsvg" role="img" aria-label="${esc(T('What is MBG? An animated explainer'))}"></svg>
@@ -2978,8 +2832,8 @@ const FB_SCALE=[['😞','Not at all'],['🙁','Not much'],['😐','It was OK'],[
 function fbRecord(){const L=G.results.length?finalLedger():null;
   return{rating:FB.rating,ratingLabel:FB.rating?FB_SCALE[FB.rating-1][1]:'',feedback:FB.text.trim(),lang:LANG,chapter:G.chapter,...calibRecord(),chapterMinutes:chapterMinutes(),
     submittedAt:new Date().toISOString(),seed:G.results.length?seedHex('final'):null,
-    scores:L?{delivered:L.delivered,exposure:L.exposure,cost:L.cost}:null};}
-/* The calibration, for the record and the run log only (never shown to the player): the level, the score (0–6) and
+    scores:L?Object.assign(Object.fromEntries(Object.keys(PAIRS).map(k=>[k,L[k]])),{score:L.score}):null};}
+/* The calibration, for the record and the run log only (never shown to the player): the level, the score (0–5) and
    the raw answers, each an index into that item's options as listed in CALIB (null if unanswered). */
 function calibRecord(){const c=G.carry;return{level:c.level||null,calibScore:c.calibScore??null,calibAnswers:c.calib?c.calib.ans.slice():null};}
 /* Minutes spent in each stage (chapters 3 and 5), accumulated across attempts (acc = closed attempts, start/end = the open
@@ -3064,7 +2918,6 @@ const I18N={
 "unlocks in Semester {n}":{id:"terbuka di Semester {n}"},
 "Weekly menu: the meal on each school day.":{id:"Menu mingguan: makanan untuk tiap hari sekolah."},
 "Choose the meal for each school day. A fragile meal is riskiest on the run that waits longest.":{id:"Pilih makanan untuk tiap hari sekolah. Menu yang rapuh paling berisiko pada putaran yang menunggu paling lama."},
-"One decision before the first semester runs: how the money is split. Everything else runs on the settings shown.":{id:"Satu keputusan sebelum semester pertama berjalan: cara membagi anggaran. Selebihnya berjalan dengan pengaturan yang ditampilkan."},
 "Forecast":{id:"Perkiraan"},
 "Holding meter":{id:"Meter waktu tunggu"},
 "Each run of this morning, against the λ of its meal.":{id:"Setiap putaran pagi ini, dibandingkan dengan λ menunya."},
@@ -3147,7 +3000,6 @@ const I18N={
 "See the results →":{id:"Lihat hasilnya →"},
 "demand":{id:"permintaan"},
 "Holding":{id:"Biaya simpan"},
-"opening":{id:"saat buka"},
 "short":{id:"kurang"},
 "One kitchen":{id:"Satu dapur"},
 "Two years":{id:"Dua tahun"},
@@ -3216,21 +3068,16 @@ const I18N={
 "Absorb the higher price this year":{id:"Tanggung harga lebih tinggi tahun ini"},
 "Switch those runs to the fish menu this year":{id:"Ganti putaran itu ke menu ikan tahun ini"},
 "Keep the menu, cut the protein portion":{id:"Pertahankan menu, kurangi porsi protein"},
-"Unspent allocation":{id:"Anggaran tak terserap"},
 "Year 1 spent {a} of the allocation. Year 2's allocation fell to {b} of full coverage, and Year 3's was {c}. Unspent money is not saved; it is taken back, and the children it was sized for go unfed. In 2025 the real programme spent {r} of its allocation.":{id:"Tahun 1 membelanjakan {a} dari alokasi. Alokasi Tahun 2 turun menjadi {b} dari cakupan penuh, dan Tahun 3 sebesar {c}. Uang yang tidak terserap tidak disimpan; uang itu ditarik kembali, dan anak-anak yang menjadi dasar perhitungannya tidak makan. Pada 2025 program sebenarnya menyerap {r} dari alokasinya."},
 "Year {y}":{id:"Tahun {y}"},
 "Reach":{id:"Jangkauan"},
 "Nutritional adequacy":{id:"Kecukupan gizi"},
 "Food safety":{id:"Keamanan pangan"},
-"Fiscal discipline":{id:"Disiplin fiskal"},
-"Absorption":{id:"Penyerapan"},
-"Allocation":{id:"Alokasi"},
 "Scorecard":{id:"Kartu skor"},
 "Delivered":{id:"Tersalurkan"},
 "Exposure":{id:"Paparan"},
 "Cost":{id:"Biaya"},
 "Ledger over time":{id:"Buku besar dari waktu ke waktu"},
-"you ranked it #{a}; it finished #{b}":{id:"Anda menaruhnya di #{a}; hasilnya #{b}"},
 "Year by year":{id:"Per tahun"},
 "Your network at the end of Year 3":{id:"Jaringan Anda di akhir Tahun 3"},
 "active":{id:"aktif"},
@@ -3313,8 +3160,6 @@ const I18N={
 "of target child-days":{id:"dari target hari-anak"},
 "Spent":{id:"Terbelanja"},
 "of {n}":{id:"dari {n}"},
-"Next year's allocation":{id:"Alokasi tahun depan"},
-"of full coverage":{id:"dari cakupan penuh"},
 "in":{id:"dalam"},
 "{n} incidents":{id:"{n} insiden"},
 "Events this year":{id:"Peristiwa tahun ini"},
@@ -3333,7 +3178,6 @@ const I18N={
 "Looking back at Year {y}. Nothing here can change.":{id:"Melihat kembali Tahun {y}. Tidak ada yang bisa diubah di sini."},
 "Return to Year {y} →":{id:"Kembali ke Tahun {y} →"},
 "{n} incident":{id:"{n} insiden"},
-"Service days funded":{id:"Hari layanan yang didanai"},
 "Redirect chains":{id:"Rantai pengalihan"},
 "Trace each suspension to the kitchens that took its children.":{id:"Telusuri setiap penghentian sampai ke dapur yang menerima anak-anaknya."},
 "See the scorecard →":{id:"Lihat kartu skor →"},
@@ -3657,18 +3501,14 @@ const I18N={
 "East Nusa Tenggara":{id:"Nusa Tenggara Timur"},
 "kcal":{id:"kkal"},
 "Papua":{id:"Papua"},
+"One decision before the first semester runs: how many kitchens open. Everything else starts on the settings you chose.":{id:"Satu keputusan sebelum semester pertama berjalan: berapa banyak dapur yang buka. Selebihnya mulai dari pengaturan yang Anda pilih."},
+"Everything carries over from last semester. Decide how many kitchens open, then adjust anything else if you want to.":{id:"Semua terbawa dari semester lalu. Tentukan berapa banyak dapur yang buka, lalu atur hal lain jika Anda mau."},
+"The average of the {n} measures, each weighted equally.":{id:"Rata-rata dari {n} ukuran, masing-masing berbobot sama."},
+"You decide where kitchens go and how big they are, what children eat each day of the week, and how hard you push the rollout. Then you live with the consequences, one semester at a time.":{id:"Anda menentukan letak dan ukuran dapur, apa yang dimakan anak setiap hari dalam seminggu, dan seberapa cepat peluncuran didorong. Lalu Anda menanggung akibatnya, satu semester demi satu semester."},
+"Who got hurt?":{id:"Siapa yang dirugikan?"},
 "After a semester of running you can see where kitchens slip. Inspectors and training cut process failures, and certification satisfies the regulator. All of it is paid from the Safety and oversight envelope.":{id:"Setelah satu semester berjalan, Anda bisa melihat di mana dapur tergelincir. Inspektur dan pelatihan mengurangi kegagalan prosedur, dan sertifikasi memenuhi tuntutan regulator. Semuanya dibayar dari amplop Keamanan dan pengawasan."},
 "Safety and controls: inspectors, training, certification.":{id:"Keamanan dan kendali: inspektur, pelatihan, sertifikasi."},
-"Inspectors, food-handler training and hygiene certificates your plan asks for.":{id:"Inspektur, pelatihan penjamah makanan, dan sertifikat higiene yang diminta rencana Anda."},
-"The allocation is spent on time. Money left unspent is taken back.":{id:"Alokasi terserap tepat waktu. Uang yang tidak terserap ditarik kembali."},
-"Harm: the risk that looks fine until something goes wrong.":{id:"Bahaya: risiko yang tampak baik-baik saja sampai terjadi masalah."},
-"Food safety (children ill per 100,000 portions: holding time, menu, crowding, process compliance, inspection).":{id:"Keamanan pangan (anak sakit per 100.000 porsi: lama penyimpanan, menu, kepadatan, kepatuhan prosedur, inspeksi)."},
-"Your score punishes incidents hardest, so slower ramps, inspection and shorter holds pay off even if fewer children are fed.":{id:"Skor Anda paling keras menghukum insiden, jadi pembukaan yang lebih lambat, inspeksi, dan waktu tunggu yang lebih pendek menjadi menguntungkan meski lebih sedikit anak yang makan."},
-"Where the money went.":{id:"Ke mana uang pergi."},
-"Fiscal discipline (spending close to the allocation: underspending cuts next semester's budget, overspending is penalised).":{id:"Disiplin fiskal (belanja mendekati alokasi: belanja kurang memotong anggaran semester depan, belanja berlebih dikenai penalti)."},
-"Your score rewards absorbing the budget on time.":{id:"Skor Anda menghargai penyerapan anggaran tepat waktu."},
 "Food safety: it reads fine until it doesn't.":{id:"Keamanan pangan: terlihat baik sampai tiba-tiba tidak."},
-"Fiscal discipline: whether the allocation was spent on time.":{id:"Disiplin fiskal: apakah alokasi terserap tepat waktu."},
 "Each score is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.":{id:"Setiap skor disusun dari ukuran di bawahnya. Sebagian terbaca jelas sejak semester pertama; yang lain baru terlihat saat terjadi masalah."},
 "Show each dimension":{id:"Tampilkan setiap dimensi"},
 "Next, two years in your kitchen: four semesters, and the decisions that come with them.":{id:"Berikutnya, dua tahun di dapur Anda: empat semester, dan keputusan-keputusan yang menyertainya."},
@@ -3719,14 +3559,11 @@ const I18N={
 "Comply: suspend them next semester":{id:"Patuhi: hentikan semester depan"},
 "A landslide has cut the main road. The repair will take about three weeks; a detour exists but is long, and it stays the only reliable route for the rest of the semester.":{id:"Longsor memutus jalan utama. Perbaikan butuh sekitar tiga minggu; ada jalan memutar tetapi jauh, dan jalur itu tetap satu-satunya rute andal sampai akhir semester."},
 "Run the detour for the rest of the semester":{id:"Pakai jalan memutar sampai akhir semester"},
-"The first semester spent {a} of the allocation. The next semester's allocation fell to {b} of full coverage, and the one after was {c}. Unspent money is not saved; it is taken back, and the children it was sized for go unfed. In 2025 the real programme spent {r} of its allocation.":{id:"Semester pertama membelanjakan {a} dari alokasi. Alokasi semester berikutnya turun menjadi {b} dari cakupan penuh, dan semester setelahnya {c}. Uang yang tidak terserap tidak disimpan; uang itu ditarik kembali, dan anak-anak yang menjadi dasar perhitungannya tidak makan. Pada 2025 program sebenarnya menyerap {r} dari alokasinya."},
 "Y{y} S{s}":{id:"T{y} S{s}"},
 "Your overall score":{id:"Skor keseluruhan Anda"},
-"Weighted by the priorities you set: {w}. Reorder them on the Priorities page and this number changes; the kitchens do not.":{id:"Dibobot sesuai prioritas yang Anda tetapkan: {w}. Ubah urutannya di halaman Prioritas dan angka ini berubah; dapurnya tidak."},
 "Your network at the end of Year 2":{id:"Jaringan Anda di akhir Tahun 2"},
 "Year {y} · Semester {s}":{id:"Tahun {y} · Semester {s}"},
 "{p}: results":{id:"{p}: hasil"},
-"Next semester's allocation":{id:"Alokasi semester depan"},
 "Your kitchens this semester":{id:"Dapur Anda semester ini"},
 "Plan {p} →":{id:"Rencanakan {p} →"},
 "Looking back at {p}. Nothing here can change.":{id:"Melihat kembali {p}. Tidak ada yang bisa diubah di sini."},
@@ -3740,7 +3577,6 @@ const I18N={
 "Jump to the next decision or to the end of the semester":{id:"Lompat ke keputusan berikutnya atau ke akhir semester"},
 "{p}: plan":{id:"{p}: rencana"},
 "Last semester's settings are loaded. The consequences of last semester arrive now.":{id:"Pengaturan semester lalu sudah dimuat. Akibat dari semester lalu datang sekarang."},
-"Allocation this semester":{id:"Alokasi semester ini"},
 "Kitchens suspended this semester":{id:"Dapur dihentikan semester ini"},
 "Share of planned kitchens open this semester":{id:"Bagian dapur rencana yang buka semester ini"},
 "▶ Run {p}":{id:"▶ Jalankan {p}"},
@@ -3756,7 +3592,6 @@ const I18N={
 "You are setting up the school channel of Indonesia's free meals programme, {mbg}, in two pilot {regencies}, for two operating years, played as four semesters. Your job is physical flow: food from a kitchen to a child before it can harm them, under a budget and a clock.":{id:"Anda menyiapkan jalur sekolah program makan gratis Indonesia, {mbg}, di dua {regencies} percontohan, selama dua tahun operasional yang dimainkan sebagai empat semester. Tugas Anda adalah aliran fisik: makanan dari dapur sampai ke anak sebelum bisa membahayakannya, dengan anggaran dan waktu yang terbatas."},
 "Click a pair to move it to the top. Your order sets how your overall score is weighted: first 50%, second 30%, third 20%. It does not change what happens in the kitchens; it decides what counts as doing well.":{id:"Klik satu pasangan untuk memindahkannya ke atas. Urutan Anda menentukan bobot skor keseluruhan: pertama 50%, kedua 30%, ketiga 20%. Urutan ini tidak mengubah apa yang terjadi di dapur; urutan ini menentukan apa yang dianggap berhasil."},
 "Move to the top":{id:"Pindahkan ke atas"},
-"of your score":{id:"dari skor Anda"},
 "Pick a province on the map first. Its regency panel opens here.":{id:"Pilih provinsi di peta terlebih dahulu. Panel kabupatennya akan terbuka di sini."},
 "Next: choose a regency in {prov}. Pick one of the three cards below.":{id:"Berikutnya: pilih kabupaten di {prov}. Pilih salah satu dari tiga kartu di bawah."},
 "Kitchen partner economics":{id:"Hitungan ekonomi mitra dapur"},
@@ -3780,7 +3615,6 @@ const I18N={
 "Ledger fills in after the first semester":{id:"Buku besar terisi setelah semester pertama"},
 "Your launch settings are loaded. Adjust anything before the semester runs.":{id:"Pengaturan peluncuran Anda sudah dimuat. Ubah apa pun sebelum semester berjalan."},
 "{n} new this semester":{id:"{n} baru semester ini"},
-"The allocation only funds {p} of planned service days this semester.":{id:"Alokasi hanya mendanai {p} hari layanan yang direncanakan semester ini."},
 "End of {p}":{id:"Akhir {p}"},
 "School day {d} · the semester is over":{id:"Hari sekolah {d} · semester telah berakhir"},
 "{p} complete":{id:"{p} selesai"},
@@ -3825,15 +3659,6 @@ const I18N={
 "Run · Y1 Semester 2":{id:"Jalankan · T1 Semester 2"},
 "Run · Y2 Semester 1":{id:"Jalankan · T2 Semester 1"},
 "Run · Y2 Semester 2":{id:"Jalankan · T2 Semester 2"},
-"Drag the three pairs into the order that matters most to you. Your order weights your overall score: first 50%, second 30%, third 20%. It does not change what happens in the kitchens; it decides what counts as doing well.":{id:"Seret ketiga pasangan ke urutan yang paling penting bagi Anda. Urutan Anda menentukan bobot skor keseluruhan: pertama 50%, kedua 30%, ketiga 20%. Urutan ini tidak mengubah apa yang terjadi di dapur; urutan ini menentukan apa yang dianggap berhasil."},
-"Measures":{id:"Mengukur"},
-"Fed by":{id:"Dibentuk oleh"},
-"Ranked higher":{id:"Jika diberi peringkat lebih tinggi"},
-"How much food actually reached children and was eaten.":{id:"Seberapa banyak makanan yang benar-benar sampai ke anak dan dimakan."},
-"Reach (child-days served against the target: kitchens open, suspensions, unfunded days, days lost to supply failures and weather) and Nutritional adequacy (energy and protein in what children actually ate: the weekly menu, variety, trust after incidents, emergency packs).":{id:"Jangkauan (hari-anak terlayani dibanding target: dapur yang buka, penghentian, hari yang tidak didanai, hari yang hilang karena gangguan pasokan dan cuaca) dan Kecukupan gizi (energi dan protein dari yang benar-benar dimakan anak: menu mingguan, keragaman, kepercayaan setelah insiden, paket darurat)."},
-"Your score rewards opening kitchens fast, keeping them open and serving meals children eat.":{id:"Skor Anda menghargai pembukaan dapur yang cepat, menjaga dapur tetap buka, dan menyajikan makanan yang dimakan anak."},
-"Move up":{id:"Naikkan"},
-"Move down":{id:"Turunkan"},
 "Weekly menu":{id:"Menu mingguan"},
 "Plan one meal for each school day, Monday to Friday. The same week repeats for the whole semester. The ingredient ceiling is Rp10,000 a portion; anything above it comes out of your headroom.":{id:"Rencanakan satu menu untuk setiap hari sekolah, Senin sampai Jumat. Minggu yang sama berulang sepanjang semester. Batas bahan Rp10.000 per porsi; kelebihannya diambil dari ruang anggaran Anda."},
 "assigning to {day}":{id:"menetapkan untuk {day}"},
@@ -3842,25 +3667,8 @@ const I18N={
 "Flooding in {kab}: {k} kitchen cannot reach its schools for {n} days; the rest drive slowly.":{id:"Banjir di {kab}: {k} dapur tidak bisa mencapai sekolahnya selama {n} hari; sisanya berjalan lambat."},
 "Landslide in {kab}: the route from {kid} is blocked for {n} days. Its children go without a meal.":{id:"Longsor di {kab}: rute dari {kid} tertutup selama {n} hari. Anak-anaknya tidak mendapat makanan."},
 "{dow}, run {a} of {b}, eaten {m} min after cooking ({menu}).":{id:"{dow}, putaran {a} dari {b}, dimakan {m} menit setelah dimasak ({menu})."},
-"Your budget envelopes":{id:"Amplop anggaran Anda"},
-"Set aside":{id:"Dialokasikan"},
 "Meals":{id:"Makanan"},
 "Safety and oversight":{id:"Keamanan dan pengawasan"},
-"Reserve":{id:"Cadangan"},
-"Not needed this semester.":{id:"Tidak terpakai semester ini."},
-"Unspent, taken back":{id:"Tidak terserap, ditarik kembali"},
-"Next semester's allocation reacts to this.":{id:"Alokasi semester depan menyesuaikan dengan angka ini."},
-"Funded only {p} of planned school days.":{id:"Hanya mendanai {p} hari sekolah yang direncanakan."},
-"Used to absorb shocks.":{id:"Terpakai untuk meredam guncangan."},
-"Budget split for this semester":{id:"Pembagian anggaran semester ini"},
-"Allocation this semester: {a}. Change the plan below and the needs update when you release a slider.":{id:"Alokasi semester ini: {a}. Ubah rencana di bawah dan kebutuhannya diperbarui saat Anda melepas penggeser."},
-"What your plan needs":{id:"Kebutuhan rencana Anda"},
-"More than needed: about {x} will go unspent.":{id:"Lebih dari yang dibutuhkan: sekitar {x} tidak akan terserap."},
-"Ingredients, kitchen operations (staff, gas, transport) and the partner incentive, for every portion served.":{id:"Bahan, operasional dapur (staf, gas, transportasi), dan insentif mitra untuk setiap porsi yang tersaji."},
-"Your plan needs about {x}.":{id:"Rencana Anda butuh sekitar {x}."},
-"A cushion for shocks.":{id:"Bantalan untuk guncangan."},
-"Covers shocks during the semester: spot buying after a supplier failure, price spikes, emergency packs.":{id:"Menutup guncangan selama semester: pembelian spot setelah pemasok gagal, lonjakan harga, paket darurat."},
-"More than your rollout can use: about {x} will go unspent unless more kitchens open.":{id:"Lebih dari yang bisa dipakai peluncuran Anda: sekitar {x} tidak akan terserap kecuali lebih banyak dapur dibuka."},
 "Budget":{id:"Anggaran"},
 "What is MBG? An animated explainer":{id:"Apa itu MBG? Penjelasan animasi"},
 "Watch: what is MBG?":{id:"Tonton: apa itu MBG?"},
@@ -3878,45 +3686,15 @@ const I18N={
 "The voice-over is read by your browser's own speech engine, so it sounds different on each device. Captions are always on.":{id:"Narasi dibacakan oleh mesin suara peramban Anda sendiri, jadi suaranya berbeda di tiap perangkat. Teks selalu tampil."},
 "Your mission":{id:"Misi Anda"},
 "Run the school channel of MBG in two regencies for four semesters.":{id:"Jalankan jalur sekolah MBG di dua kabupaten selama empat semester."},
-"You decide where kitchens go and how big they are, who supplies them, how the budget is split, what children eat each day of the week, and how hard you push the rollout. Then you live with the consequences, one semester at a time.":{id:"Anda menentukan letak dan ukuran dapur, siapa pemasoknya, bagaimana anggaran dibagi, apa yang dimakan anak setiap hari dalam seminggu, dan seberapa cepat peluncuran didorong. Lalu Anda menanggung akibatnya, satu semester demi satu semester."},
 "You are responsible for making sure that:":{id:"Anda bertanggung jawab memastikan bahwa:"},
 "Every meal is eaten within 4 hours of the end of cooking, on every run, every day.":{id:"Setiap porsi dimakan dalam 4 jam setelah memasak selesai, di setiap putaran, setiap hari."},
 "Every school is reached within 6 km and 30 minutes, and no kitchen is pushed past what it can cook.":{id:"Setiap sekolah terjangkau dalam 6 km dan 30 menit, dan tidak ada dapur yang dipaksa melebihi kemampuannya."},
 "Children are fed on as many school days as possible, with meals they will actually eat.":{id:"Anak-anak diberi makan pada sebanyak mungkin hari sekolah, dengan makanan yang benar-benar mereka makan."},
 "How you will be judged":{id:"Bagaimana Anda dinilai"},
 "Did the food arrive, and was it eaten?":{id:"Apakah makanan sampai, dan dimakan?"},
-"Who got hurt, and what went missing?":{id:"Siapa yang dirugikan, dan apa yang hilang?"},
-"Where did the money go?":{id:"Ke mana uangnya pergi?"},
-"Why 50%, 30% and 20%?":{id:"Mengapa 50%, 30%, dan 20%?"},
-"The split turns your ranking into weights the way multi-criteria decision analysis often does, with rank-sum weights: for three items they come to 3/6, 2/6 and 1/6, or 50%, 33% and 17%. We round them to 50, 30 and 20.":{id:"Pembagian ini mengubah peringkat Anda menjadi bobot seperti yang sering dilakukan dalam analisis keputusan multikriteria, dengan bobot rank-sum: untuk tiga item hasilnya 3/6, 2/6, dan 1/6, atau 50%, 33%, dan 17%. Kami membulatkannya menjadi 50, 30, dan 20."},
-"Your top priority carries half the score.":{id:"Prioritas utama Anda menanggung separuh skor."},
-"It weighs as much as the other two together, so when the pairs pull against each other, the one you said matters most decides the result.":{id:"Bobotnya sama dengan gabungan dua lainnya, jadi saat pasangan-pasangan saling tarik, yang Anda nyatakan paling penting yang menentukan hasilnya."},
-"Nothing drops below a fifth.":{id:"Tidak ada yang di bawah seperlima."},
-"Even your last pair still counts for 20%, so you cannot score well by ignoring one entirely: a weak result anywhere still shows.":{id:"Pasangan terakhir pun tetap bernilai 20%, jadi Anda tidak bisa mendapat skor bagus dengan mengabaikan salah satunya: hasil lemah di mana pun tetap terlihat."},
 "Next: budget →":{id:"Berikutnya: anggaran →"},
-"No cushion: any shock cuts service days.":{id:"Tanpa bantalan: setiap guncangan memotong hari layanan."},
-"Large: unused reserve counts as unspent.":{id:"Besar: cadangan yang tidak terpakai dihitung tidak terserap."},
-"Nothing to pay for: this will go unspent.":{id:"Tidak ada yang perlu dibayar: ini tidak akan terserap."},
-"Nothing needed.":{id:"Tidak dibutuhkan."},
-"Short: kitchens serve only {p} of planned days.":{id:"Kurang: dapur hanya melayani {p} hari yang direncanakan."},
-"Short: oversight works at {p} strength.":{id:"Kurang: pengawasan berjalan dengan kekuatan {p}."},
-"Covers what you planned.":{id:"Mencukupi rencana Anda."},
-"Your budget":{id:"Anggaran Anda"},
-"The government gives your two regencies one allocation per semester from the state budget (APBN), paid through BGN. It is sized for every child from day one, whatever your ramp.":{id:"Pemerintah memberi dua kabupaten Anda satu alokasi per semester dari APBN, disalurkan melalui BGN. Alokasi itu dihitung untuk setiap anak sejak hari pertama, apa pun laju pembukaan Anda."},
-"Allocation for the first semester":{id:"Alokasi semester pertama"},
-"{n} schoolchildren × {d} school days × Rp15,000 a portion, plus {h} headroom":{id:"{n} anak sekolah × {d} hari sekolah × Rp15.000 per porsi, ditambah ruang {h}"},
-"ingredients (ceiling)":{id:"bahan (batas)"},
 "operations":{id:"operasional"},
 "partner incentive":{id:"insentif mitra"},
-"Every portion is paid at these rates by regulation; they all come out of the Meals envelope.":{id:"Setiap porsi dibayar dengan tarif ini sesuai peraturan; semuanya diambil dari amplop Makanan."},
-"Split the allocation":{id:"Bagi alokasinya"},
-"Divide the money into three envelopes. The marks on the bar show what your set-up needs. You can change the split before every semester.":{id:"Bagi uang ke dalam tiga amplop. Tanda pada batang menunjukkan kebutuhan pengaturan Anda. Anda bisa mengubah pembagian sebelum setiap semester."},
-"Too little for meals: kitchens serve fewer school days.":{id:"Terlalu sedikit untuk makanan: dapur melayani lebih sedikit hari sekolah."},
-"Too little for oversight: inspection, training and controls work at reduced strength.":{id:"Terlalu sedikit untuk pengawasan: inspeksi, pelatihan, dan kendali bekerja dengan kekuatan berkurang."},
-"A reserve absorbs shocks; without one, a shock cuts service days.":{id:"Cadangan meredam guncangan; tanpa cadangan, guncangan memotong hari layanan."},
-"Anything unspent is taken back, and next semester's allocation shrinks.":{id:"Apa pun yang tidak terserap ditarik kembali, dan alokasi semester depan menyusut."},
-"Oversight ran at {p} strength.":{id:"Pengawasan berjalan dengan kekuatan {p}."},
-"Ran out: service was cut to cover {x}.":{id:"Habis: layanan dipotong untuk menutup {x}."},
 "Cook everything at once":{id:"Masak semua sekaligus"},
 "Cook again before each run":{id:"Masak lagi sebelum tiap putaran"},
 "= average of the two, each scored 0–100":{id:"= rata-rata keduanya, masing-masing bernilai 0–100"},
@@ -3941,12 +3719,10 @@ const I18N={
 "Delivery timing":{id:"Waktu pengantaran"},
 "Holding time is where food goes bad. You can now cook again before each run, change who eats last, and add vehicles so fewer runs are needed.":{id:"Waktu tunggu adalah saat makanan menjadi rusak. Kini Anda bisa memasak lagi sebelum tiap putaran, mengubah siapa yang makan terakhir, dan menambah kendaraan agar putaran yang dibutuhkan lebih sedikit."},
 "Delivery timing: cooking batches, who eats last, extra vehicles.":{id:"Waktu pengantaran: batch memasak, siapa yang makan terakhir, kendaraan tambahan."},
-"Two decisions before the first semester runs: how many kitchens open, and how the money is split. Everything else starts on the settings you chose.":{id:"Dua keputusan sebelum semester pertama berjalan: berapa banyak dapur yang buka, dan bagaimana uang dibagi. Selebihnya mulai dari pengaturan yang Anda pilih."},
 "How many kitchens open":{id:"Berapa banyak dapur yang buka"},
 "Adjust details":{id:"Atur detail"},
 "optional · the weekly menu repeats unless you change it":{id:"opsional · menu mingguan berulang kecuali Anda mengubahnya"},
 "Last semester":{id:"Semester lalu"},
-"Everything carries over from last semester. Make this semester's two decisions, then adjust anything else if you want to.":{id:"Semua terbawa dari semester lalu. Buat dua keputusan semester ini, lalu atur hal lain jika Anda mau."},
 "New this semester":{id:"Baru semester ini"},
 "Provinces":{id:"Provinsi"},
 "Kitchens":{id:"Dapur"},
@@ -4053,17 +3829,13 @@ id:{
     th:'Risk pooling bergantung pada kapasitas cadangan di dalam kelompok. Bila satu simpul gagal dan permintaannya pindah ke tetangga yang longgarnya sedikit, guncangan merambat: kegagalan berantai, seperti pada jaringan listrik dan jaringan pasok yang saling terkait erat.',
     calc:'Beban dapur yang dihentikan dibagi ke 2 dapur buka terdekat\nBeban penerima naik → lebih banyak putaran → waktu tunggu lebih lama → bahaya lebih tinggi tahun depan\nPerjalanan terakhir mereka × 1,5 (sekolah di luar klaster mereka)',
     lab:'Mekanisme: bersumber (penindakan 2026). Besarannya: perkiraan.'},
-  absorption:{t:'Penyerapan anggaran: pakai atau hilang',
-    th:'Penganggaran keuangan publik: alokasi yang tidak terserap dibaca sebagai kapasitas rendah dan dipotong di siklus berikutnya, mekanisme ratchet yang menghargai kecepatan belanja.',
-    calc:'Penyerapan = belanja ÷ alokasi\nAlokasi berikutnya = penuh × min(1, maks(0,3, 1 − 0,8 × bagian tak terserap), semester ini × 1,3)\nBerlaku setiap semester',
-    lab:'Penyerapan 2025 sebesar 72,5%: bersumber. 0,8, 0,3, 1,3: perkiraan.'},
   uptake:{t:'Gizi yang dimakan, bukan yang disajikan',
     th:'Efektivitas jarak terakhir (last mile): keluaran hanya dihitung jika dikonsumsi. Sisa makanan di piring adalah tahap kehilangan terakhir dalam rantai pasok pangan.',
     calc:'Daya terima = kecocokan menu × kepercayaan (kepercayaan turun 0,07 per insiden, pulih 0,10 per tahun)\nSkor gizi = ½ × min(1, kkal ÷ 475) + ½ × min(1, protein ÷ 20 g)\nKecukupan = Σ porsi × daya terima × skor ÷ porsi tersaji',
     lab:'475 kkal: diturunkan dari target bersumber 450–500. Nilai kecocokan dan kepercayaan: perkiraan.'},
   ledger:{t:'Buku besar: bagaimana skor disusun',
     th:'Balanced scorecard: ukuran berpasangan agar satu ukuran tidak bisa dioptimalkan dengan diam-diam mengorbankan pasangannya.',
-    calc:'Jangkauan = hari-anak terlayani ÷ target hari-anak\nKeamanan pangan = 100 × e^(−sakit per 100 rb porsi ÷ 4)\nFiskal = 100 × penyerapan^1,3 (belanja berlebih dikenai penalti)',
+    calc:'Jangkauan = hari-anak terlayani ÷ target hari-anak\nKeamanan pangan = 100 × e^(−sakit per 100 rb porsi ÷ 4)',
     lab:'Skala: perkiraan. Belum ada patokan insiden internasional, jadi simulasi mendefinisikan sendiri.'},
 },
 };
@@ -4071,7 +3843,7 @@ id:{
 /* ============ SECTION 4 · DEV (?dev=1) ============ */
 const DEV=typeof location!=='undefined'&&/dev=1/.test(location.search);
 /* Trap scenarios for autoplay. Each is a full decision vector plus a fixed event policy. */
-const BASE_DEC={values:['delivered','exposure','cost'],posture:'balanced',regions:['JT','KB'],radius:{JT:6,KB:6},siting:{JT:{target:2500,tenure:'build',fleet:2},KB:{target:2500,tenure:'rent',fleet:2}},menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}],delivery:{batch:'single',lastRun:'nearest'}};
+const BASE_DEC={posture:'balanced',regions:['JT','KB'],radius:{JT:6,KB:6},siting:{JT:{target:2500,tenure:'build',fleet:2},KB:{target:2500,tenure:'rent',fleet:2}},menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}],delivery:{batch:'single',lastRun:'nearest'}};
 const SCENARIOS={
   certTrap:{label:'Certification trap',dec:{posture:'aggressive',siting:{JT:{target:3000,tenure:'build',fleet:2},KB:{target:2500,tenure:'build',fleet:1}},menu:[{m:'M2',a:'cutFruit'},{m:'M2',a:'none'},{m:'M5',a:'none'},{m:'M5',a:'none'},{m:'M2',a:'none'}]},plan:y=>({slhs:'all',inspectors:{JT:0,KB:0}}),choose:{incident:'suspend',sweep:'grace'}},
   cheapPatch:{label:'Cheap patch',dec:{siting:{JT:{target:3000,tenure:'build',fleet:2},KB:{target:2500,tenure:'build',fleet:2}},menu:[{m:'M2',a:'none'},{m:'M3',a:'none'},{m:'M3',a:'none'},{m:'M3',a:'none'},{m:'M2',a:'none'}]},choose:{incident:'suspend',sweep:'comply'}},
@@ -4091,7 +3863,7 @@ function autoplay(scn){
     G.phase++;
   }
   const R=G.results;
-  return{label:scn.label,years:R.map(c=>({y:c.y,delivered:Math.round(c.ledger.delivered),exposure:Math.round(c.ledger.exposure),cost:Math.round(c.ledger.cost),reach:Math.round(c.ledger.reach),nutrition:Math.round(c.ledger.nutrition),safety:Math.round(c.ledger.safety),absorption:+c.ledger.absorption.toFixed(2),alloc:+c.ledger.allocFrac.toFixed(2),incidents:c.incidents.length,victims:c.ledger.victims})),
+  return{label:scn.label,years:R.map(c=>({y:c.y,...Object.fromEntries(Object.keys(PAIRS).map(k=>[k,Math.round(c.ledger[k])])),...Object.fromEntries(Object.keys(DIMS).map(k=>[k,Math.round(c.ledger[k])])),score:Math.round(c.ledger.score),incidents:c.incidents.length,victims:c.ledger.victims})),
     chains:G.world.chains.length,secondOrder:sum(G.world.chains.map(c=>c.second.length)),traps:trapReport().map(t=>t[0]),checks:designChecks()};
 }
 /* Designer checks (dev panel and autoplay output only, never shown to players). */
@@ -4131,7 +3903,7 @@ A.devJump=v=>{if(v==='intro'||v==='calib'){G.carry={};G.chTimes={};startChapter(
   if(v==='level'){startChapter(0);G.phase=2;render();}else startChapter(+v);};
 A.devLevel=v=>{G.carry.level=v;if(G.chapter===0)render();else startChapter(G.chapter);};
 A.devChapter=n=>{const ch=G.chapter,r=autoplayChapter(n);startChapter(ch);document.getElementById('devout').textContent=(n===5?DEV_SINGLE_NOTE+'\n\n':'')+JSON.stringify(r,null,1);};
-if(typeof window!=='undefined')window.MBG={get G(){return G;},PARAMS,SCENARIOS,autoplay,runScenarios,startChapter,autoplayChapter};
+if(typeof window!=='undefined')window.MBG={get G(){return G;},PARAMS,PAIRS,DIMS,SCENARIOS,autoplay,runScenarios,startChapter,autoplayChapter};
 if(typeof document!=='undefined')render();
 </script>
 </body>
