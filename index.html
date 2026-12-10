@@ -2594,7 +2594,7 @@ function quickFixRepeats(){const R=G.results||[],held=(i,c)=>{const x=incCause(i
     if(again.length)out.push({first:Object.assign({},i,{y:c.y}),again});}
   return out;}
 /* Debrief pattern order: by when the decision a pattern judges is made. The weekly menu first (set at build, before any
-   semester runs), then certification (the SLHS renewal), then incident responses (made during the runs); last, incidents inside the safe window, which judges no
+   semester runs), then certification (the SLHS renewed with no QA checks), then incident responses (made during the runs); last, incidents inside the safe window, which judges no
    decision. trapReport() sorts by this list; it is the only place the order is set. */
 const PATTERN_ORDER=['menu','cert','patch','window'];
 /* The "who eats" outcome as consequences, no rank and no "best choice": who was suspended, how many children Ratna
@@ -2605,9 +2605,9 @@ function whoEatsSummary(){const R=G.results.filter(c=>c.request);if(!R.length)re
 function trapReport(){
   const R=G.results,w=G.world,out=[];
   const incs=R.flatMap(c=>c.incidents.filter(i=>!i.npc));  // Ratna's kitchen: the patterns judge her decisions
-  /* The certification trap: she paid to keep (or rush) the certificate, and incidents happened while it was held in
-     semesters that leaned on it: no daily QA checks and no food-handler training (process compliance). */
-  const leaned=c=>{const p=G.plans[c.y-1];return p&&p.qa!=='daily'&&!p.training[PLAYER_RID];};
+  /* The certification trap: she paid to keep the certificate, ran no QA checks at all, and children fell ill in her
+     kitchen while it was certified. The default plan (weekly QA checks) does not count as relying on the certificate. */
+  const leaned=c=>{const p=G.plans[c.y-1];return p&&p.qa==='none';};
   const certInc=R.flatMap(c=>leaned(c)?c.incidents.filter(i=>!i.npc&&i.certified):[]).length;
   const boughtCerts=G.plans.some(p=>p.renew);
   if(boughtCerts&&certInc>0)out.push([T('The certification trap'),T(incs.length===1?'You paid to keep your kitchen\'s hygiene certificate (SLHS), and your one incident happened while it was held. A certificate checks the facility on the day of inspection.':'You paid to keep your kitchen\'s hygiene certificate (SLHS), and {a} of your {b} incidents happened while it was held. A certificate checks the facility on the day of inspection.',{a:certInc,b:incs.length})+' '+T('Your incidents came from: {list}.',{list:incCauseList(R)})+' '+T('In real life, almost every kitchen linked to 2026 incidents already held SLHS, yet the biggest enforcement action, {s} suspensions, was keyed to SLHS status.',{s:num(P('REAL_SUSPENSIONS'))}),'cert']);
