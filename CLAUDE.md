@@ -85,6 +85,19 @@ Ch5 is the full simulation (PERIODS = 4 semesters, two years; keep it, and if Ch
 
 The Ch3 food-cost ceiling is a modelling decision, not a sourced rule: the sourced Rp10,000 raw-material ceiling is applied as an average per portion across the whole morning (`morningOps()` returns `food`, `foodAvg`, `overCeiling`). It applies in Ch3 only; Ch5 keeps the existing menu-page handling of the ceiling.
 
+## Known limitations
+Measured at `HAZARD_K` 2.5 over 100 salted seeds with common random numbers (`npm run traps`).
+- **Weak certification pair.** `NC_FLOOR_WEIGHT` (0.4) is added to non-compliance in the hazard, so daily QA checks and training cut the hazard only by about a third: certControl has fewer ill children than certTrap on 27% of seeds (72% tied). The pattern itself fires well (92% on its trap, 0% on its control). Left as is for now.
+- **One incident per kitchen per semester.** The engine draws at most one, so a game has at most four in Ratna's kitchen; high-hold plans saturate and many trap/control seeds tie on children ill.
+- **Incidents inside the safe window are rare by design.** Inside λ only `HAZARD_BASE` applies, whatever the QA checks, so the pattern fires on about 9–10% of its own scenario (`safeWindow`): rare, but not zero.
+- **Compromise targets.** At 2.5, taking everyone ends in suspension on 54% of seeds (rough target 30–50%) and the cheap patch fires on 49% of its trap (rough target ≥ 50%). The scenario base week averages 0.39 incidents a game (rough target about 1); the default week (fried chicken every day) holds inside λ, so it sees the base rate only (0.09).
+- **No per-school distances.** The engine keeps one drive time per kitchen; `runSchools()` maps schools onto runs for display. Which schools Ratna ticks when filling to cap changes her load, not the distances.
+- **Engine values, not the teaching case's.** Cooking starts at 02:00 (sourced), the cluster is 6 km / 30 min (sourced), children eat when the run arrives, and staff are not modelled. The case has 03:30, schools up to 38 km away, eating 09:30–11:30 and 47 staff. The sim keeps its sourced values on purpose.
+- **Kitchen finances barely move.** Ratna's costs are small next to the incentive (about Rp490M a semester), so net income mostly tracks how many portions she serves.
+- **Neighbours are simple.** They run a fixed plan (`NPC_PLAN`), get no QA checks or training, keep their certificates, and supplier, road and price events touch Ratna's kitchen only.
+- **Names.** Kambera, Lewa and Melolo are real districts in East Sumba, kept on purpose to match the case; the other kabupaten, village, school and people names are believed invented but not checked against real places.
+- **Translations.** 104 unused EN/ID entries from earlier versions are left in `I18N`.
+
 ## Local development
 - `npm install` once (browser-sync is the only dependency, a devDependency).
 - `npm run dev` serves the project root at http://localhost:3000/ with live reload on *.html, *.css, *.js and *.md. `npm run dev:panel` does the same and opens /?dev=1.
