@@ -22,7 +22,7 @@ const argv = process.argv.slice(2);
 const N = Math.max(50, +(argv[argv.indexOf('--n') + 1] || 0) || 100);
 const CRN = !argv.includes('--no-crn');
 // Each trap and the control it is meant to lose to; "better" is the control's expected advantage.
-const PAIRS = [['cheapPatch', 'cheapPatchFixed'], ['dryPack', 'variedMenu']];
+const PAIRS = [['certTrap', 'certControl'], ['cheapPatch', 'cheapPatchFixed'], ['dryPack', 'variedMenu']];
 
 // Runs inside the page.
 const IN_PAGE = async (N, CRN, PAIRS) => {
