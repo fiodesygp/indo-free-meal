@@ -1962,7 +1962,7 @@ const CALIB=[
    survives Restart and chapter changes (G.carry.level). */
 const LEVELS={
   beginner:{name:'Beginner',desc:'Decisions open a few at a time and start pre-filled. Each change comes with a one-line explanation, and hints appear when a run gets close to spoiling.'},
-  intermediate:{name:'Intermediate',desc:'Most decisions are open from the start, with the region and kitchens pre-filled. Each change shows its numbers, and hints are there when you ask.'},
+  intermediate:{name:'Intermediate',desc:'Most decisions are open from the start, with your vehicles pre-filled. Each change shows its numbers, and hints are there when you ask.'},
   advanced:{name:'Advanced',desc:'Every decision is open from the start and nothing is pre-filled. You see the numbers and the safety formula, with no hints.'},
 };
 const calibLevel=score=>score<=1?'beginner':score<=3?'intermediate':'advanced';
@@ -1987,12 +1987,14 @@ VIEWS.level=()=>{const L=LEVELS[G.carry.level||'advanced'];
    control keeps the value the plan already holds, so the same decisions give the same results at every level. */
 const LV=()=>G.carry.level||'advanced';
 /* Semester (Stage 2) in which each group of per-semester plan decisions opens. delivery = cooking batch and who eats
-   last; safety = QA checks, training and SLHS renewal. Build-time decisions are always open.
-   Beginner opens the menu and delivery timing together: they are coupled through holding minutes. */
-const LV_UNLOCK={beginner:{menu:2,delivery:2,safety:3},intermediate:{delivery:2,menu:2,safety:2},advanced:{delivery:1,menu:1,safety:1}};
+   last; safety = QA checks, training and SLHS renewal. Beginner: the menu in S1, delivery in S2, safety in S3;
+   Intermediate: menu and delivery from S1, safety from S2; Advanced: all from S1. A "who eats" request is always
+   answered, at every level, on the delivery plan the plan already holds. */
+const LV_UNLOCK={beginner:{menu:1,delivery:2,safety:3},intermediate:{menu:1,delivery:1,safety:2},advanced:{menu:1,delivery:1,safety:1}};
 const unlockAt=g=>G.chapter===5?LV_UNLOCK[LV()][g]:1;
 const lockText=g=>T('Using default — unlocks in Semester {n}',{n:unlockAt(g)});
 const lockNote=g=>`<div class="lockrow">${lockIcon()}<span>${lockText(g)}</span></div>`;
+const lockNoteText=t=>`<div class="lockrow">${lockIcon()}<span>${t}</span></div>`;
 /* Stage 2 start: pre-fill what the level asks for (the fleet, from the level table; nothing yet). */
 function levelPrefill(){}
 
@@ -2051,7 +2053,7 @@ function meterHtml(){
   return card(`<p class="eyebrow">${T('Forecast')}</p><h3>${T('Holding meter')} ${info('holding')}</h3><p class="mute hint">${sub}</p><div class="hmeter">${bars}</div><div class="legend"><span><i class="lg hm-in"></i>${T('held, within λ')}</span><span><i class="lg hm-near"></i>${T('under {m} min to spare',{m:SLACK_HINT})}</span><span><i class="lg hm-past"></i>${T('past λ')}</span><span><i class="lg hm-lamk"></i>λ</span></div>${chips}${why}${hint}${formula}`,'hmcard');
 }
 /* Ledger weighting by level: pages that touch only some pairs. Beginner collapses the others, Intermediate dims them. */
-const PAGE_PAIRS={};
+const PAGE_PAIRS={kitchens:['exposure']};  // the vehicles move runs, risk and costs, not reach or nutrition
 function pairCls(id){const a=PAGE_PAIRS[PHASES[shownPhase()][0]],lv=LV();if(!a||a.includes(id)||lv==='advanced')return'';return lv==='beginner'?'collapsed':'dim';}
 /* Moving between chapters: a fresh game state for the new chapter, keeping what earlier chapters hand forward. */
 function startChapter(n){if(G.anim)G.anim.loop=false;wuStop();G.chapter=n;resetGame();setChapter(n);levelPrefill();if(n>0){const t=G.chTimes[n]=G.chTimes[n]||{};if(!t.start){t.start=Date.now();t.end=null;}}render();}
@@ -2175,9 +2177,9 @@ function neighbourRows(){return NEIGHBOURS.map(n=>{const load=sum(n.schools.map(
   return`<tr><td><b>${n.kitchen}</b></td><td>${n.hon[LANG]||n.hon.en} ${n.head}</td><td>${num(load)}</td><td>${num(cap)}</td><td>${n.fleet}</td><td>${n.certCooks?'✓':'–'}</td><td>${n.slhs?'✓':'–'}</td></tr>`;}).join('');}
 VIEWS.kitchens=()=>{const f=G.dec.fleet||PERSONA.fleet,k=planKitchen(),o=kitchenOps(k,{batch:{},lastRun:'farthest',menu:G.dec.menu},null,0),reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
   return`<div class="fade">`+card(`${head(1,T('Your kitchen'))}<p class="lead">${T('{kitchen} in {kab}, {province}: {s} schools, {n} children every school day. Your cooks are certified, so the kitchen may serve up to {cap} portions a day. Its hygiene certificate (SLHS) is valid until the end of {p}.',{kitchen:PLAYER_KITCHEN,kab:KAB(region(PLAYER_RID)),province:PROV(reg),s:PERSONA.schools.length,n:num(personaLoad()),cap:num(P('CAP_CERT_COOK')),p:periodLabel(PERSONA.slhsExpires)})}</p>
-<h3>${T('Vehicles')} ${info('fleet')}</h3><div class="ctl"><span>${T('Vehicles in your fleet')}</span>${seg([3,4,5].map(x=>[x,String(x)]),f,v=>`A.setDec('fleet',${v})`)}<small>${f} × ${num(P('VEHICLE_PORTIONS'))} = ${num(f*P('VEHICLE_PORTIONS'))} ${T('portions a run')} · ${plural(o.nRuns,'{n} run a day','{n} runs a day')}</small></div>
+<h3>${T('Vehicles')} ${info('fleet')}</h3>${LV()==='intermediate'?`<p class="prefill">${T('Pre-filled for you; change it if you want.')}</p>`:''}<div class="ctl"><span>${T('Vehicles in your fleet')}</span>${LV()==='beginner'?`<b>${f}</b>`:seg([3,4,5].map(x=>[x,String(x)]),f,v=>`A.setDec('fleet',${v})`)}<small>${f} × ${num(P('VEHICLE_PORTIONS'))} = ${num(f*P('VEHICLE_PORTIONS'))} ${T('portions a run')} · ${plural(o.nRuns,'{n} run a day','{n} runs a day')}</small></div>
 <p class="mute hint">${T('You start with {n} vehicles. Each one beyond them costs {x} a year.',{n:PERSONA.fleet,x:fmtRp(P('COST_EXTRA_VEHICLE'))})}</p>
-${timelineSvg(G.dec.menu,{batch:{[PLAYER_RID]:G.dec.delivery.batch},lastRun:G.dec.delivery.lastRun})}`)+
+${LV()==='beginner'?lockNoteText(T('Your three vehicles are set for you at this level.')):''}${timelineSvg(G.dec.menu,{batch:{[PLAYER_RID]:G.dec.delivery.batch},lastRun:G.dec.delivery.lastRun})}`)+
 card(`<h3>${T('Your neighbours')}</h3><p class="mute hint">${T('Three kitchens feed the children around you. If one is suspended, its children have to go somewhere.')}</p>
 <table><tr><th>${T('Kitchen')}</th><th>${T('Head')}</th><th>${T('Children')}</th><th>${T('Cap')}</th><th>${T('Vehicles')}</th><th>${T('Certified cooks')}</th><th>${T('SLHS')}</th></tr>${neighbourRows()}</table>
 ${mapsRow(rid=>regencyMap(rid),false)}`)+`</div>`+navRow(nextLbl(shownPhase()+1));};
@@ -2410,12 +2412,13 @@ const takenSchools=c=>{const ev=c&&(c.events||[]).concat(c.queue||[]).find(e=>e.
 /* Messages from the people around Sari: 1–2 sentences, only at consequence moments, every number from the engine. */
 function principalMsg(inc,c){const pk=playerKitchen(),plan=c.plan,ops=kitchenOps(pk,plan,null,inc.dow||0),rs=runSchools(ops.runs,plan.lastRun,takenSchools(c))[inc.run-1]||[];
   const sc=rs[0];if(!sc)return'';const pr=Object.values(CAST).find(x=>x.school&&rs.some(r=>r.name===x.school));
-  return npcMsg(pr?npcName(pr):T('The principal'),pr?T(pr.role):sc.name,T('Children from {school} were among the {n} who fell ill after {day}\'s meal. Parents are asking what happened.',{school:pr?pr.school:sc.name,n:num(inc.victims),day:dayName(inc.dow||0)}));}
+  return npcMsg(pr?npcName(pr):T('The principal'),pr?T(pr.role):sc.name,T('Children from {school} were among the {n} who fell ill after {day}\'s meal. Parents are asking what happened.',{school:pr?pr.school:sc.name,n:num(inc.victims),day:dayName(inc.dow||0)}))+(()=>{const x=incCause(inc,c);return x&&x.lam!=null?whyLine(T(x.hold>x.lam?'Why: that meal was held {h} min, past its safe window of {l} min.':'Why: that meal was held {h} min, inside its safe window of {l} min: the baseline risk remains.',{h:num(x.hold),l:num(x.lam)})):'';})();}
+const whyLine=t=>LV()==='beginner'?npcMsg(npcName(CAST.nutritionist),T(CAST.nutritionist.role),t):'';  // Beginner: one line on why
 function semesterMsgs(c){const L=c.ledger,out=[],w=G.world;
-  out.push(npcMsg(npcName(CAST.owner),T(CAST.owner.role),T('{who}, the incentive came to {i} this semester, {n} after your costs. We are paid by the portion: every child you feed adds {r}.',{who:youName(),i:fmtRp(L.income),n:fmtRp(L.net),r:'Rp'+num(P('INCENTIVE_PER_PORTION'))})));
-  for(const inc of c.incidents.filter(i=>i.npc)){const n=NEIGHBOURS.find(x=>x.kitchen===inc.kid);out.push(npcMsg(npcName({hon:n.hon,name:n.head}),inc.kid,T('{n} children fell ill at our kitchen this semester. The regulator suspends us next semester.',{n:num(inc.victims)})));}
+  out.push(npcMsg(npcName(CAST.owner),T(CAST.owner.role),T('{who}, the incentive came to {i} this semester, {n} after your costs. We are paid by the portion: every child you feed adds {r}.',{who:youName(),i:fmtRp(L.income),n:fmtRp(L.net),r:'Rp'+num(P('INCENTIVE_PER_PORTION'))}))+whyLine(T('Why: every portion served earns the incentive; your costs are the lines in the table below.')));
+  for(const inc of c.incidents.filter(i=>i.npc)){const n=NEIGHBOURS.find(x=>x.kitchen===inc.kid);out.push(npcMsg(npcName({hon:n.hon,name:n.head}),inc.kid,T('{n} children fell ill at our kitchen this semester. The regulator suspends us next semester.',{n:num(inc.victims)}))+(()=>{const r=c.rows.find(x=>x.id===inc.kid);return r?whyLine(T('Why: their kitchen fed {l} children against a cap of {c}, and crowding raises the risk of every run.',{l:num(r.load),c:num(r.cap)})):'';})());}
   const rq=c.request;if(rq&&rq.rest&&rq.to){const n=NEIGHBOURS.find(x=>x.kitchen===rq.to),ch=w.chains.find(x=>x.origin===rq.from&&x.year===c.y),r=ch&&ch.redirects.filter(x=>x.to===rq.to).pop();
-    if(n&&r)out.push(npcMsg(npcName({hon:n.hon,name:n.head}),rq.to,T('We took {n} of {from}\'s children. Our last run is now eaten {m} minutes after cooking.',{n:num(rq.rest),from:rq.from,m:Math.round(r.holdAfter)})));}
+    if(n&&r)out.push(npcMsg(npcName({hon:n.hon,name:n.head}),rq.to,T('We took {n} of {from}\'s children. Our last run is now eaten {m} minutes after cooking.',{n:num(rq.rest),from:rq.from,m:Math.round(r.holdAfter)}))+(r.runsAfter>r.runsBefore?whyLine(T('Why: the extra children needed {a} runs a day instead of {b}, and each later run waits longer before it leaves.',{a:r.runsAfter,b:r.runsBefore})):''));}
   return out.join('');}
 function incSchools(inc,c){if(inc.npc||!c||!c.plan)return'';const pk=playerKitchen(),ops=kitchenOps(pk,c.plan,null,inc.dow||0),rs=runSchools(ops.runs,c.plan.lastRun,takenSchools(c))[inc.run-1]||[];
   return rs.length?' '+T('Run {r}: {list}, eaten at {t}.',{r:inc.run,list:rs.map(x=>x.name).join(', '),t:hhmm(C3_COOK_END()+inc.hold)}):'';}
@@ -2470,6 +2473,14 @@ function whoRows(ev,pk,weak){const plan=(G.ctx&&G.ctx.plan)||G.draft,pick=whoTak
     return{id,take,load:k.load,cap:pk.cap,runs:dry.nRuns,dry:dry.lastHold,wet:wet.lastHold,rest:tot-take,weakLoad:weak?weak.load+(tot-take):null,weakCap:weak?weak.cap:null};});}
 function whoTable(ev,pk,weak){const lim=P('HOLD_LIMIT_MIN'),lab={all:'Take everyone',cap:'Fill to your cap',hold:'Hold'},cls=m=>m>lim?'bad':'';
   return`<table class="whotbl"><tr><th></th><th>${T('You feed')}</th><th>${T('Your load / cap')}</th><th>${T('Runs a day')}</th><th>${T('Last run eaten (dry / rain)')}</th><th>${weak?weak.id:''}</th></tr>${whoRows(ev,pk,weak).map(r=>`<tr><td><b>${T(lab[r.id])}</b></td><td>${num(r.take)}</td><td class="${r.load>r.cap?'bad':''}">${num(r.load)} / ${num(r.cap)}</td><td>${r.runs}</td><td><span class="${cls(r.dry)}">${Math.round(r.dry)}</span> / <span class="${cls(r.wet)}">${Math.round(r.wet)}</span> ${T('min')}</td><td>${r.weakLoad!=null?`${num(r.weakLoad)} / ${num(r.weakCap)}`:''}</td></tr>`).join('')}</table>`;}
+/* What the request shows, by display level (the request itself, its timing and its options never change, A7):
+   Beginner sees the nutritionist's worst case for each option (the last run on a rainy day); Intermediate the numbers;
+   Advanced the school list and her own run times only, and works it out. */
+function whoByLevel(ev,pk,weak){const lv=LV();
+  if(lv==='advanced'){const plan=(G.ctx&&G.ctx.plan)||G.draft,o=kitchenOps(pk,plan,null,0);return`<p class="mute">${T('Your runs today: {list}.',{list:o.runs.map(r=>T('run {n} eaten {t}',{n:r.i+1,t:hhmm(C3_COOK_END()+r.hold)})).join(', ')})}</p>`;}
+  const tbl=whoTable(ev,pk,weak);if(lv!=='beginner')return tbl;
+  const lim=P('HOLD_LIMIT_MIN'),lab={all:'Take everyone',cap:'Fill to your cap',hold:'Hold'};
+  return tbl+npcMsg(npcName(CAST.nutritionist),T(CAST.nutritionist.role),whoRows(ev,pk,weak).map(r=>T(r.wet>lim?'{opt}: on a rainy day your last run is eaten {m} min after cooking, past the 4-hour limit.':'{opt}: on a rainy day your last run is eaten {m} min after cooking, inside the 4-hour limit.',{opt:T(lab[r.id]),m:Math.round(r.wet)})).join(' '));}
 function whoPicker(ev,pk){const room=Math.max(0,pk.cap-pk.load),pick=whoTake(ev,'cap',pk),t=sum(pick.map(i=>ev.schools[i].n));
   return`<details class="whopick" open><summary>${T('If you fill to your cap: which schools? {t} of {r} places ticked.',{t:num(t),r:num(room)})}</summary><div class="row">${ev.schools.map((x,i)=>`<label class="chip ${pick.includes(i)?'on':''}"><input type="checkbox" ${pick.includes(i)?'checked':''} onchange="A.whoPick(${i})"> ${x.name} · ${num(x.n)}</label>`).join('')}</div></details>`;}
 const EVENT_TEXT={
@@ -2479,7 +2490,9 @@ const EVENT_TEXT={
     opts:[['detour',T('Run the detour for the rest of the semester')],['shelf',T('Serve the sealed emergency pack in cut-off schools for three weeks')],['skip',T('Suspend service to cut-off schools for three weeks')]]}),
   price:ev=>({title:T('Price spike: eggs and chicken'),body:T('Kitchen demand has pushed farm-gate egg and chicken prices up, and distributors favour buyers who pay cash fast (this happened in late 2025). Affected days: {runs}.',{runs:ev.slots.map(dayName).join(', ')}),
     opts:[['absorb',T('Absorb the higher price this semester')],['swap',T('Switch those days to the fish menu this semester')],['trim',T('Keep the menu, cut the protein portion')]]}),
-  incident:ev=>({title:T(ev.list.length>1?'Food-poisoning incidents':'Food-poisoning incident'),body:`${ev.list.map(i=>principalMsg(i,G.ctx)).join('')}<table><tr><th>${T('Kitchen')}</th><th>${T('Children ill')}</th><th>${T('Day')}</th><th>${T('Run')}</th><th>${T('Cook to eat')}</th><th>${T('Menu')}</th><th>${T('Hygiene cert.')}</th></tr>${ev.list.map(i=>`<tr><td>${i.kid}<br><span class="mute">${placeOf(i.rid)}</span>${i.chainIds.length?` <span class="tag r">${T('took redirected children')} (${i.chainIds.join(', ')})</span>`:''}</td><td>${num(i.victims)}${i.major?` <b class="bad">${T('major')}</b>`:''}</td><td>${dayName(i.dow||0)}</td><td>${T('{a} of {b}',{a:i.run,b:i.nRuns})}</td><td>${i.hold.toFixed?Math.round(i.hold):i.hold} min</td><td>${menuName(i.menu)}</td><td>${T(i.certified?'certified':'none')}</td></tr>`).join('')}</table>${ev.list.map(i=>incExplain(i)).join('')}${ev.list.some(i=>i.wasCorrective)?`<div class="note">${T('Your kitchen was already on a corrective plan: the regulator suspends it for next semester whatever you choose.')}</div>`:''}`,
+  /* Bodies that read the display level are getters, so the engine and autoplay can read an event's options without
+     touching the level (A7; npm test counts every read while scenarios play). */
+  incident:ev=>({title:T(ev.list.length>1?'Food-poisoning incidents':'Food-poisoning incident'),get body(){return`${ev.list.map(i=>principalMsg(i,G.ctx)).join('')}<table><tr><th>${T('Kitchen')}</th><th>${T('Children ill')}</th><th>${T('Day')}</th><th>${T('Run')}</th><th>${T('Cook to eat')}</th><th>${T('Menu')}</th><th>${T('Hygiene cert.')}</th></tr>${ev.list.map(i=>`<tr><td>${i.kid}<br><span class="mute">${placeOf(i.rid)}</span>${i.chainIds.length?` <span class="tag r">${T('took redirected children')} (${i.chainIds.join(', ')})</span>`:''}</td><td>${num(i.victims)}${i.major?` <b class="bad">${T('major')}</b>`:''}</td><td>${dayName(i.dow||0)}</td><td>${T('{a} of {b}',{a:i.run,b:i.nRuns})}</td><td>${i.hold.toFixed?Math.round(i.hold):i.hold} min</td><td>${menuName(i.menu)}</td><td>${T(i.certified?'certified':'none')}</td></tr>`).join('')}</table>${ev.list.map(i=>incExplain(i)).join('')}${ev.list.some(i=>i.wasCorrective)?`<div class="note">${T('Your kitchen was already on a corrective plan: the regulator suspends it for next semester whatever you choose.')}</div>`:''}`;},
     /* Each response states its own consequences, with the engine's numbers. The quick fix changes nothing in how the
        kitchen cooks or delivers (no cost, no closure). The corrective plan is a batch per run (the per-portion batch cost
        applies, as everywhere) plus COST_CORRECTIVE_KITCHEN (retraining) a year, ×CORRECTIVE_MULT on the hazard; another
@@ -2488,7 +2501,7 @@ const EVENT_TEXT={
       ['corrective',T('Corrective plan: cook one batch per run and retrain the staff. Costs {c} a year for retraining, plus {p} a portion for the extra batches, and lowers incident risk (×{m}). Another incident under the plan suspends the kitchen for a semester.',{c:fmtRp(P('COST_CORRECTIVE_KITCHEN')).replace(/ /g,'\u00a0'),p:rpFull(P('COST_STAGGER_PORTION')),m:dec(P('CORRECTIVE_MULT'),1)})]]}),
   whoeats:ev=>{const w=G.world,pk=playerKitchen(),weak=weakestOpen(ev.from),wn=weak?NEIGHBOURS.find(n=>n.kitchen===weak.id):null,tot=sum(ev.schools.map(x=>x.n));
     const wname=weak?`${weak.id} (${npcName({hon:wn.hon,name:wn.head})})`:T('no open kitchen: they go unfed'),pick=whoTake(ev,'cap',pk),picked=sum(pick.map(i=>ev.schools[i].n));
-    return{title:T('Who eats? {k} is suspended',{k:ev.from}),body:npcMsg(npcName(CAST.coordinator),T(CAST.coordinator.role),T(ev.sweep?'{who}, the regulator has suspended {k} in an enforcement sweep: it has no hygiene certificate. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?':'{who}, the regulator has suspended {k} after an incident. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?',{who:youName(),k:ev.from,n:num(tot),s:ev.schools.length}))+whoTable(ev,pk,weak)+whoPicker(ev,pk),
+    return{title:T('Who eats? {k} is suspended',{k:ev.from}),get body(){return npcMsg(npcName(CAST.coordinator),T(CAST.coordinator.role),T(ev.sweep?'{who}, the regulator has suspended {k} in an enforcement sweep: it has no hygiene certificate. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?':'{who}, the regulator has suspended {k} after an incident. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?',{who:youName(),k:ev.from,n:num(tot),s:ev.schools.length}))+whoByLevel(ev,pk,weak)+whoPicker(ev,pk);},
     opts:[['all',T('Take everyone: all {n} children. Your kitchen goes over its cap of {cap}; the coordinator files a written exception in your name, {who}.',{n:num(tot),cap:num(pk.cap),who:youName()})],
       ['cap',T('Fill to your cap: the schools ticked below, {t} children. The other {r} go to {weak}.',{t:num(picked),r:num(tot-picked),weak:wname})],
       ['hold',T('Hold: take none. All {n} children go to {weak}.',{n:num(tot),weak:wname})]]};},
@@ -2878,7 +2891,6 @@ const I18N={
 "Intermediate":{id:"Menengah"},
 "Advanced":{id:"Mahir"},
 "Decisions open a few at a time and start pre-filled. Each change comes with a one-line explanation, and hints appear when a run gets close to spoiling.":{id:"Keputusan terbuka sedikit demi sedikit dan sudah terisi sejak awal. Setiap perubahan disertai penjelasan satu baris, dan petunjuk muncul saat satu putaran hampir basi."},
-"Most decisions are open from the start, with the region and kitchens pre-filled. Each change shows its numbers, and hints are there when you ask.":{id:"Sebagian besar keputusan terbuka sejak awal, dengan wilayah dan dapur sudah terisi. Setiap perubahan menampilkan angkanya, dan petunjuk tersedia saat Anda memintanya."},
 "Every decision is open from the start and nothing is pre-filled. You see the numbers and the safety formula, with no hints.":{id:"Semua keputusan terbuka sejak awal dan tidak ada yang terisi. Anda melihat angka-angka dan rumus keamanan, tanpa petunjuk."},
 "Cooked rice is left at room temperature. It looked and smelled fine at 1 hour and at 2 hours. What typically happens to food-safety risk after that?":{id:"Nasi matang dibiarkan di suhu ruang. Di jam ke-1 dan ke-2 tampilan dan baunya masih normal. Biasanya apa yang terjadi pada risiko keamanannya setelah itu?"},
 "It keeps rising at the same steady rate":{id:"Terus naik dengan laju yang sama"},
@@ -3413,6 +3425,18 @@ const I18N={
 "East Nusa Tenggara":{id:"Nusa Tenggara Timur"},
 "kcal":{id:"kkal"},
 "Papua":{id:"Papua"},
+"Pre-filled for you; change it if you want.":{id:"Sudah diisi untuk Anda; ubah jika Anda mau."},
+"Why: every portion served earns the incentive; your costs are the lines in the table below.":{id:"Mengapa: setiap porsi yang disajikan mendapat insentif; biaya Anda adalah baris-baris di tabel di bawah."},
+"Why: the extra children needed {a} runs a day instead of {b}, and each later run waits longer before it leaves.":{id:"Mengapa: anak tambahan membutuhkan {a} putaran sehari, bukan {b}, dan setiap putaran berikutnya menunggu lebih lama sebelum berangkat."},
+"Why: their kitchen fed {l} children against a cap of {c}, and crowding raises the risk of every run.":{id:"Mengapa: dapur mereka memberi makan {l} anak dengan kapasitas {c}, dan kepadatan menaikkan risiko setiap putaran."},
+"Your runs today: {list}.":{id:"Putaran Anda hari ini: {list}."},
+"Your three vehicles are set for you at this level.":{id:"Tiga kendaraan Anda sudah ditetapkan pada tingkat ini."},
+"run {n} eaten {t}":{id:"putaran {n} dimakan {t}"},
+"{opt}: on a rainy day your last run is eaten {m} min after cooking, past the 4-hour limit.":{id:"{opt}: pada hari hujan putaran terakhir Anda dimakan {m} menit setelah dimasak, melewati batas 4 jam."},
+"{opt}: on a rainy day your last run is eaten {m} min after cooking, inside the 4-hour limit.":{id:"{opt}: pada hari hujan putaran terakhir Anda dimakan {m} menit setelah dimasak, masih dalam batas 4 jam."},
+"Why: that meal was held {h} min, past its safe window of {l} min.":{id:"Mengapa: makanan itu menunggu {h} menit, melewati jendela amannya {l} menit."},
+"Why: that meal was held {h} min, inside its safe window of {l} min: the baseline risk remains.":{id:"Mengapa: makanan itu menunggu {h} menit, masih dalam jendela amannya {l} menit: risiko dasar tetap ada."},
+"Most decisions are open from the start, with your vehicles pre-filled. Each change shows its numbers, and hints are there when you ask.":{id:"Sebagian besar keputusan terbuka sejak awal, dengan kendaraan Anda sudah diisi. Setiap perubahan menunjukkan angkanya, dan petunjuk tersedia saat Anda memintanya."},
 "eats {t}":{id:"makan {t}"},
 "high malnutrition":{id:"gizi buruk tinggi"},
 "Run {r}: {list}, eaten at {t}.":{id:"Putaran {r}: {list}, dimakan pukul {t}."},
