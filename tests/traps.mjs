@@ -34,7 +34,7 @@ const IN_PAGE = async (N, CRN, PAIRS, TRIO) => {
   M.G.carry.level = 'advanced';
   const play = k => {
     const a = M.autoplay(M.SCENARIOS[k]), R = M.G.results, L = R[R.length - 1].ledger;
-    return { score: L.score, pairs: Object.keys(M.PAIRS).map(k => L[k]), ill: R.reduce((t, c) => t + c.ledger.victims, 0),
+    return { score: R.reduce((t, c) => t + c.ledger.score, 0) / R.length, last: L.score, susp: M.G.world.chains.some(c => c.origin === playerKitchen().id) ? 1 : 0, pairs: Object.keys(M.PAIRS).map(k => L[k]), ill: R.reduce((t, c) => t + c.ledger.victims, 0),
       incidents: R.reduce((t, c) => t + c.incidents.length, 0), second: a.secondOrder, traps: a.traps,
       areaIll: R.reduce((t, c) => t + (c.ledger.regionIll || 0), 0), missed: R.reduce((t, c) => t + (c.ledger.missed || 0), 0), income: R.reduce((t, c) => t + (c.ledger.income || 0), 0), reach: R.reduce((t, c) => t + c.ledger.reach, 0) / R.length };
   };
@@ -48,14 +48,17 @@ const IN_PAGE = async (N, CRN, PAIRS, TRIO) => {
       const fire = {};
       for (const r of runs[k]) for (const t of r.traps) fire[t] = (fire[t] || 0) + 1;
       return { k, label: M.SCENARIOS[k].label, score: mean(k, 'score'), pairs: Object.keys(M.PAIRS).map((_, j) => runs[k].reduce((t, r) => t + r.pairs[j], 0) / N),
-        ill: mean(k, 'ill'), incidents: mean(k, 'incidents'), second: mean(k, 'second'), areaIll: mean(k, 'areaIll'), missed: mean(k, 'missed'), income: mean(k, 'income'), reach: mean(k, 'reach'), fire, single: single[k] };
+        last: mean(k, 'last'), susp: mean(k, 'susp'), ill: mean(k, 'ill'), incidents: mean(k, 'incidents'), second: mean(k, 'second'), areaIll: mean(k, 'areaIll'), missed: mean(k, 'missed'), income: mean(k, 'income'), reach: mean(k, 'reach'), fire, single: single[k] };
     });
     const pairs = PAIRS.map(([t, c]) => ({ trap: t, control: c,
       scoreWin: runs[t].filter((r, i) => runs[c][i].score > r.score).length / N,
+      lastWin: runs[t].filter((r, i) => runs[c][i].last > r.last).length / N,
       illWin: runs[t].filter((r, i) => runs[c][i].ill < r.ill).length / N,
       illTie: runs[t].filter((r, i) => runs[c][i].ill === r.ill).length / N }));
     const trio = TRIO.every(k => runs[k]) ? TRIO.map(k => ({ k, best: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].score < r.score)).length / N,
-      worst: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].score > r.score)).length / N })) : null;
+      worst: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].score > r.score)).length / N,
+      lastBest: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].last < r.last)).length / N,
+      lastWorst: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].last > r.last)).length / N })) : null;
     return { scen, pairs, trio, pairNames: Object.keys(M.PAIRS).map(k => M.PAIRS[k].label) };
   } finally { window.decisionVector = dv0; }
 };
@@ -86,20 +89,21 @@ try {
   if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
   if (errors.length) throw new Error('page error: ' + errors.join('; '));
   const { scen, pairs, trio, pairNames } = r.result.result.value;
-  console.log(`Trap scenarios over ${N} seeds (${CRN ? 'common random numbers' : 'salted decision-vector seeds'}). Means.\n`);
+  console.log(`Trap scenarios over ${N} seeds (${CRN ? 'common random numbers' : 'salted decision-vector seeds'}). Means.`);
+  console.log('score = the internal score averaged over the four semesters; last = the last semester\'s score (the main score before; kept for comparison).\n');
   for (const s of scen) {
     console.log(`${s.k}  (${s.label})`);
-    console.log(`  score ${f1(s.score)}  ${pairNames.map(n => n[0]).join('/')} ${s.pairs.map(f1).join('/')}  ill ${f0(s.ill)}  incidents ${f1(s.incidents)}  second-order ${f1(s.second)}`);
+    console.log(`  score ${f1(s.score)} (last ${f1(s.last)})  ${pairNames.map(n => n[0]).join('/')} ${s.pairs.map(f1).join('/')}  ill ${f0(s.ill)}  incidents ${f1(s.incidents)}  second-order ${f1(s.second)}  Ratna suspended ${pc(s.susp)}`);
     console.log(`  reach ${f1(s.reach)}  income Rp${f0(s.income / 1e6)}M  area: ill ${f0(s.areaIll)}, meals missed ${f0(s.missed)}`);
     const fire = Object.entries(s.fire).map(([t, n]) => `${t} ${pc(n / N)}`).join(', ');
     console.log(`  patterns fired: ${fire || 'none'}\n`);
   }
-  if (trio) { console.log('Who eats, three ways (score; best = strictly highest of the three on that seed):');
-    for (const t of trio) { const s = scen.find(x => x.k === t.k); console.log(`  ${t.k}: score ${f1(s.score)}, reach ${f1(s.reach)}, income Rp${f0(s.income / 1e6)}M, area ill ${f0(s.areaIll)}, meals missed ${f0(s.missed)}; best on ${pc(t.best)} of seeds, worst on ${pc(t.worst)}`); }
+  if (trio) { console.log('Who eats, three ways (score = four-semester mean; best = strictly highest of the three on that seed; last = the same on the last semester\'s score):');
+    for (const t of trio) { const s = scen.find(x => x.k === t.k); console.log(`  ${t.k}: score ${f1(s.score)}, best on ${pc(t.best)} of seeds, worst on ${pc(t.worst)} (last ${f1(s.last)}, best ${pc(t.lastBest)}, worst ${pc(t.lastWorst)}); reach ${f1(s.reach)}, income Rp${f0(s.income / 1e6)}M, Ratna's ill ${f0(s.ill)}, area ill ${f0(s.areaIll)}, meals missed ${f0(s.missed)}, Ratna suspended ${pc(s.susp)}`); }
     console.log(''); }
   for (const p of pairs) {
     const t = scen.find(s => s.k === p.trap), c = scen.find(s => s.k === p.control), ok = c.score > t.score;
-    console.log(`${p.control} vs ${p.trap}: score ${f1(c.score)} vs ${f1(t.score)} (${ok ? 'control better in expectation' : 'CONTROL NOT BETTER in expectation'}); control scores higher on ${pc(p.scoreWin)} of seeds; ` +
+    console.log(`${p.control} vs ${p.trap}: score ${f1(c.score)} vs ${f1(t.score)} (${ok ? 'control better in expectation' : 'CONTROL NOT BETTER in expectation'}); control scores higher on ${pc(p.scoreWin)} of seeds (last ${f1(c.last)} vs ${f1(t.last)}, higher on ${pc(p.lastWin)}); ` +
       `ill ${f0(c.ill)} vs ${f0(t.ill)}, control has fewer ill on ${pc(p.illWin)} of seeds${p.illTie ? ` (tied on ${pc(p.illTie)})` : ''}.`);
   }
   console.log('\nSingle draw (regression only): the one autoplay draw per scenario, on its own decision-vector seed. Never judge a trap against its control by it.');

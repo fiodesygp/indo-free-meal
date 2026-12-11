@@ -48,6 +48,10 @@ const IN_PAGE = async () => {
     for (const [k, scn] of Object.entries(M.SCENARIOS)) {
       const r = M.autoplay(scn);
       const G = M.G;
+      // The case moment: the sweep and the first "who eats" request come in Semester 2, never in Semester 1.
+      const who = G.eventLog.filter(e => e.type === 'whoeats');
+      if (G.world.sweepY !== 2) fail.push(`scenario "${k}": the sweep is in Semester ${G.world.sweepY}`);
+      if (!who.length || who[0].y !== 2 || who.some(e => e.y < 2)) fail.push(`scenario "${k}": the first request is in Semester ${who.length ? who[0].y : 'none'}`);
       runs[lv][k] = JSON.stringify({ r, ledger: G.results.map(c => c.ledger), seeds: G.results.map(c => c.seed),
         events: G.eventLog, incidents: G.results.map(c => c.incidents) });
     }
@@ -56,7 +60,7 @@ const IN_PAGE = async () => {
   for (const k of Object.keys(M.SCENARIOS)) for (const lv of LEVELS.slice(1))
     if (runs[lv][k] !== runs.beginner[k]) fail.push(`scenario "${k}": results differ between beginner and ${lv}`);
 
-  // 3. Forecast: Stage 3 set-up and a semester plan, and Stage 1's plan.
+  // 3. Forecast: the set-up pages and a semester plan.
   const spy = { dv: 0, rnd: 0 };
   const dv0 = window.decisionVector, rnd0 = Math.random;
   const forecasts = {};

@@ -985,6 +985,10 @@ const CAST={
    presentation only; the engine never reads it.
    CHAPTER_SCOPE scopes the MBG engine per chapter: periods (null = PARAMS.PERIODS), whether events and weather are
    drawn. */
+/* The enforcement sweep that suspends every open kitchen without an SLHS (neighbour A always) comes in this semester,
+   at every level and on every seed: the case moment, the first "who eats" request, is always in Semester 2, after a
+   quiet first semester. */
+const SWEEP_SEMESTER=2;
 const CHAPTER_IDS=[5];
 const CHAPTER_SCOPE={
   5:{periods:null,events:true},
@@ -1162,7 +1166,7 @@ function layoutFor(rid){const pr=kitchenProfiles();return kitchenLayout(rid,pr.l
 function initWorld(){
   const rid=PLAYER_RID,w={kitchens:[],trust:{[rid]:1},chains:[],menuPortions:{},slhsValidTo:PERSONA.slhsExpires,requests:0},lay=layoutFor(rid);
   /* The enforcement sweep falls in Semester 2 or 3, seeded from the set-up decisions (R5; the same at every level). */
-  w.sweepY=2+(rngFrom(fnv(decisionVector('sweep')))()<0.5?0:1);
+  w.sweepY=SWEEP_SEMESTER;
   kitchenProfiles().forEach((p,i)=>w.kitchens.push({x:lay.sites[i].x,y:lay.sites[i].y,id:p.id,npc:p.npc,rid,idx:i,baseLoad:p.load,load:p.load,cap:p.cap,fleet:p.fleet,certified:p.certified,active:true,activatedYear:0,yearsActive:p.yearsActive,suspendedYear:null,suspended:false,pendingChain:null,corrective:false,redirectIn:0,chainIds:[],incidents:[]}));
   G.world=w;
 }
