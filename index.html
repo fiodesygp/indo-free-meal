@@ -635,6 +635,10 @@ details.why2>summary{cursor:pointer;font:var(--t-body-s);color:var(--green-ink);
 .fbbox textarea{width:100%;box-sizing:border-box;font:var(--t-body-m);padding:10px 12px;border:2px solid var(--line);border-radius:12px;resize:vertical;background:#fff;color:inherit}
 .fbbox textarea:focus{outline:none;border-color:var(--green-brand);box-shadow:0 0 0 4px rgba(0,170,19,.15)}
 .fbsend{margin-top:var(--sp-3);align-items:center}
+.fbstars{display:flex;gap:var(--sp-1);margin:var(--sp-2) 0 var(--sp-4)}.fbstar{font-size:34px;line-height:1;padding:2px 6px;background:none;border:0;color:var(--warn);cursor:pointer}.fbstar:focus-visible,.fbpt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fblik{border:0;margin:0 0 var(--sp-3);padding:0}.fblik legend{font:var(--t-body-m);font-weight:var(--w-demi);margin-bottom:var(--sp-2);padding:0}
+.fbscale5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-2);max-width:420px}.fbpt{font-size:28px;line-height:1;padding:var(--sp-2) 0;background:var(--panel);border:2px solid var(--line);border-radius:var(--r-m);cursor:pointer;filter:grayscale(.6)}
+.fbpt.on{filter:none;border-color:var(--green-brand);background:var(--green-soft)}.fbanch{display:flex;justify-content:space-between;max-width:420px;font:var(--t-caption);color:var(--mute);margin-top:2px}
 @media (max-width:560px){.fbopt .fbemo{font-size:26px}.fbopt .fblbl{font-size:11px}}
 .fbbox .fbscale .fbopt.on,.fbbox .fbscale .fbopt.on:hover{background:var(--green-soft);color:var(--green-ink);border-color:var(--green-brand)}
 .fbbox .fbscale .fbopt:not(.on){background:#fff;color:inherit}
@@ -1543,7 +1547,7 @@ function T(s,v){
 }
 T.missing=new Set();
 const LOCALE={en:'en-US',id:'id-ID'};
-let PHASES=[['kitchens','Your kitchen'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Your two years'],['debrief','Debrief']];
+let PHASES=[['kitchens','Your kitchen'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Your two years'],['debrief','Debrief'],['feedback','Feedback']];
 /* Semester p (1..4) lives at G.phase = YEAR_PHASE0 + p; the engine's ctx.y is the semester index. Both this and the
    nav categories are read off PHASES, so removing a set-up page cannot shift them out of step. */
 let YEAR_PHASE0=PHASES.findIndex(p=>p[0]==='year')-1;
@@ -2627,7 +2631,7 @@ ${whoEatsSummary()}<h3>${T('Patterns in your run')}</h3>${traps.length?traps.map
 <p><b>${T('Japan (school lunch, kyushoku).')}</b> ${T('After the 1996 Sakai outbreak, about 9,500 people ill, Japan set a hygiene standard that includes serving within 2 hours of cooking: half of Indonesia\'s window.')}</p>
 <h3>${T('Questions to argue about')}</h3><ol><li>${T('What would a defensible target level of safety for a children\'s meal programme be, and in what unit? Who should set it?')}</li><li>${T('Your ledger counted children made ill. Nothing counted children who would have gone unfed under a slower rollout. How would you put both on one ledger?')}</li><li>${T('Should certification have been a hard gate before any kitchen served food, even if it delayed coverage by a year?')}</li><li>${T('A per-portion incentive rewards throughput. Does it push kitchens toward the capacity ceiling linked to holding failures? What would you add to it?')}</li><li>${T('Where in your run did the 4-hour window bind first: at the kitchen, on the road, or on the menu?')}</li></ol>
 <h3>${T('Modelling notes')}</h3><p class="mute hint">${T('The safe-fraction curve, terrain values, uptake rates and oversight prices are pedagogical estimates. Food safety is scored as children ill per 100,000 portions; no international benchmark for this exists, so the simulation is defining the metric. Operating days are derived from the school calendar. Provinces are real; regencies (kabupaten) are invented.')}</p>
-${reflectBox()}${feedbackBox()}<div class="row nav">${backBtn()}<button class="ghost" onclick="A.downloadLog()">${T('Download run log (JSON)')}</button><button class="right" onclick="A.restart(true)">${T('Play again')}</button></div>`);};
+${reflectBox()}<div class="row nav">${backBtn()}<button class="ghost" onclick="A.downloadLog()">${T('Download run log (JSON)')}</button><button class="right" onclick="A.go()">${nextLbl(shownPhase()+1)}</button></div>`);};
 
 const A={
   /* Calibration: record the answer (an index into CALIB's options) and move on; after the last item the level is
@@ -2873,10 +2877,15 @@ if(typeof speechSynthesis!=='undefined'&&speechSynthesis.addEventListener)speech
    downloaded as JSON (it is also added to the run log). To collect it centrally, set FEEDBACK_ENDPOINT to a URL that
    accepts a JSON POST (for example a Google Apps Script web app or a form service); each submission is then sent there. */
 const FEEDBACK_ENDPOINT='';
-const FB={rating:0,text:'',sent:false,status:'',reflect:{sentTo:'',whoseName:''}};
-const FB_SCALE=[['😞','Not at all'],['🙁','Not much'],['😐','It was OK'],['🙂','Quite a lot'],['😄','Loved it']];
+const FB={rating:0,likert:[0,0,0],comment:'',sent:false,status:'',reflect:{sentTo:'',whoseName:''}};
+/* The end-of-game form: an overall rating (1–5 stars) and three statements on a five-point scale, all required, and an
+   optional comment (up to FB_COMMENT_MAX characters). The same at every level. */
+const FB_COMMENT_MAX=1000;
+const FB_LIKERT_EMO=['😐','🙂','😊','😃','🤩'];
+const fbStatements=()=>[T('I felt the weight of {who}\'s decisions.',{who:PLAYER_HEAD_NAME}),T('I\'d play again to try a different choice.'),T('I now get why the {h}-hour rule matters.',{h:num(P('HOLD_LIMIT_MIN')/60)})];
+const fbReady=()=>FB.rating>0&&FB.likert.every(v=>v>0);
 function fbRecord(){const L=G.results.length?finalLedger():null;
-  return{rating:FB.rating,ratingLabel:FB.rating?FB_SCALE[FB.rating-1][1]:'',feedback:FB.text.trim(),lang:LANG,chapter:G.chapter,...calibRecord(),chapterMinutes:chapterMinutes(),
+  return{name:G.carry.name||null,rating:FB.rating,likert_1:FB.likert[0],likert_2:FB.likert[1],likert_3:FB.likert[2],comment:FB.comment.trim().slice(0,FB_COMMENT_MAX),lang:LANG,chapter:G.chapter,...calibRecord(),chapterMinutes:chapterMinutes(),
     submittedAt:new Date().toISOString(),seed:G.results.length?seedHex('final'):null,
     scores:L?Object.assign(Object.fromEntries(Object.keys(PAIRS).map(k=>[k,L[k]])),{score:L.score}):null,reflection:reflectRecord(),suggestedWeek:G.menuSugg||null};}
 /* The debrief's two reflection questions, free text, saved with the level (calibRecord) in the record and the run log. */
@@ -2893,34 +2902,35 @@ function reflectBox(){const q=(k,t)=>`<label class="fblab" for="rf-${k}">${T(t)}
   return`<div class="card fbbox fade"><p class="eyebrow">${T('Looking back')}</p><p class="mute">${T('Your answers are saved with your feedback and the run log. There are no right answers, and they are not scored.')}</p>
 ${q('sentTo','Which neighbour kitchen became the one you sent children to?')}${q('whoseName','Whose name was on the risk when you said yes?')}
 <h3>${T('For discussion')}</h3><p>${T('Your suppliers were fixed in this simulation. If you could choose them for {k}: many small cooperative contracts, or a few large ones? What would each change for the children, for the farmers nearby, and for the risk you carry?',{k:PLAYER_KITCHEN})}</p></div>`;}
-function feedbackBox(){
-  if(FB.sent)return`<div class="card fbbox fade" id="fbbox"><p class="eyebrow">${T('Your feedback')}</p><h3>${T('Thank you!')}</h3>
-<p>${T('You rated the game {r} out of 5.',{r:FB.rating})} ${FB.status==='sent'?T('Your feedback has been sent.'):FB.status==='failed'?T('It could not be sent just now, but it is saved in this browser.'):T('It is saved in this browser. Download it to share it with the facilitator.')}</p>
-<div class="row"><button class="ghost" onclick="A.fbDownload()">${T('Download feedback (JSON)')}</button><button class="ghost" onclick="A.fbEdit()">${T('Edit my feedback')}</button></div></div>`;
-  return`<div class="card fbbox fade" id="fbbox"><p class="eyebrow">${T('Your feedback')}</p><h3>${T('How much did you enjoy playing?')}</h3>
-<div class="fbscale" role="radiogroup" aria-label="${esc(T('How much did you enjoy playing?'))}">${FB_SCALE.map(([e,l],k)=>`<button type="button" role="radio" aria-checked="${FB.rating===k+1}" class="fbopt ${FB.rating===k+1?'on':''}" onclick="A.fbRate(${k+1})"><span class="fbemo" aria-hidden="true">${e}</span><span class="fblbl">${T(l)}</span></button>`).join('')}</div>
-<label class="fblab" for="fbtext">${T('Suggestions and feedback')} <span class="mute">${T('optional')}</span></label>
-<textarea id="fbtext" rows="4" maxlength="2000" placeholder="${esc(T('What worked, what was confusing, what would you change?'))}" oninput="FB.text=this.value">${esc(FB.text)}</textarea>
-<div class="row fbsend"><span class="mute hint" id="fbhint">${FB.rating?'':T('Pick a rating to send.')}</span><button class="right" id="fbsubmit" ${FB.rating?'':'disabled'} onclick="A.fbSubmit()">${T('Send feedback')}</button></div></div>`;
-}
+VIEWS.feedback=()=>{
+  const tail=`<div class="row nav">${backBtn()}<button class="ghost" onclick="A.downloadLog()">${T('Download run log (JSON)')}</button><button class="right ${FB.sent?'':'ghost'}" onclick="A.restart(true)">${T('Play again')}</button></div>`;
+  if(FB.sent)return`<div class="card fbbox fade" id="fbbox"><p class="eyebrow">${T('Your feedback')}</p><h2>${T('Thanks, {name}!',{name:playerName()})}</h2>${FB.status==='queued'?`<p class="mute">${T('Saved on this device; it will be sent next time you\'re online.')}</p>`:''}</div>`+tail;
+  const stars=[1,2,3,4,5].map(n=>`<button type="button" role="radio" class="fbstar ${n<=FB.rating?'on':''}" data-fk="fb-r-${n}" aria-checked="${FB.rating===n}" aria-label="${esc(plural(n,'{n} star','{n} stars'))}" onclick="G.ui.focusKey='fb-r-${n}';A.fbRate(${n})">${n<=FB.rating?'★':'☆'}</button>`).join('');
+  const scale=(q,k)=>`<fieldset class="fblik"><legend>${q}</legend><div class="fbscale5" role="radiogroup" aria-label="${esc(q)}">${FB_LIKERT_EMO.map((e,i)=>{const v=i+1,lab=T('{k} of 5',{k:v})+(v===1?' · '+T('Not at all'):v===5?' · '+T('Totally'):'');
+    return`<button type="button" role="radio" class="fbpt ${FB.likert[k]===v?'on':''}" data-fk="fb-l${k}-${v}" aria-checked="${FB.likert[k]===v}" aria-label="${esc(lab)}" onclick="G.ui.focusKey='fb-l${k}-${v}';A.fbLikert(${k},${v})"><span aria-hidden="true">${e}</span></button>`;}).join('')}</div>
+<div class="fbanch" aria-hidden="true"><span>${T('Not at all')}</span><span>${T('Totally')}</span></div></fieldset>`;
+  return`<div class="card fbbox fade" id="fbbox"><p class="eyebrow">${T('Your feedback')}</p>
+<h3 id="fbq">${T('How much did you enjoy The Four-Hour Race?')}</h3><div class="fbstars" role="radiogroup" aria-labelledby="fbq">${stars}</div>
+${fbStatements().map(scale).join('')}
+<label class="fblab" for="fbtext">${T('Anything else you\'d like to tell us? (optional)')}</label>
+<textarea id="fbtext" rows="4" maxlength="${FB_COMMENT_MAX}" oninput="FB.comment=this.value">${esc(FB.comment)}</textarea>
+<div class="row fbsend"><span class="mute hint">${fbReady()?'':T('Answer the four questions above to submit.')}</span><button class="right" id="fbsubmit" ${fbReady()?'':'disabled'} onclick="A.fbSubmit()">${T('Submit')}</button></div></div>`+tail;};
 Object.assign(A,{
-  fbRate(n){FB.rating=n;document.querySelectorAll('.fbopt').forEach((b,k)=>{b.classList.toggle('on',k===n-1);b.setAttribute('aria-checked',k===n-1);});
-    const s=$('fbsubmit');if(s)s.disabled=false;const h=$('fbhint');if(h)h.textContent='';},
-  fbSubmit(){if(!FB.rating)return;const t=$('fbtext');if(t)FB.text=t.value;const rec=fbRecord();FB.sent=true;FB.status='saved';
+  fbRate(n){if(viewing())return;FB.rating=n;render();},
+  fbLikert(k,v){if(viewing())return;FB.likert[k]=v;render();},
+  fbSubmit(){if(viewing()||!fbReady())return;const t=$('fbtext');if(t)FB.comment=t.value;const rec=fbRecord();FB.sent=true;FB.status='saved';
     try{const k='mbg-feedback';const all=JSON.parse(localStorage.getItem(k)||'[]');all.push(rec);localStorage.setItem(k,JSON.stringify(all));}catch(e){}
     if(FEEDBACK_ENDPOINT){FB.status='sending';fetch(FEEDBACK_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(rec)})
-      .then(()=>{FB.status='sent';fbRefresh();}).catch(()=>{FB.status='failed';fbRefresh();});}
-    fbRefresh();},
-  fbEdit(){FB.sent=false;fbRefresh();},
+      .then(()=>{FB.status='sent';render();}).catch(()=>{FB.status='queued';render();});}
+    render();},
   fbDownload(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(fbRecord(),null,2)],{type:'application/json'}));a.download='mbg-feedback-'+(G.results.length?seedHex('final'):'run')+'.json';a.click();},
 });
-function fbRefresh(){const b=$('fbbox');if(b)b.outerHTML=feedbackBox();}
 /* Feedback goes into the run log too, and is cleared when a new game starts. */
 (function(){const rs=A.restart;
   A.downloadLog=function(){const log={chapter:G.chapter,...calibRecord(),reflection:reflectRecord(),suggestedWeek:G.menuSugg||null,chapterMinutes:chapterMinutes(),decisions:G.dec,plans:G.plans,events:G.eventLog,ledger:G.results.map(c=>({y:c.y,seed:c.seed,...c.ledger,incidents:c.incidents})),chains:G.world.chains};
     if(FB.sent)log.feedback=fbRecord();
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='mbg-run-'+seedHex('final')+'.json';a.click();};
-  A.restart=function(force){const before=G;rs.apply(this,arguments);if(G!==before||G.phase===0)Object.assign(FB,{rating:0,text:'',sent:false,status:''});};
+  A.restart=function(force){const before=G;rs.apply(this,arguments);if(G!==before||G.phase===0)Object.assign(FB,{rating:0,likert:[0,0,0],comment:'',sent:false,status:''});};
 })();
 /* ---------- Translations ----------
    English source text → Bahasa Indonesia (id). Keys must match the English passed to T() exactly;
@@ -2987,6 +2997,20 @@ const I18N={
 "Progress":{id:"Kemajuan"},
 "Two Years":{id:"Dua Tahun"},
 "Choose a meal":{id:"Pilih menu"},
+"Feedback":{id:"Feedback"},
+"How much did you enjoy The Four-Hour Race?":{id:"Seberapa seru The Four-Hour Race buat Anda?"},
+"{n} star":{id:"{n} bintang"},
+"{n} stars":{id:"{n} bintang"},
+"I felt the weight of {who}'s decisions.":{id:"Saya ikut merasakan beratnya keputusan {who}."},
+"I'd play again to try a different choice.":{id:"Saya mau main lagi untuk mencoba pilihan lain."},
+"I now get why the {h}-hour rule matters.":{id:"Sekarang saya paham kenapa aturan {h} jam itu penting."},
+"{k} of 5":{id:"{k} dari 5"},
+"Totally":{id:"Banget"},
+"Anything else you'd like to tell us? (optional)":{id:"Ada hal lain yang ingin Anda sampaikan? (opsional)"},
+"Answer the four questions above to submit.":{id:"Jawab keempat pertanyaan di atas untuk mengirim."},
+"Submit":{id:"Kirim"},
+"Thanks, {name}!":{id:"Terima kasih, {name}!"},
+"Saved on this device; it will be sent next time you're online.":{id:"Tersimpan di perangkat ini; akan dikirim saat Anda online berikutnya."},
 "Your name":{id:"Nama Anda"},
 "What should we call you?":{id:"Siapa nama Anda?"},
 "Your name or a nickname":{id:"Nama atau nama panggilan Anda"},
@@ -3748,24 +3772,8 @@ const I18N={
 "payback":{id:"balik modal"},
 "Next: {page} →":{id:"Berikutnya: {page} →"},
 "Your feedback":{id:"Masukan Anda"},
-"How much did you enjoy playing?":{id:"Seberapa senang Anda memainkannya?"},
 "Not at all":{id:"Sama sekali tidak"},
-"Not much":{id:"Kurang"},
-"It was OK":{id:"Biasa saja"},
-"Quite a lot":{id:"Cukup senang"},
-"Loved it":{id:"Sangat senang"},
-"Suggestions and feedback":{id:"Saran dan masukan"},
 "optional":{id:"opsional"},
-"What worked, what was confusing, what would you change?":{id:"Apa yang berhasil, apa yang membingungkan, apa yang ingin Anda ubah?"},
-"Pick a rating to send.":{id:"Pilih penilaian untuk mengirim."},
-"Send feedback":{id:"Kirim masukan"},
-"Thank you!":{id:"Terima kasih!"},
-"You rated the game {r} out of 5.":{id:"Anda memberi nilai {r} dari 5."},
-"Your feedback has been sent.":{id:"Masukan Anda sudah terkirim."},
-"It could not be sent just now, but it is saved in this browser.":{id:"Masukan belum bisa dikirim sekarang, tetapi sudah tersimpan di peramban ini."},
-"It is saved in this browser. Download it to share it with the facilitator.":{id:"Masukan tersimpan di peramban ini. Unduh untuk dibagikan kepada fasilitator."},
-"Download feedback (JSON)":{id:"Unduh masukan (JSON)"},
-"Edit my feedback":{id:"Ubah masukan saya"},
 "Y1 Semester 1":{id:"T1 Semester 1"},
 "Y1 Semester 2":{id:"T1 Semester 2"},
 "Y2 Semester 1":{id:"T2 Semester 1"},

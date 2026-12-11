@@ -174,7 +174,7 @@ const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0,notes=0;
 //    the debrief), with no "NaN" or "undefined" in the header, nav or page; and at the end of each semester the run's
 //    "Spent so far" equals the Kitchen finances costs.
 const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));
-  for(const l of['en','id']){A.setLang(l);
+  for(const l of['en','id']){A.setLang(l);Object.assign(FB,{rating:0,likert:[0,0,0],comment:'',sent:false,status:''});  // a fresh form, as after Restart
     const chk=at=>{pages++;const t=['app','hdr','nav'].map(id=>(document.getElementById(id)||{}).innerText||'').join(' ');const m=t.match(/.{0,40}(NaN|undefined).{0,40}/);if(m)bad.push(l+', '+at+': "'+m[0].replace(/\\s+/g,' ')+'"');};
     G.carry={};G.chTimes={};startChapter(0);chk('name');
     const nm=l==='en'?'<img src=x onerror=__xss=1>Ana&"B"':'Tester';  // the name is escaped wherever it is shown (33 characters, under the 40 limit)
@@ -184,7 +184,9 @@ const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>set
     for(let i=0;i<CALIB.length;i++){A.calibAnswer(0);chk('calibration '+(i+1));}
     {const lc=document.querySelector('.levelcard');if(!lc||lc.querySelector('img,script')||window.__xss||!lc.textContent.includes(nm))bad.push(l+', level page: the name is not shown as plain text');}
     A.go();chk('mission');A.startMbg();
-    for(let g=0;g<400;g++){const p=PHASES[G.phase][0],y=G.phase-YEAR_PHASE0;chk(p+(p==='year'?' S'+y:''));if(p==='debrief')break;
+    for(let g=0;g<400;g++){const p=PHASES[G.phase][0],y=G.phase-YEAR_PHASE0;chk(p+(p==='year'?' S'+y:''));
+      if(p==='feedback'){A.fbSubmit();if(FB.sent)bad.push(l+', feedback: submitted with no answers');A.fbRate(3);A.fbLikert(0,2);A.fbLikert(1,4);A.fbSubmit();if(FB.sent)bad.push(l+', feedback: submitted with a statement unanswered');
+        A.fbLikert(2,5);A.fbSubmit();if(!FB.sent)bad.push(l+', feedback: not submitted with every answer');chk('thanks');break;}
       if(p==='setup3'){A.launch();continue;}
       if(p==='year'){if(G.draft&&!(G.ctx&&G.ctx.y===y)){A.commitPlan();continue;}const a=G.anim;
         if(a&&!a.finished){if(a.pending.length){A.simAck(a.pending[0].id);continue;}const q=G.ctx.queue[0];
@@ -193,7 +195,7 @@ const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>set
           A.simSkip();await sl(5);continue;}
         A.go();continue;}
       A.go();}
-    if(PHASES[G.phase][0]!=='debrief')bad.push(l+': the walk did not reach the debrief');}
+    if(PHASES[G.phase][0]!=='feedback')bad.push(l+': the walk did not reach the feedback page');}
   return{bad,pages};})()`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9500 + Math.floor(Math.random() * 400);
