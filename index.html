@@ -156,21 +156,23 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .dhead{display:flex;justify-content:space-between;align-items:baseline;font:var(--t-body-s)}.dcost{color:var(--mute)}
 .dmeal{display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-1);font:var(--t-body-s)}.dmeal .mphoto.sm{width:64px}.dname{flex:1;min-width:0}
 .dadd{display:flex;flex-wrap:wrap;gap:2px;margin-top:var(--sp-1)}.dadd .chip{margin:0;padding:1px 7px;font:var(--t-caption)}
-.mtwrap{display:flex;align-items:center;min-height:0}
-/* Desktop: six identical tiles, 3 x 2, inside the week column's height (the wrapper takes it; the grid sits inside it).
-   Same width, height, square photo crop and text block; the grid is centred vertically when it is shorter than the week. */
-.mtiles{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:var(--sp-2)}
+.mtwrap{position:relative;min-height:0}
+/* Desktop: six identical tiles, 3 x 2, filling exactly the week column's height (the wrapper takes it; the grid sits
+   inside it in two equal rows). Every tile has the same fixed text block, so the photo takes the rest: one shared crop
+   ratio for all six, worked out by the layout from the week's height in each language, so the grid's top meets
+   Monday's and its bottom Friday's. */
+.mtiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
 .mtile{position:relative;display:flex;flex-direction:column;gap:2px;min-height:0;min-width:0;padding:var(--sp-1);border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--panel);cursor:grab;font:var(--t-caption);transition:border-color var(--dur-fast),background var(--dur-fast)}
-.mtile .mphoto.sm{width:100%;aspect-ratio:1/1;flex:none;margin:0 0 2px;border-radius:var(--r-s)}.mtile .mphoto.sm img{width:100%;height:100%;object-fit:cover}
-.mtn{font:var(--t-caption);font-weight:var(--w-demi);min-height:32px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none}
-.mti{color:var(--mute);font-size:11px;line-height:14px;min-height:28px;flex:none}  /* the same two-line block on every tile */
+.mtile .mphoto.sm{width:100%;flex:1 1 0;min-height:0;margin:0 0 2px;border-radius:var(--r-s)}.mtile .mphoto.sm img{width:100%;height:100%;object-fit:cover}
+.mtn{font:var(--t-caption);font-weight:var(--w-demi);height:32px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none}
+.mti{color:var(--mute);font-size:11px;line-height:14px;height:28px;overflow:hidden;flex:none}  /* the same two-line block on every tile */
 .mtf{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--sp-1);flex:none;min-height:16px;margin-top:auto;white-space:nowrap}.mtw{position:absolute;top:calc(var(--sp-1) + 4px);left:calc(var(--sp-1) + 4px);font-size:10px;line-height:14px;padding:0 4px;background:var(--yellow-soft);color:var(--warn);border:1px solid var(--yellow-line);margin:0}  /* on the photo's corner, so the footer keeps one line */
 .mtd summary{cursor:pointer;color:var(--accent);font-size:11px;line-height:14px;font-weight:var(--w-demi);list-style:none}.mtd summary::-webkit-details-marker{display:none}.mtd summary::before{content:'ⓘ ';}
 .mtd .mtp{position:absolute;z-index:6;left:0;right:0;top:100%;margin-top:2px;padding:var(--sp-2);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-s);box-shadow:var(--elev-high);font:var(--t-caption)}.mtd .mtp p{margin:2px 0}
 .mtile:hover{border-color:var(--accent)}.mtile.sel{border-color:var(--accent);background:var(--green-soft);box-shadow:0 0 0 2px var(--green-soft-2)}.mtile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:640px){.mgrid{display:block}.mweek{margin-bottom:var(--sp-2)}
   .mtiles{display:flex;overflow-x:auto;gap:var(--sp-2);position:sticky;bottom:0;z-index:5;background:var(--panel);padding:var(--sp-2) var(--sp-1);margin:0 calc(-1 * var(--sp-1));box-shadow:0 -6px 12px rgba(28,28,28,.08);scroll-snap-type:x proximity}
-  .mtwrap{display:contents}.mtiles{inset:auto auto 0 auto;width:auto}.mti{white-space:normal}.mtn{min-height:0}.mtile{flex:0 0 132px}.mtile .mphoto.sm{flex:none}}
+  .mtwrap{display:contents}.mtiles{inset:auto auto 0 auto;width:auto}.mti{white-space:normal;height:auto}.mtn{height:auto}.mtile .mphoto.sm{flex:none;aspect-ratio:1/1}.mtile{flex:0 0 132px}.mtile .mphoto.sm{flex:none}}
 .mpal{scroll-snap-type:x proximity}
 .dayslot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dayslot.armed td{cursor:copy}.dayslot.over td{background:var(--green-soft-2)}
