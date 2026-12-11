@@ -2294,6 +2294,7 @@ function advanceDays(dd){
   if(a.notes)for(const n of a.notes)if(n.src==='chain'&&!n.fired&&a.day>=n.day)notify(n.key,n.html,n.kind);
   if(a.incs)while(a.incIdx<a.incs.length&&a.incs[a.incIdx].day<=a.day){fireIncident(a.incs[a.incIdx],a.incIdx);a.incIdx++;}
   stepWeather();
+  if(a.notes)for(const n of a.notes)if(n.show&&!n.fired&&n.day<a.day-1)n.fired=true;  // guard: a note that cannot fire never stalls the run
   if(c.stage==='pre'&&a.preIdx<a.preDays.length&&a.day>=a.preDays[a.preIdx]){a.blocked=true;showOverlay();return;}
   if(a.day>=D&&!a.done){a.done=true;a.blocked=true;a.served=c.served;a.spent=c.foodSpend+c.opsSpend+c.oversight+c.eventCost;showOverlay();}
 }
@@ -2313,7 +2314,7 @@ function startWeather(e){
   banner(`${wxIcon(e.type).replace('width="20" height="20"','width="44" height="44"')} ${T(WX_LABEL[e.type])}`,KAB(region(e.rid)),1600);
   if(e.type!=='slide')a.effects.push({rid:e.rid,type:'detour',from:e.day,to:e.day+e.dur});
   for(const kid of e.kids)a.effects.push({rid:e.rid,kid,type:'skip',from:e.day,to:e.day+e.dur});
-  const wk='wx:'+(G.ctx.weather||[]).findIndex(x=>x.day===e.day&&x.rid===e.rid&&x.type===e.type);
+  const wk='wx:'+a.wx.indexOf(e);  // by position: two events can share a type, a regency and a day
   if(e.type==='rain')notify(wk,`${wxIcon('rain')}${day} · ${T('Heavy rain in {kab}: roads are slow and deliveries run late for {n} days.',{kab,n:e.dur})}`,'wx');
   if(e.type==='flood')notify(wk,`${wxIcon('flood')}${day} · ${T(e.kids.length===1?'Flooding in {kab}: {k} kitchen cannot reach its schools for {n} days; the rest drive slowly.':'Flooding in {kab}: {k} kitchens cannot reach their schools for {n} days; the rest drive slowly.',{kab,k:e.kids.length,n:e.dur})}`,'warn');
   if(e.type==='slide')notify(wk,`${wxIcon('slide')}${day} · ${T('Landslide in {kab}: the route from {kid} is blocked for {n} days. Its children go without a meal.',{kab,kid:`<b>${e.kids[0]}</b>`,n:e.dur})}`,'bad');
