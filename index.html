@@ -155,6 +155,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .mcard:hover{border-color:var(--accent)}.mcard.sel{border-color:var(--accent);background:var(--green-soft);box-shadow:0 0 0 2px var(--green-soft-2)}
 .mcard:focus-visible,.dayslot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dayslot.armed td{cursor:copy}.dayslot.over td{background:var(--green-soft-2)}
+.wvill{margin:var(--sp-2) 0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-m)}.wvh{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);font:var(--t-body-s);cursor:pointer}.wvh input{width:18px;height:18px;margin:0}.wvill .row{margin-top:var(--sp-1)}
 .mx{margin-left:auto;flex:none;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--panel);color:var(--mute);font:var(--t-body-m);line-height:1;cursor:pointer}.mx:hover{color:var(--bad);border-color:var(--bad)}
 
 .grow-x{transform-box:fill-box;transform-origin:left;animation:growx .6s ease}@keyframes growx{from{transform:scaleX(0)}}
@@ -2360,7 +2361,7 @@ function showOverlay(){
   else if(a.done&&c.stage==='post'&&c.queue.length){const ev=c.queue[0];html=ovlCard(`${T('End of {p}',{p:periodLabel(c.y)})} · ${plural(c.queue.length,'{n} decision waiting','{n} decisions waiting')}`,EVENT_TEXT[ev.type](ev),ev);}
   else if(a.done){html=`<div class="ovlcard pop"><p class="eyebrow">${T('School day {d} · the semester is over',{d:P('PERIOD_DAYS')})}</p><h2>${T('{p} complete',{p:periodLabel(c.y)})}</h2><div class="kv"><div>${T('Meals served')}<br><b>${num(c.served)}</b></div><div>${T('Spent')}<br><b>${fmtRp(a.spent)}</b></div><div>${T('Children ill')}<br><b>${num(c.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div></div><div class="row" style="margin-top:14px"><button class="right" onclick="A.simDone()">${T('See the semester\'s results →')}</button></div></div>`;}
   else{o.hidden=true;return;}
-  o.innerHTML=html;o.hidden=false;
+  o.innerHTML=html;o.hidden=false;mixedBoxes();
 }
 function applySimEffect(ev,ch){const a=G.anim,d=a.day;
   if(ev.type==='supplier'){if(ch==='skip')a.effects.push({rid:ev.rid,type:'skip',from:d,to:d+P('SUPPLIER_DAYS')});if(ch==='shelf')a.effects.push({rid:ev.rid,type:'shelf',from:d,to:d+P('SUPPLIER_DAYS')});}
@@ -2392,9 +2393,19 @@ function whoByLevel(ev,pk,weak){const lv=LV();
   const tbl=whoTable(ev,pk,weak);if(lv!=='beginner')return tbl;
   const lim=P('HOLD_LIMIT_MIN'),lab={all:'Take everyone',cap:'Fill to your cap',hold:'Hold'};
   return tbl+npcMsg(npcName(CAST.nutritionist),T(CAST.nutritionist.role),whoRows(ev,pk,weak).filter(r=>!r.none).map(r=>T(r.wet>lim?'{opt}: on a rainy day your last run is eaten {m} min after cooking, past the 4-hour limit.':'{opt}: on a rainy day your last run is eaten {m} min after cooking, inside the 4-hour limit.',{opt:T(lab[r.id]),m:Math.round(r.wet)})).join(' '));}
+/* The request's schools grouped by village (from the school's name: "SD Inpres Lelofa" is in Lelofa), each village
+   with its size, the high-malnutrition flag when it applies, and one checkbox that ticks or unticks all its schools
+   (as many as fit under the cap, in list order); each school can still be ticked on its own. */
+const schoolVillage=name=>name.replace(/^(SDN|SD Inpres)\s+/,'').replace(/\s+\d+$/,'');
+function whoVillages(ev){const out=[];ev.schools.forEach((x,i)=>{const v=schoolVillage(x.name);let g=out.find(o=>o.v===v);if(!g)out.push(g={v,ix:[]});g.ix.push(i);});return out;}
 function whoPicker(ev,pk){const room=Math.max(0,pk.cap-pk.load),pick=whoTicked(ev),t=sum(pick.map(i=>ev.schools[i].n)),left=room-t;
   const off=i=>!pick.includes(i)&&ev.schools[i].n>left,blocked=ev.schools.some((_,i)=>off(i));
-  return`<details class="whopick" open><summary>${T('If you fill to your cap: which schools? {t} of {r} places ticked.',{t:num(t),r:num(room)})}</summary><div class="row">${ev.schools.map((x,i)=>`<label class="chip ${pick.includes(i)?'on':''} ${off(i)?'dis':''}"><input type="checkbox" ${pick.includes(i)?'checked':''} ${off(i)?'disabled':''} onchange="A.whoPick(${i})"> ${x.name} · ${num(x.n)}${whoMal(ev,i)?` <span class="tag">${T('high malnutrition')}</span>`:''}</label>`).join('')}</div>${blocked?`<p class="mute hint">${T('Greyed-out schools have more children than the {n} places left under your cap.',{n:num(left)})}</p>`:''}</details>`;}
+  const group=g=>{const n=sum(g.ix.map(i=>ev.schools[i].n)),on=g.ix.filter(i=>pick.includes(i)).length,all=on===g.ix.length,dis=!on&&g.ix.every(off),mal=g.ix.some(i=>whoMal(ev,i));
+    return`<div class="wvill"><label class="wvh"><input type="checkbox" ${all?'checked':''} ${on&&!all?'data-mixed="1"':''} ${dis?'disabled':''} aria-label="${esc(T('All schools in {v}',{v:g.v}))}" onchange="A.whoVillage([${g.ix.join(',')}])"> <b>${esc(g.v)}</b> · ${plural(g.ix.length,'{n} school','{n} schools')} · ${T('{n} children',{n:num(n)})}${mal?` <span class="tag">${T('high malnutrition')}</span>`:''}</label>
+<div class="row">${g.ix.map(i=>{const x=ev.schools[i];return`<label class="chip ${pick.includes(i)?'on':''} ${off(i)?'dis':''}"><input type="checkbox" ${pick.includes(i)?'checked':''} ${off(i)?'disabled':''} aria-label="${esc(x.name+', '+T('{n} children',{n:num(x.n)}))}" onchange="A.whoPick(${i})"> ${x.name} · ${num(x.n)}</label>`;}).join('')}</div></div>`;};
+  return`<details class="whopick" open><summary>${T('If you fill to your cap: which schools? {t} of {r} places ticked.',{t:num(t),r:num(room)})}</summary>${whoVillages(ev).map(group).join('')}${blocked?`<p class="mute hint">${T('Greyed-out schools have more children than the {n} places left under your cap.',{n:num(left)})}</p>`:''}</details>`;}
+/* A village checkbox shown part-ticked (some of its schools ticked) is set after each render. */
+const mixedBoxes=()=>{if(typeof document!=='undefined')document.querySelectorAll('input[data-mixed]').forEach(e=>{e.indeterminate=true;});};
 const EVENT_TEXT={
   supplier:ev=>{return{title:T('Supplier failure: {kab}',{kab:KAB(region(ev.rid))}),body:T('A regional wholesaler has stopped delivering staples for about four weeks. Cooperatives can cover fresh produce only.'),
     opts:[['shelf',T('Serve the sealed emergency pack (biscuits + UHT milk) on affected days')],['spot',T('Buy on the spot market at whatever price it takes')],['skip',T('Stop service in the affected kitchens until supply resumes')]]};},
@@ -2560,6 +2571,12 @@ const A={
   whoPick(i){const c=G.ctx,ev=c&&c.queue[0];if(viewing()||!ev||ev.type!=='whoeats')return;const pk=playerKitchen(),room=Math.max(0,pk.cap-pk.load);
     let pick=whoTicked(ev);if(pick.includes(i))pick=pick.filter(x=>x!==i);else if(sum(pick.map(j=>ev.schools[j].n))+ev.schools[i].n<=room)pick.push(i);
     ev.pick=pick.length?pick:[-1];if(G.anim&&!G.anim.finished)showOverlay();else render();},
+  /* A village's checkbox: all its schools ticked → untick them all; otherwise tick its unticked schools in list order
+     while they fit under the cap. */
+  whoVillage(ix){const c=G.ctx,ev=c&&c.queue[0];if(viewing()||!ev||ev.type!=='whoeats')return;const pk=playerKitchen(),room=Math.max(0,pk.cap-pk.load);
+    let pick=whoTicked(ev);if(ix.every(i=>pick.includes(i)))pick=pick.filter(i=>!ix.includes(i));
+    else for(const i of ix)if(!pick.includes(i)&&sum(pick.map(j=>ev.schools[j].n))+ev.schools[i].n<=room)pick.push(i);
+    ev.pick=pick.length?pick:[-1];if(G.anim&&!G.anim.finished)showOverlay();else render();},
   pickRun(i){G.ui.activeRun=i;render();},
   /* Assigning a meal moves the cursor to the next school day. */
   /* Weekly menu palette: select a card (again to unselect), place it on a day (a drop places the dragged card), or
@@ -2609,6 +2626,7 @@ function render(){
   G.lastKey=key;
   if($('xpl'))mountExplainer();else if(typeof XPL!=='undefined'&&(XPL.playing||XPL.i>=0)){xplStopTimers();XPL.playing=false;}
   if($('simroot'))mountSim();
+  mixedBoxes();
   if(G.cuPending){G.cuPending=false;runCountUps();}
 }
 if(typeof document!=='undefined')document.addEventListener('keydown',e=>{if(e.key==='Escape'&&G&&G.ui&&G.ui.regModal)A.closeRegency();});
@@ -2891,6 +2909,10 @@ const I18N={
 "Progress":{id:"Kemajuan"},
 "Two Years":{id:"Dua Tahun"},
 "Choose a meal":{id:"Pilih menu"},
+"All schools in {v}":{id:"Semua sekolah di {v}"},
+"{n} school":{id:"{n} sekolah"},
+"{n} schools":{id:"{n} sekolah"},
+"{n} children":{id:"{n} anak"},
 "Is the food still safe when children eat it?":{id:"Apakah makanan masih aman saat dimakan anak?"},
 "Cooked food left at room temperature stays safe only for a while. The longer it waits, the more germs grow.":{id:"Makanan matang di suhu ruang hanya aman untuk sementara. Makin lama menunggu, makin banyak kuman tumbuh."},
 "What is this?":{id:"Apa ini?"},
