@@ -2583,7 +2583,12 @@ const A={
   simDone(){const a=G.anim;a.finished=true;a.loop=false;G.cuPending=true;render();},
   choose(id){if(viewing()||whoUnticked(G.ctx&&G.ctx.queue[0],id))return;resolveEvent(id);render();},
   toggleDims(){G.showDims=!G.showDims;render();},
-  restart(force){if(force||typeof confirm==='undefined'||confirm(T('Restart from the brief? This run will be lost.'))){if(G.anim)G.anim.loop=false;resetGame();levelPrefill();render();}},
+  /* Restart: back to the intro, which plays again from the start with narration (still skippable); the level is kept
+     (no retake), so its Next goes to the level page, then the mission and Semester 1. The open attempt's minutes are
+     added to the stage's total first. */
+  restart(force){if(force||typeof confirm==='undefined'||confirm(T('Restart from the introduction? This run will be lost.'))){if(G.anim)G.anim.loop=false;
+    const t=G.chTimes[G.chapter];if(t&&t.start){t.acc=(t.acc||0)+((t.end||Date.now())-t.start);t.start=null;t.end=null;}
+    XPL.i=-1;startChapter(0);A.xplPlay();}},
   downloadLog(){const log={decisions:G.dec,plans:G.plans,events:G.eventLog,ledger:G.results.map(c=>({y:c.y,seed:c.seed,...c.ledger,incidents:c.incidents})),chains:G.world.chains};
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='mbg-run-'+seedHex('final')+'.json';a.click();},
 };
@@ -3313,7 +3318,7 @@ const I18N={
 "{n} of your {b} incidents happened with food inside its safe window. A baseline risk remains even when holding is safe.":{id:"{n} dari {b} insiden Anda terjadi saat makanan masih di dalam jendela amannya. Risiko dasar tetap ada meski waktu tunggu aman."},
 "Your one incident happened with food inside its safe window. A baseline risk remains even when holding is safe.":{id:"Satu-satunya insiden Anda terjadi saat makanan masih di dalam jendela amannya. Risiko dasar tetap ada meski waktu tunggu aman."},
 "No kitchen was suspended.":{id:"Tidak ada dapur yang dihentikan."},
-"Restart from the brief? This run will be lost.":{id:"Mulai ulang dari pengarahan? Permainan ini akan hilang."},
+"Restart from the introduction? This run will be lost.":{id:"Mulai ulang dari pengantar? Permainan ini akan hilang."},
 "{n} run":{id:"{n} putaran"},
 "{n} decision waiting":{id:"{n} keputusan menunggu"},
 "{n} decisions waiting":{id:"{n} keputusan menunggu"},
