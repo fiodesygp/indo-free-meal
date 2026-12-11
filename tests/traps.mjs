@@ -83,6 +83,9 @@ try {
     if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
   });
   await send('Runtime.enable'); await send('Page.enable');
+  // Never reach the real feedback endpoint: fetch is replaced by a recorder (window.__sent), and Google script hosts are blocked.
+  await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*script.google.com*', '*script.googleusercontent.com*'] });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__sent=[];window.fetch=function(u,o){window.__sent.push({url:String(u),opts:o||{}});return Promise.resolve({ok:true,type:"opaque"});};' });
   await send('Page.navigate', { url: pathToFileURL(join(ROOT, 'index.html')).href });
   for (let k = 0; k < 50; k++) { const r = await send('Runtime.evaluate', { expression: '!!(window.MBG&&window.decisionVector)', returnByValue: true }); if (r.result.result.value) break; await sleep(200); }
   const r = await send('Runtime.evaluate', { expression: `(${IN_PAGE})(${N},${CRN},${JSON.stringify(PAIRS)},${JSON.stringify(TRIO)})`, awaitPromise: true, returnByValue: true, timeout: 600000 });

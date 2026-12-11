@@ -174,12 +174,36 @@ const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0,notes=0;
 //    the debrief), with no "NaN" or "undefined" in the header, nav or page; and at the end of each semester the run's
 //    "Spent so far" equals the Kitchen finances costs.
 const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));
-  for(const l of['en','id']){A.setLang(l);
+  for(const l of['en','id']){A.setLang(l);Object.assign(FB,{rating:0,likert:[0,0,0],comment:'',sent:false,status:''});  // a fresh form, as after Restart
     const chk=at=>{pages++;const t=['app','hdr','nav'].map(id=>(document.getElementById(id)||{}).innerText||'').join(' ');const m=t.match(/.{0,40}(NaN|undefined).{0,40}/);if(m)bad.push(l+', '+at+': "'+m[0].replace(/\\s+/g,' ')+'"');};
-    G.carry={};G.chTimes={};startChapter(0);chk('intro');A.go();chk('calibration');
+    G.carry={};G.chTimes={};startChapter(0);chk('name');
+    const nm=l==='en'?'<img src=x onerror=__xss=1>Ana&"B"':'Tester';  // the name is escaped wherever it is shown (33 characters, under the 40 limit)
+    if(!document.querySelector('.row.nav button.right').disabled)bad.push(l+', name page: Continue is open before a name is entered');
+    G.ui.nameDraft='   ';A.setName();if(PHASES[G.phase][0]!=='name')bad.push(l+', name page: a blank name was accepted');
+    G.ui.nameDraft=nm;A.setName();chk('intro');A.go();chk('calibration');
     for(let i=0;i<CALIB.length;i++){A.calibAnswer(0);chk('calibration '+(i+1));}
+    {const lc=document.querySelector('.levelcard');if(!lc||lc.querySelector('img,script')||window.__xss||!lc.textContent.includes(nm))bad.push(l+', level page: the name is not shown as plain text');}
     A.go();chk('mission');A.startMbg();
-    for(let g=0;g<400;g++){const p=PHASES[G.phase][0],y=G.phase-YEAR_PHASE0;chk(p+(p==='year'?' S'+y:''));if(p==='debrief')break;
+    for(let g=0;g<400;g++){const p=PHASES[G.phase][0],y=G.phase-YEAR_PHASE0;chk(p+(p==='year'?' S'+y:''));
+      if(p==='feedback'){A.fbSubmit();if(FB.sent)bad.push(l+', feedback: submitted with no answers');A.fbRate(3);A.fbLikert(0,2);A.fbLikert(1,4);A.fbSubmit();if(FB.sent)bad.push(l+', feedback: submitted with a statement unanswered');
+        A.fbLikert(2,5);window.__sent.length=0;A.fbSubmit();if(!FB.sent)bad.push(l+', feedback: not submitted with every answer');chk('thanks');
+        await sl(60);await flushOutbox();A.fbSubmit();await flushOutbox();  // a second Submit or flush sends nothing more
+        const S=window.__sent,o=S[0]&&S[0].opts;
+        if(S.length!==1)bad.push(l+', feedback: sent '+S.length+' times');
+        else{if(S[0].url!==FEEDBACK_ENDPOINT||o.method!=='POST'||o.mode!=='no-cors'||!/text\\/plain/.test((o.headers||{})['Content-Type']))bad.push(l+', feedback: wrong request '+JSON.stringify({url:S[0].url,method:o.method,mode:o.mode,h:o.headers}));
+          const fbCheck=(rec,want)=>{const bad=[],ty=(k,t)=>{const v=rec[k];if(t==='array'?!Array.isArray(v):t==='int'?!Number.isInteger(v):typeof v!==t)bad.push(k+':'+(Array.isArray(v)?'array':typeof v));};
+  [['token','string'],['client_id','string'],['submitted_at','string'],['app_version','string'],['lang','string'],['name','string'],['level','string'],['calib_score','int'],['calib_answers','array'],
+   ['rating','int'],['likert_1','int'],['likert_2','int'],['likert_3','int'],['comment','string'],['reflect_sent_to','string'],['reflect_whose_name','string'],['who_eats','array'],['suggested_week','string'],
+   ['ledger','array'],['meals_missed','number'],['children_ill','number'],['ratna_suspended','boolean'],['minutes_played','number']].forEach(([k,t])=>ty(k,t));
+  if(rec.token!==FEEDBACK_TOKEN)bad.push('token value');if(isNaN(Date.parse(rec.submitted_at)))bad.push('submitted_at not ISO');
+  if(rec.ledger&&rec.ledger.length!==4)bad.push('ledger has '+rec.ledger.length+' semesters');
+  if(rec.ledger&&rec.ledger.some(x=>['semester','reach','nutrition','delivered','food_safety','children_ill','meals_missed'].some(k=>typeof x[k]!=='number')))bad.push('ledger entry types');
+  if(rec.who_eats&&(!rec.who_eats.length||rec.who_eats.some(x=>typeof x.semester!=='number'||typeof x.from!=='string'||typeof x.answer!=='string'||!Array.isArray(x.schools))))bad.push('who_eats entries');
+  for(const k in want)if(JSON.stringify(rec[k])!==JSON.stringify(want[k]))bad.push(k+' = '+JSON.stringify(rec[k])+', expected '+JSON.stringify(want[k]));
+  return bad;};
+          fbCheck(JSON.parse(o.body),{name:nm,rating:3,likert_1:2,likert_2:4,likert_3:5,lang:l}).forEach(b=>bad.push(l+', payload: '+b));}
+        if(outbox().length)bad.push(l+', feedback: '+outbox().length+' record(s) left in the outbox');
+        break;}
       if(p==='setup3'){A.launch();continue;}
       if(p==='year'){if(G.draft&&!(G.ctx&&G.ctx.y===y)){A.commitPlan();continue;}const a=G.anim;
         if(a&&!a.finished){if(a.pending.length){A.simAck(a.pending[0].id);continue;}const q=G.ctx.queue[0];
@@ -188,7 +212,7 @@ const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>set
           A.simSkip();await sl(5);continue;}
         A.go();continue;}
       A.go();}
-    if(PHASES[G.phase][0]!=='debrief')bad.push(l+': the walk did not reach the debrief');}
+    if(PHASES[G.phase][0]!=='feedback')bad.push(l+': the walk did not reach the feedback page');}
   return{bad,pages};})()`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9500 + Math.floor(Math.random() * 400);
@@ -209,6 +233,9 @@ try {
     if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
   });
   await send('Runtime.enable'); await send('Page.enable');
+  // Never reach the real feedback endpoint: fetch is replaced by a recorder (window.__sent), and Google script hosts are blocked.
+  await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*script.google.com*', '*script.googleusercontent.com*'] });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__sent=[];window.fetch=function(u,o){window.__sent.push({url:String(u),opts:o||{}});return Promise.resolve({ok:true,type:"opaque"});};' });
   const load = async () => {
     await send('Page.navigate', { url: pathToFileURL(join(ROOT, 'index.html')).href });
     for (let k = 0; k < 50; k++) { const r = await send('Runtime.evaluate', { expression: '!!(window.MBG&&window.forecast)&&document.readyState==="complete"', returnByValue: true }); if (r.result.result.value) break; await sleep(200); }
