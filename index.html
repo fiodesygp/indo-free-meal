@@ -149,29 +149,28 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .opt:hover .tray{transform:rotate(-1.5deg) scale(1.02)}
 .tray.sm{width:72px;margin:0;flex:none}.thumbcell{display:flex;gap:10px;align-items:center}
 .opts.menus{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
-.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:var(--sp-4);align-items:stretch;margin:var(--sp-2) 0}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-4);align-items:stretch;margin:var(--sp-2) 0}
 .mweek{display:flex;flex-direction:column;gap:var(--sp-2)}
 .dayslot{padding:var(--sp-2) var(--sp-3);border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--panel);cursor:pointer;transition:background var(--dur-fast),border-color var(--dur-fast)}
 .dayslot.active{background:var(--green-soft)}.dayslot.armed{cursor:copy;border-style:dashed}.dayslot.over{background:var(--green-soft-2);border-color:var(--accent);border-style:solid}
 .dhead{display:flex;justify-content:space-between;align-items:baseline;font:var(--t-body-s)}.dcost{color:var(--mute)}
 .dmeal{display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-1);font:var(--t-body-s)}.dmeal .mphoto.sm{width:64px}.dname{flex:1;min-width:0}
-.dadd{display:flex;flex-wrap:wrap;gap:2px;margin-top:var(--sp-1)}.dadd .chip{margin:0}
-.mtwrap{position:relative;min-height:0}
-/* Desktop: the tiles fill exactly the week's height (the wrapper takes the week column's height; the grid sits inside
-   it), in rows of 3 · 2 · 2 with no empty cell; tiles in a row share one height. */
-.mtiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,auto);align-content:stretch;gap:var(--sp-2)}
-.mtile{grid-column:span 3;position:relative;display:flex;flex-direction:column;gap:2px;min-height:0;min-width:0;padding:var(--sp-1);border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--panel);cursor:grab;font:var(--t-caption);transition:border-color var(--dur-fast),background var(--dur-fast)}
-.mtile:nth-child(-n+3){grid-column:span 2}
-.mtile .mphoto.sm{width:100%;aspect-ratio:3/2;flex:1 0 auto;margin:0 0 2px;border-radius:var(--r-s)}.mtile .mphoto.sm img{width:100%;height:100%;object-fit:cover}
+.dadd{display:flex;flex-wrap:wrap;gap:2px;margin-top:var(--sp-1)}.dadd .chip{margin:0;padding:1px 7px;font:var(--t-caption)}
+.mtwrap{display:flex;align-items:center;min-height:0}
+/* Desktop: six identical tiles, 3 x 2, inside the week column's height (the wrapper takes it; the grid sits inside it).
+   Same width, height, square photo crop and text block; the grid is centred vertically when it is shorter than the week. */
+.mtiles{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:var(--sp-2)}
+.mtile{position:relative;display:flex;flex-direction:column;gap:2px;min-height:0;min-width:0;padding:var(--sp-1);border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--panel);cursor:grab;font:var(--t-caption);transition:border-color var(--dur-fast),background var(--dur-fast)}
+.mtile .mphoto.sm{width:100%;aspect-ratio:1/1;flex:none;margin:0 0 2px;border-radius:var(--r-s)}.mtile .mphoto.sm img{width:100%;height:100%;object-fit:cover}
 .mtn{font:var(--t-caption);font-weight:var(--w-demi);min-height:32px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none}
-.mti{color:var(--mute);font-size:11px;line-height:14px;letter-spacing:-.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
-.mtf{display:flex;align-items:center;gap:var(--sp-1);flex:none;min-height:16px;margin-top:auto}.mtw{font-size:10px;line-height:14px;padding:0 var(--sp-1);background:var(--yellow-soft);color:var(--warn);margin:0}
+.mti{color:var(--mute);font-size:11px;line-height:14px;min-height:28px;flex:none}  /* the same two-line block on every tile */
+.mtf{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--sp-1);flex:none;min-height:16px;margin-top:auto;white-space:nowrap}.mtw{position:absolute;top:calc(var(--sp-1) + 4px);left:calc(var(--sp-1) + 4px);font-size:10px;line-height:14px;padding:0 4px;background:var(--yellow-soft);color:var(--warn);border:1px solid var(--yellow-line);margin:0}  /* on the photo's corner, so the footer keeps one line */
 .mtd summary{cursor:pointer;color:var(--accent);font-size:11px;line-height:14px;font-weight:var(--w-demi);list-style:none}.mtd summary::-webkit-details-marker{display:none}.mtd summary::before{content:'ⓘ ';}
 .mtd .mtp{position:absolute;z-index:6;left:0;right:0;top:100%;margin-top:2px;padding:var(--sp-2);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-s);box-shadow:var(--elev-high);font:var(--t-caption)}.mtd .mtp p{margin:2px 0}
 .mtile:hover{border-color:var(--accent)}.mtile.sel{border-color:var(--accent);background:var(--green-soft);box-shadow:0 0 0 2px var(--green-soft-2)}.mtile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:640px){.mgrid{display:block}.mweek{margin-bottom:var(--sp-2)}
   .mtiles{display:flex;overflow-x:auto;gap:var(--sp-2);position:sticky;bottom:0;z-index:5;background:var(--panel);padding:var(--sp-2) var(--sp-1);margin:0 calc(-1 * var(--sp-1));box-shadow:0 -6px 12px rgba(28,28,28,.08);scroll-snap-type:x proximity}
-  .mtwrap{display:contents}.mtiles{inset:auto auto 0 auto}.mti{white-space:normal}.mtn{min-height:0}.mtile{flex:0 0 132px}.mtile .mphoto.sm{flex:none}}
+  .mtwrap{display:contents}.mtiles{inset:auto auto 0 auto;width:auto}.mti{white-space:normal}.mtn{min-height:0}.mtile{flex:0 0 132px}.mtile .mphoto.sm{flex:none}}
 .mpal{scroll-snap-type:x proximity}
 .dayslot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dayslot.armed td{cursor:copy}.dayslot.over td{background:var(--green-soft-2)}
@@ -942,11 +941,13 @@ const MENUS = {
   // ADDED beyond the record's six so the dominant-menu check has a candidate.
   M7:{name:'Dry sweet tempeh · crackers · orange (standard dry pack)',local:'Tempe orek kering · kerupuk · jeruk',comps:['nasi','tempeOrek','kerupuk','jeruk'],cost:6300,kcal:470,protein:12,fit:0.62,psrc:'plant',added:true},
 };
-const MENU_IDS = ['M1','M2','M3','M4','M5','M6','M7'];
+/* The menus a player can choose: six (fried mackerel, M4, overlapped most with fried chicken). M4 stays in MENUS: the
+   neighbours' fixed week (NPC_WEEK) and the price event's "switch to the fish menu" still use it. */
+const MENU_IDS = ['M1','M2','M3','M5','M6','M7'];
 /* The suggested week (design choice, not data): the scenario base week, varied, with one fragile day (Friday's sweet
    tempeh). It pre-fills the Menu page the first time the player opens it, and the trap scenarios start from it
    (BASE_DEC). Not the safest week: neither the dry pack nor fried chicken every day. */
-const SUGGESTED_WEEK=[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}];
+const SUGGESTED_WEEK=[{m:'M1',a:'wholeFruit'},{m:'M1',a:'wholeFruit'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}];
 const ADDONS = {
   _src:{cost:'sourced via record (estimate splits)',kcal:'estimate',protein:'estimate',fit:'estimate'},
   none:{short:'None',hint:'No add-on',name:'No add-on',cost:0,kcal:0,protein:0,fit:0,comp:null},
@@ -3834,10 +3835,10 @@ const SCENARIOS={
   cheapPatchFixed:{label:'Cheap patch, control (corrective plan)',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none'}),choose:{incident:'corrective',whoeats:'cap'}},
   dryPack:{label:'Dominant menu: dry pack everywhere',dec:{menu:[0,1,2,3,4].map(()=>({m:'M7',a:'none'}))},choose:{whoeats:'cap'}},
   // Control: a varied week that stays inside its safe windows (Friday M3, not the fragile M5), so it tests uptake, not safety.
-  variedMenu:{label:'Dominant menu, control: varied',dec:{menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M3',a:'none'}]},choose:{whoeats:'cap'}},
+  variedMenu:{label:'Dominant menu, control: varied',dec:{menu:[{m:'M1',a:'wholeFruit'},{m:'M7',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M3',a:'none'}]},choose:{whoeats:'cap'}},
   // Incidents inside the safe window: every run held inside λ (a sturdy week, four vehicles so one run, nearest schools
   // last), but no QA checks and no training. Only the base rate (HAZARD_BASE) applies: rare, not zero (about 10%).
-  safeWindow:{label:'Incidents inside the safe window (holds inside λ, no QA, no training)',dec:{menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M3',a:'none'}],fleet:4,delivery:{batch:'single',lastRun:'nearest'}},plan:y=>({qa:'none',training:{[PLAYER_RID]:false}}),choose:{whoeats:'cap',incident:'corrective'}},
+  safeWindow:{label:'Incidents inside the safe window (holds inside λ, no QA, no training)',dec:{menu:[{m:'M1',a:'wholeFruit'},{m:'M7',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M3',a:'none'}],fleet:4,delivery:{batch:'single',lastRun:'nearest'}},plan:y=>({qa:'none',training:{[PLAYER_RID]:false}}),choose:{whoeats:'cap',incident:'corrective'}},
 };
 function autoplay(scn){
   G.chapter=5;resetGame();setChapter(5);G.dec=Object.assign(clone(BASE_DEC),clone(scn.dec||{}));initWorld();G.phase=YEAR_PHASE0+1;
