@@ -48,6 +48,10 @@ const IN_PAGE = async () => {
     for (const [k, scn] of Object.entries(M.SCENARIOS)) {
       const r = M.autoplay(scn);
       const G = M.G;
+      // The case moment: the sweep and the first "who eats" request come in Semester 2, never in Semester 1.
+      const who = G.eventLog.filter(e => e.type === 'whoeats');
+      if (G.world.sweepY !== 2) fail.push(`scenario "${k}": the sweep is in Semester ${G.world.sweepY}`);
+      if (!who.length || who[0].y !== 2 || who.some(e => e.y < 2)) fail.push(`scenario "${k}": the first request is in Semester ${who.length ? who[0].y : 'none'}`);
       runs[lv][k] = JSON.stringify({ r, ledger: G.results.map(c => c.ledger), seeds: G.results.map(c => c.seed),
         events: G.eventLog, incidents: G.results.map(c => c.incidents) });
     }
@@ -56,14 +60,16 @@ const IN_PAGE = async () => {
   for (const k of Object.keys(M.SCENARIOS)) for (const lv of LEVELS.slice(1))
     if (runs[lv][k] !== runs.beginner[k]) fail.push(`scenario "${k}": results differ between beginner and ${lv}`);
 
-  // 3. Forecast: Stage 3 set-up and a semester plan, and Stage 1's plan.
+  // 3. Forecast: the set-up pages and a semester plan.
   const spy = { dv: 0, rnd: 0 };
   const dv0 = window.decisionVector, rnd0 = Math.random;
   const forecasts = {};
   for (const lv of LEVELS) {
     trapLevel(); value = lv;
-    M.startChapter(5);  // Stage 2 with this level's pre-fill, then the same decisions for every level
+    M.startChapter(5);  // the two years with this level's pre-fill, then the same decisions for every level
     const G = M.G;
+    if (!G.dec.menu.every(d => d.m === null)) fail.push(`the week does not start empty at "${lv}"`);  // no meal pre-selected
+    reads = 0; if (window.forecast() !== null) fail.push(`forecast ran on an empty week at "${lv}"`);
     Object.assign(G.dec, JSON.parse(JSON.stringify({ fleet: 4,
       menu: [{ m: 'M2', a: 'cutFruit' }, { m: 'M1', a: 'none' }, { m: 'M3', a: 'none' }, { m: 'M5', a: 'sambal' }, { m: 'M7', a: 'none' }], delivery: { batch: 'single', lastRun: 'farthest' } })));
     const out = [];
@@ -76,11 +82,9 @@ const IN_PAGE = async () => {
         if (reads) fail.push(`forecast read the level at "${lv}"`);
         if (JSON.stringify(G.dec) !== before) fail.push(`forecast changed the decisions at "${lv}"`);
       }
-      M.startChapter(3); reads = 0;
-      if (window.forecast() !== null) fail.push(`Stage 1 forecast ran before a plan was chosen at "${lv}"`);  // nothing pre-selected
-      Object.assign(M.G.wu.plan, { runs: 3, runMenu: [{ m: 'M2', a: 'none' }, { m: 'M1', a: 'none' }, { m: 'M7', a: 'none' }, { m: null, a: 'none' }] });
-      out.push(window.forecast());
-      if (reads) fail.push(`Stage 1 forecast read the level at "${lv}"`);
+      // The meter's schools on each run add up to the run's portions (runSchools splits a school across runs).
+      for (const f of out) { const sch = window.runSchools(f.rows, f.lastRun);
+        f.rows.forEach((r, i) => { const n = (sch[i] || []).reduce((t, x) => t + x.n, 0); if (n !== r.portions) fail.push(`run ${i + 1} lists ${n} children for ${r.portions} portions at "${lv}"`); }); }
     } finally { window.decisionVector = dv0; Math.random = rnd0; }
     forecasts[lv] = JSON.stringify(out);
   }
