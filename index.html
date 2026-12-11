@@ -137,9 +137,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .tl{width:100%;display:block;margin-top:6px}
 .runrow{cursor:pointer;transition:background .12s}.runrow:hover td{background:#F3FAF4}.runrow.active td{background:#E6F6E8}
 .hero{border-top:4px solid var(--accent)}.eyebrow{text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:var(--mute);margin:0 0 4px}
-.bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bgrid .wide{grid-column:span 2}@media(max-width:700px){.bgrid{grid-template-columns:1fr}.bgrid .wide{grid-column:auto}}
-.bitem{transition:transform .15s,box-shadow .15s;margin:0}.bitem:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(28,28,28,.07)}
-.bitem .big{font-size:34px;font-weight:700;color:var(--accent);line-height:1}.bitem h3{margin:6px 0 4px}.bitem p{margin:0 0 6px}
+
+
+
 .clock{width:100%;max-width:560px;display:block}
 /* ---- v3: navigation, trays, animated year ---- */
 .nav{margin-top:16px}.nav .back{padding:7px 14px}
@@ -149,7 +149,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .opt:hover .tray{transform:rotate(-1.5deg) scale(1.02)}
 .tray.sm{width:72px;margin:0;flex:none}.thumbcell{display:flex;gap:10px;align-items:center}
 .opts.menus{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
-.grow{transform-box:fill-box;transform-origin:bottom;animation:growy .6s ease}@keyframes growy{from{transform:scaleY(0)}}
+
 .grow-x{transform-box:fill-box;transform-origin:left;animation:growx .6s ease}@keyframes growx{from{transform:scaleX(0)}}
 .simhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .simctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -183,7 +183,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 /* ===== Asphalt Aloha theme layer: overrides everything above ===== */
 body{font:var(--t-body-s);background:var(--bg);color:var(--ink)}
 h1,.brand h1{font:var(--t-title-s)}
-h1,h2,h3,h4,.hero h2,.bitem .big,.kv b,.hud b,.pair .dims b,.rank-chip b,button{letter-spacing:var(--track-display)}
+h1,h2,h3,h4,.hero h2,.kv b,.hud b,.pair .dims b,.rank-chip b,button{letter-spacing:var(--track-display)}
 h2{font:var(--t-title-m);margin:0 0 var(--sp-2)}
 h3{font:var(--t-title-s);margin:var(--sp-5) 0 var(--sp-2)}
 h4,.opt h4{font:var(--t-title-xs);margin:0 0 var(--sp-1)}
@@ -191,7 +191,7 @@ b,strong{font-weight:var(--w-demi)}
 i,em,.local{font-style:normal}
 .lead{font:var(--t-body-m);color:var(--mute);margin:0 0 var(--sp-4)}
 .eyebrow,.steps span,th,.pair .t,.legend,.trackl,.hud small,.ctl small,.local,.pair .dims,#infopop .lab{font:var(--t-caption)}
-.hero h2{font:var(--t-hero);margin-bottom:var(--sp-3)}.bitem p{font:var(--t-body-m)}
+.hero h2{font:var(--t-hero);margin-bottom:var(--sp-3)}
 .ctl>span{font:var(--t-body-s);font-weight:var(--w-demi);color:var(--ink)}
 .eyebrow,.pair .t,th{text-transform:uppercase;letter-spacing:.06em}
 .opt p,table,.kv,.note,.fixed,.chain,.toast,details summary,#infopop .th{font:var(--t-body-s)}
@@ -232,7 +232,7 @@ table{font:var(--t-body-s)}th,td{padding:var(--sp-2)}
 .rank-chip{border-radius:var(--r-m);border:1px solid var(--line);border-left-width:6px;padding:var(--sp-2) var(--sp-3);background:var(--panel)}
 .rank-chip:hover{box-shadow:var(--elev-high)}
 .rank-chip.delivered{border-left-color:var(--green-brand)}.rank-chip b{font:var(--t-title-m);color:var(--green-ink)}
-.bitem .big{font:var(--t-title-l);color:var(--green-ink)}
+
 .hero{border-top:0;background:linear-gradient(0deg,var(--panel) 70%,var(--green-soft))}
 .prov circle{stroke:var(--green-ink)}.prov.on circle{fill:var(--green-brand);stroke:var(--green-ink)}
 .prov text{font:var(--t-caption);font-weight:var(--w-demi)}
@@ -295,8 +295,8 @@ h2 .info{vertical-align:6px}.pair .t .info{width:16px;height:16px;font-size:12px
 .tleg{list-style:none;padding:0;margin:var(--sp-2) 0 var(--sp-2);font:var(--t-body-s)}.tleg li{margin:2px 0}.tleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
 .aims{margin:0;padding-left:18px;font:var(--t-body-s)}.aims li{margin:2px 0}
 .four{margin:var(--sp-6) 0 var(--sp-3)}
-.bhead{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-1)}
-.bicon{flex:none;transition:transform var(--dur) var(--ease)}.bitem:hover .bicon{transform:rotate(-8deg) scale(1.06)}
+
+.bicon{flex:none;transition:transform var(--dur) var(--ease)}
 /* Menu photos */
 .mphoto{position:relative;margin:calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1)) var(--sp-2);border-radius:var(--r-m);overflow:hidden;background:#EEF0F1}
 .mphoto img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;transition:transform var(--dur-slow) var(--ease)}
@@ -412,7 +412,7 @@ h2 .info{vertical-align:6px}.pair .t .info{width:16px;height:16px;font-size:12px
 .herotitle{display:flex;align-items:center;gap:var(--sp-4)}
 .herotitle h2{margin:0}.herotitle .eyebrow{margin:0 0 var(--sp-1)}
 .kicker{font:var(--t-title-xs);color:var(--green-ink);margin:0}
-.tagline{font:var(--t-title-s);letter-spacing:var(--track-display);margin:var(--sp-4) 0 var(--sp-2);color:var(--ink)}
+
 @media (max-width:600px){.logo.big{width:64px;height:64px}.brandmark small{display:none}}
 .robanner{position:sticky;top:var(--sp-2);z-index:4;display:flex;align-items:center;gap:var(--sp-3);background:#1C1C1C;color:#fff;border-radius:var(--r-m);padding:var(--sp-3) var(--sp-4);margin:0 0 var(--sp-4);font:var(--t-body-s);box-shadow:var(--elev-high)}
 .robanner b{color:#6FD27B}.robanner button{margin-left:auto;flex:none;background:#fff;border-color:#fff}
@@ -588,7 +588,6 @@ details.why2>summary{cursor:pointer;font:var(--t-body-s);color:var(--green-ink);
 .card.mission .teaser>div{background:#fff;border-left-color:#F3D27A;border-right-color:#F3D27A;border-bottom-color:#F3D27A}
 .card.mission .musts li{background:rgba(255,255,255,.7);border-radius:10px;padding:6px 8px}
 .card.mission .mute{color:#6B5A2E}
-.card.mission>summary{cursor:pointer;list-style:none}.card.mission>summary::-webkit-details-marker{display:none}.card.mission>summary h3{margin-bottom:var(--sp-2)}
 .fbbox{border:2px solid var(--green-brand);background:linear-gradient(180deg,var(--green-soft),#fff 70%);margin-top:var(--sp-5)}
 .fbbox h3{margin-top:0}
 .fbscale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-2);margin:var(--sp-3) 0 var(--sp-4)}
@@ -649,11 +648,11 @@ body{padding-left:0}
 #nav .navpart.on .navpartl{color:var(--green-ink)}#nav .navdiv{flex:none;width:2px;height:24px;background:var(--mute);border-radius:1px;margin:0 var(--sp-3)}
 #nav .navchcap{display:none;margin:0 auto var(--sp-2);max-width:1100px;font:var(--t-caption);font-weight:var(--w-demi);color:var(--green-ink)}
 /* Phones: the sticky header must stay short. Ledger tiles stack in one column; a tile that has a score shows just its
-   title and score (the detail lines are on the results pages). Stage 1's run readouts and chart text are resized to fit. */
+   title and score (the detail lines are on the results pages). Calculation tables stack. */
 @media(max-width:640px){#hdr .ledger.n1,#hdr .ledger.n2{grid-template-columns:minmax(0,1fr);max-width:none}
   .ledger .pair:has(.pscore) .dims,.ledger .pair:has(.pscore) .pnote{display:none}.ledger .pair:has(.pscore) .t{align-items:center}
-  #wuroot .hud b{font:var(--t-title-xs);font-weight:var(--w-bold)}
-  .wuchart .wu-lab{font-size:18px}.wuchart.wide .wu-lab{font-size:24px}
+  
+  
   table.calc,table.calc tbody{display:block}table.calc tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp-2);padding:var(--sp-1) 0;border-bottom:1px solid var(--line)}
   table.calc td{border:0;padding:0}table.calc td:nth-child(2){grid-row:2;grid-column:1/3;font:var(--t-caption)}table.calc tr.tot{border-top:2px solid var(--line)}table.calc tr.tot td{border-top:0}}
 @media(max-width:640px){#nav .navchip span,#nav .navpartl{display:none}#nav .navchip{padding-right:2px}#nav .navchsep{width:10px}#nav .navdiv{margin:0 var(--sp-2)}#nav .navch{margin-bottom:var(--sp-1)}#nav .navchcap{display:block}}
@@ -670,20 +669,20 @@ body{padding-left:0}
   table.stack td{border:0;padding:2px 0;text-align:left!important}table.stack td[data-l]{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-2);justify-content:space-between;align-items:center}
   table.stack td[data-l]::before{content:attr(data-l);color:var(--mute);font:var(--t-caption)}
   table.stack .thumbcell{min-width:0;max-width:100%}table.stack select{min-width:0;max-width:100%;flex:1 1 auto}}
-.c3food{margin:var(--sp-3) 0}
+
 .wu2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4)}@media(max-width:760px){.wu2{grid-template-columns:1fr}}
-.wushelf{font:var(--t-body-s);margin:var(--sp-3) 0 0}.wuprod .ctl{margin-top:var(--sp-2)}
-.wucalc{width:100%;font:var(--t-body-s)}.wucalc th{text-align:left}.wucalc td:last-child,.wucalc th:last-child{text-align:right}.wucalc tr.tot td{border-top:2px solid var(--line);font-weight:var(--w-demi)}
-.wuverdict{font:var(--t-title-xs);margin:var(--sp-2) 0 0}.wuverdict.good{color:var(--good)}.wuverdict.bad{color:var(--bad)}
-.wuchart{width:100%;height:auto}.wuchart.sm{max-width:49%;display:inline-block}@media(max-width:760px){.wuchart.sm{max-width:100%}}
-.wu-stock{fill:var(--green-soft-2);background:var(--green-soft-2)}.wu-short{fill:var(--bad);background:var(--bad)}.wu-waste{fill:var(--cost);background:var(--cost)}
-.wu-lab.wu-breach{fill:var(--bad);font-weight:var(--w-bold)}.hud b.bad{color:var(--bad)}
-.wu-dem{stroke:var(--ink);stroke-width:2.5;background:var(--ink)}.wu-axis{stroke:var(--mute)}.wu-grid{stroke:var(--line)}.wu-lab{fill:var(--mute);font:var(--t-caption)}
+.wuprod .ctl{margin-top:var(--sp-2)}
+
+
+
+.wu-stock{fill:var(--green-soft-2);background:var(--green-soft-2)}.wu-waste{fill:var(--cost);background:var(--cost)}
+.hud b.bad{color:var(--bad)}
+.wu-dem{stroke:var(--ink);stroke-width:2.5;background:var(--ink)}
 .legend .lg.wu-dem{height:3px}
-.wu-load{fill:var(--line);background:var(--line)}.wu-wait{fill:var(--green-soft);background:var(--green-soft)}.wu-road{fill:var(--green-brand);background:var(--green-brand)}.wu-now{stroke:var(--bad);stroke-width:2;stroke-dasharray:4 3}
-.c2plan td{vertical-align:middle}.c2plan th{text-align:left!important}.c2plan td.mv{white-space:nowrap}.c2plan .seg button{font:var(--t-caption);padding:4px 8px}
+
+
 .maps>div:only-child{max-width:520px}
-.bridgegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4)}@media(max-width:640px){.bridgegrid{grid-template-columns:1fr}}
+
 /* Entry: the calibration (one question a screen, progress dots) and the level card (the yellow emphasis tokens). */
 .calibhead{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);flex-wrap:wrap}.calibhead .eyebrow{margin:0}
 .cdots{display:inline-flex;gap:6px}.cdots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.cdots i.done{background:var(--green-soft-2)}.cdots i.on{background:var(--green-ink)}
@@ -980,15 +979,14 @@ const CAST={
   principalFar:{name:'Daniel',hon:{en:'Mr.',id:'Pak'},role:'Principal',school:'SD Inpres Bukakai'},
 };
 
-/* ---- The MBG Project: two stages (design choices, not data) ----
-   Stages 1–2 are chapters 3 and 5 internally (Stage 2, One Region, chapter 4, was removed): one kitchen for one
-   morning, then the full two-year run. Before them, the entry (chapter 0) plays the explainer and the calibration, which assigns a display
-   level (LEVELS, Section 3). The level changes presentation only; the engine never reads it.
+/* ---- The MBG Project: one stage, two years (design choices, not data) ----
+   The entry (chapter 0) plays the explainer and the calibration, which assigns a display level (LEVELS, Section 3),
+   then the mission; the MBG Project is then one stage, Two years (chapter 5 internally). The level changes
+   presentation only; the engine never reads it.
    CHAPTER_SCOPE scopes the MBG engine per chapter: periods (null = PARAMS.PERIODS), whether events and weather are
-   drawn. Chapter 3 does not use the semester engine. */
-const CHAPTER_IDS=[3,5];
+   drawn. */
+const CHAPTER_IDS=[5];
 const CHAPTER_SCOPE={
-  3:{periods:null,events:false},
   5:{periods:null,events:true},
 };
 
@@ -998,7 +996,7 @@ let G;
    timings survive it. */
 function resetGame(){
   const keep=G?{chapter:G.chapter,carry:G.carry,chTimes:G.chTimes}:{chapter:0,carry:{},chTimes:{}};
-  G = {...keep,wu:null,phase:0,
+  G = {...keep,phase:0,
     dec:{regions:[],regency:{},radius:{},fleet:null,
       menu:[0,1,2,3,4].map(()=>({m:'M1',a:'none'})),  // Monday..Friday; repeats every week
       delivery:{batch:'single',lastRun:'farthest'}},
@@ -1008,13 +1006,8 @@ function resetGame(){
 /* Chapter start state: what each chapter takes from the ones before it (G.carry) and the levers it fixes. */
 function chapterDefaults(){
   const n=G.chapter;
-  if(n===3)G.wu={plan:{runs:null,runMenu:[0,1,2,3].map(()=>({m:null,a:'none'}))}};  // nothing chosen: the run count and every meal are the player's
   if(n===5){Object.assign(G.dec,{regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet});
-    const m3=G.carry.menu3;if(m3&&m3.length)G.dec.menu=WEEK().map(d=>clone(m3[d%m3.length]));}  // Stage 1's run menus become the week
-}
-/* Chapter end: what a finished chapter hands forward. */
-function chapterCarry(n){
-  if(n===3){const p=G.wu.plan;if(c3Ready(p))G.carry.menu3=clone(p.runMenu.slice(0,p.runs));}
+    G.dec.menu=WEEK().map(()=>({m:null,a:'none'}));}  // no meal chosen: the player picks every day's (scenarios set their own week)
 }
 resetGame();
 
@@ -1140,9 +1133,8 @@ function kitchenOps(k,plan,ctx,day,legMult){
     if(last&&k.redirectIn>0)L*=P('REDIRECT_LEG_MULT');
     const hold=P('COOL_MIN')+P('PACK_MIN')+L+i*gap+early;
     const slot=day;  // every run that day carries the day's meal
-    const rm=plan.runMenu&&plan.runMenu[i];  // Chapter 3 only: a meal chosen per run
-    const menu=rm?rm.m:(ctx&&!k.npc&&ctx.menuSwap&&ctx.menuSwap[day])||plan.menu[day].m;
-    const addon=rm?rm.a:plan.menu[day].a;
+    const menu=(ctx&&!k.npc&&ctx.menuSwap&&ctx.menuSwap[day])||plan.menu[day].m;
+    const addon=plan.menu[day].a;
     const S=mealS(menu,addon,hold);
     out.push({i,slot,portions,leg:L,hold,menu,addon,S,overLimit:hold>P('HOLD_LIMIT_MIN'),legBreach:L>P('LEG_CAP_MIN')});
   }
@@ -1473,31 +1465,6 @@ function resolveEvent(choice){
 }
 
 
-/* ---- Chapter 3: one kitchen, one morning (the MBG engine, scoped; pure apart from a restored lookup) ----
-   Ratna's kitchen (PERSONA) on her first morning, with one van: the other two are in the workshop. The player picks
-   how many runs go out (each carries VEHICLE_PORTIONS, up to her 2,450 children) and the meal on each run;
-   kitchenOps() gives each run's holding time and safe share S. In Pesisir Kering (roads 15 km/h) the 6 km leg takes
-   24 min, so held(run i) = 60 + 20 + 24 + (i − 1) × 48 = 104 + (i − 1) × 48 min. Scores for one morning:
-   reach = fed ÷ the children she is asked to feed (2,450) · nutrition = Σ portions × menu fit × nutrient score ÷ fed
-   (trust 1, no leakage) · food safety (this chapter) = 100 × (1 − portions at risk ÷ fed), portions at risk =
-   Σ portions × (1 − S). */
-function morningOps(plan){
-  const cap=P('CAP_CERT_COOK'),asked=personaLoad(),load=Math.min(asked,plan.runs*P('VEHICLE_PORTIONS'));
-  const pl={extraFleet:{},batch:{},lastRun:'farthest',menu:WEEK().map(()=>clone(plan.runMenu[0])),runMenu:plan.runMenu};
-  const ops=withPersona(()=>kitchenOps({rid:PLAYER_RID,load,cap,fleet:1,corrective:false,redirectIn:0},pl,null,0));
-  let nutr=0,risk=0;
-  const runs=ops.runs.map(r=>{const mp=mealProps(r.menu,r.addon),up=Math.min(1,mp.fit),score=nutrientScore(mp.kcal,mp.protein);
-    const weak=mealComps(r.menu,r.addon).filter(c=>c.lam!=null).reduce((a,c)=>compS(c,r.hold)<compS(a,r.hold)?c:a);
-    nutr+=r.portions*up*score;risk+=r.portions*(1-r.S);return Object.assign({},r,{up,score,weak,risk:r.portions*(1-r.S)});});
-  const reach=100*load/asked,nutrition=load?100*nutr/load:0,safety=load?100*(1-risk/load):100;
-  /* Food cost: a modelling decision, not a sourced rule. The Rp10,000 raw-material ceiling (FOOD_CEILING) is applied as
-     an average per portion across the whole morning: Σ runs (portions × meal food cost) ≤ fed × ceiling. A plan over
-     it cannot start; it is not scored. */
-  const food=sum(runs.map(r=>r.portions*mealProps(r.menu,r.addon).cost)),foodAvg=load?food/load:0;
-  return{plan:clone(plan),runs,fed:load,cap,asked,leg:ops.runs[0].leg,risk,ill:risk*P('ATTACK_RATE'),reach,nutrition,safety,delivered:(reach+nutrition)/2,
-    food,foodAvg,overCeiling:food>load*P('FOOD_CEILING')};
-}
-
 /* Ratna's kitchen (PERSONA, Section 1): the engine's province settings for her kabupaten and cluster radius, applied
    while fn runs and then restored, so her kitchen runs on the same physics (legMin, kitchenOps) as any other. */
 function withPersona(fn){const d=G.dec;d.radius=d.radius||{};d.regency=d.regency||{};const had=[PLAYER_RID in d.radius,PLAYER_RID in d.regency],keep=[d.radius[PLAYER_RID],d.regency[PLAYER_RID]];
@@ -1528,7 +1495,7 @@ function T(s,v){
 }
 T.missing=new Set();
 const LOCALE={en:'en-US',id:'id-ID'};
-let PHASES=[['brief','Brief'],['kitchens','Your kitchen'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Your two years'],['debrief','Debrief']];
+let PHASES=[['kitchens','Your kitchen'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Your two years'],['debrief','Debrief']];
 /* Semester p (1..4) lives at G.phase = YEAR_PHASE0 + p; the engine's ctx.y is the semester index. Both this and the
    nav categories are read off PHASES, so removing a set-up page cannot shift them out of step. */
 let YEAR_PHASE0=PHASES.findIndex(p=>p[0]==='year')-1;
@@ -1645,7 +1612,7 @@ const card=(html,cls)=>`<div class="card ${cls||''}">${html}</div>`;
 const fixedNote=t=>`<div class="fixed">${t}</div>`;
 
 /* ---------- Navigation ---------- */
-function simRunning(){const a=G.anim;return(a&&a.y===G.phase-YEAR_PHASE0&&!a.finished)||wuRunning();}
+function simRunning(){const a=G.anim;return!!(a&&a.y===G.phase-YEAR_PHASE0&&!a.finished);}
 /* Viewing: G.viewing holds a past page shown read-only (null = the live step, G.phase).
    Every page already passed can be revisited, but decisions are locked; only Restart reopens them. */
 const viewing=()=>G.viewing!=null;
@@ -1671,28 +1638,21 @@ const NAV_ICONS={brief:'<path d="M7 4h8l4 4v12H7z"/><path d="M15 4v4h4"/><path d
 /* Two-level navigation: four categories on top, the shown category's pages underneath. Pages still unlock one at a
    time; a category is done when all its pages are, live when it holds the current step, locked until reached. */
 const navCatsOf=ph=>{const ix=t=>ph.map((p,i)=>i).filter(t),y0=ph.findIndex(p=>p[0]==='year'),y1=ph.length-1-[...ph].reverse().findIndex(p=>p[0]==='year');
-  return[['brief',[0]],['plan',ix(i=>i>0&&i<y0)],['run',ix(i=>i>=y0&&i<=y1)],['results',ix(i=>i>y1)]];};
+  return[['plan',ix(i=>i<y0)],['run',ix(i=>i>=y0&&i<=y1)],['results',ix(i=>i>y1)]];};
 let NAV_CATS=navCatsOf(PHASES);
 const NAV_CAT_L={brief:null,plan:{en:'Plan',id:'Rencana'},run:{en:'Run',id:'Jalankan'},results:{en:'Results',id:'Hasil'}};
 const NAV_CAT_ICON={brief:NAV_ICONS.brief,plan:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.5 12l2 2 4-4M8.5 17h7"/>',run:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',results:NAV_ICONS.score};
-/* Chapters: each has its own pages, grouped under the same Brief / Plan / Run / Results categories, so the shell
-   (navigation, ledger, run controls) is learned once in Stage 1. Chapter 5 is the full simulation. A chapter ends on
-   a bridge card ('bridge'), except Chapter 5, which ends on the debrief. Internally the stages stay chapters 3 and 5;
-   players see Stage 1–3 of the MBG Project. Chapter 0 is the entry: the intro (the "What is MBG?" explainer), the
-   calibration and the level it assigns. */
+/* Chapters: the entry (chapter 0: the intro, the "What is MBG?" explainer, the calibration, the level it assigns
+   and the mission) and the MBG Project, one stage (chapter 5, Two years), which ends on the debrief. */
 const CHAPTER_PAGES={
   0:{title:'Introduction',short:'Intro',phases:[['intro','Introduction'],['calib','Calibration'],['level','Your level'],['mission','Your mission']],cats:[['brief',[0,1,2,3]]],y0:0},
-  3:{title:'One Kitchen, One Morning',short:'One kitchen',phases:[['c3brief','Brief'],['c3plan','Menu and runs'],['c3run','The morning'],['bridge','What comes next']],cats:[['brief',[0]],['plan',[1]],['run',[2]],['results',[3]]],y0:0},
   5:{title:'Two Years',short:'Two years',phases:PHASES,cats:NAV_CATS,y0:YEAR_PHASE0},
 };
 function setChapter(n){const c=CHAPTER_PAGES[n];PHASES=c.phases;NAV_CATS=c.cats;YEAR_PHASE0=c.y0;}
 const chTitle=n=>T(CHAPTER_PAGES[n].title);
-/* The MBG Project: Stages 1–2 (chapters 3 and 5). Every player-facing chapter label is built here. */
-const STAGES=[3,5];
-const stageOf=n=>STAGES.indexOf(n)+1;
-const chLabel=n=>T('Stage {i}',{i:stageOf(n)});
-const nextCh=n=>CHAPTER_IDS[CHAPTER_IDS.indexOf(n)+1];
-const chPos=n=>`${T('The MBG Project')} · ${T('Stage {i} of {m}',{i:stageOf(n),m:STAGES.length})}`;
+/* The MBG Project: one stage, Two years (chapter 5). Every player-facing chapter label is built here. */
+const STAGES=[5];
+const chPos=n=>`${T('The MBG Project')} · ${chTitle(n)}`;
 const catOf=i=>NAV_CATS.findIndex(c=>c[1].includes(i));
 const catName=c=>{const k=NAV_CATS[c][0];return k==='brief'?T('Brief'):NAV_CAT_L[k][LANG]||NAV_CAT_L[k].en;};
 /* A page's name in the sub-row, and its full name when seen from outside its category ("Run · Y1 Semester 1"). */
@@ -1711,14 +1671,14 @@ function navHtml(){
     return`${n?'<span class="navsep" aria-hidden="true">›</span>':''}<button class="navs ${on?'on':done?'done':locked?'locked':''} ${live&&!on?'live':''}" ${jump?`onclick="A.view(${i})"`:'disabled'} ${on?'aria-current="page"':''} title="${esc(locked?T('Finish the current step first'):live&&!on?T('you are here'):done&&!on?T('Look back (read-only)'):pageName(i))}"><b class="navs-k">${locked?navSvg(NAV_LOCK,14):done&&!on?navSvg(NAV_TICK,14):n+1}</b><span>${pageName(i)}</span></button>`;}).join('')}</div>`;
   return`${chapterRow()}<div class="nav1">${cats}</div>${subs}`;
 }
-/* Progress above the categories: the intro chip, then the MBG Project's stages as one labelled group. On
-   phones the chips show numbers only and a caption names the current stage. The row only shows where you are. */
+/* Progress above the categories: the intro chip, then the MBG Project's one stage (Two years) as a labelled group.
+   On phones the chips show icons only and a caption names where you are. The row only shows where you are. */
 function chapterRow(){
   const cur=G.chapter;
   const chip=n=>{const st=n<cur?'done':n===cur?'on':'locked';
-    return`<span class="navchip ${st}" ${n===cur?'aria-current="step"':''} title="${esc(chPos(n)+': '+chTitle(n))}"><b>${st==='done'?navSvg(NAV_TICK,14):stageOf(n)}</b><span>${T(CHAPTER_PAGES[n].short)}</span></span>`;};
+    return`<span class="navchip ${st}" ${n===cur?'aria-current="step"':''} title="${esc(chPos(n))}"><b>${st==='done'?navSvg(NAV_TICK,14):navSvg(NAV_CAT_ICON.run,14)}</b><span>${T(CHAPTER_PAGES[n].short)}</span></span>`;};
   const intro=`<span class="navchip ${cur>0?'done':'on'}" ${cur===0?'aria-current="step"':''} title="${esc(chTitle(0))}"><b>${cur>0?navSvg(NAV_TICK,14):'i'}</b><span>${T(CHAPTER_PAGES[0].short)}</span></span>`;
-  const cap=cur===0?chTitle(0):`${chLabel(cur)}: ${chTitle(cur)}`;
+  const cap=chTitle(cur);
   return`<div class="navch" aria-label="${esc(T('Progress'))}">${intro}<span class="navdiv" aria-hidden="true"></span><span class="navpart ${cur>0?'on':''}" role="group" aria-label="${esc(T('The MBG Project'))}"><span class="navpartl">${T('The MBG Project')}</span>${STAGES.map(chip).join('<span class="navchsep" aria-hidden="true"></span>')}</span></div><p class="navchcap">${cap}</p>`;
 }
 function navScroll(){const r=document.querySelector('#nav .nav2'),a=r&&r.querySelector('.navs.on');if(r&&a&&r.scrollWidth>r.clientWidth)r.scrollLeft=Math.max(0,a.offsetLeft-r.clientWidth/2+a.offsetWidth/2);}
@@ -1748,24 +1708,14 @@ function renderHeader(){
   const last=shownResults().slice(-1)[0];const L=last&&last.ledger;
   const steps=navHtml();
   const cu=v=>`data-cu="${v}"`;
-  const wu=G.chapter===3?ledgerWarmup():null,entry=G.chapter===0;  // the entry pages have no ledger
+  const entry=G.chapter===0;  // the entry pages have no ledger
   /* Delta chips: after each semester, the change from the previous one (numbers only). */
   const R=shownResults(),Lp=R.length>1?R[R.length-2].ledger:null,fresh=G.ui.ledSeen!==R.length;G.ui.ledSeen=R.length;
   const dl=x=>L&&Lp?dchip(Math.round(L[x])-Math.round(Lp[x]),1,v=>v,fresh):'';
   const pair=id=>{const d=PAIRS[id].dims;return`<div class="pair ${id} ${pairCls(id)}"><div class="t"><span>${T(PAIRS[id].label)} ${info(id==='delivered'?'uptake':id==='exposure'?'hazard':'ledger')}</span><span class="pscore"><b ${L?cu(L[id]):''}>${L?sc(L[id]):'–'}</b><small>/ 100</small>${dl(id)}</span></div><div class="dims">${d.map(x=>`<span>${T(DIMS[x])}<br><b ${L?cu(L[x]):''}>${L?sc(L[x]):'·'}</b>${L?'<small>/100</small>':''}${dl(x)}</span>`).join('')}</div>${d.length>1?`<p class="pnote">${T('= average of the two, each scored 0–100')}</p>`:''}</div>`;};
   const lang=`<div class="seg lang" role="group" aria-label="${esc(T('Language'))}">${LANGS.map(([c,s,n])=>`<button class="${LANG===c?'on':''}" lang="${c}" title="${n}" aria-pressed="${LANG===c}" onclick="A.setLang('${c}')">${s}</button>`).join('')}</div>`;
   if($('nav')){$('nav').innerHTML=steps;navScroll();}
-  $('hdr').innerHTML=`<div class="brand"><div class="brandmark">${logoSvg('')}<div><small>Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</small><h1>${gameTitle()}</h1></div></div><span class="mute lednote" style="font-size:12px">${entry?'':wu?wu.note:last?T('Ledger after {p}',{p:periodLabel(last.y)}):T('Ledger fills in after the first semester')}</span><span class="row" style="gap:8px">${lang}${canBack()?`<button class="ghost" onclick="A.back()">← ${T('Back')}</button>`:''}<button class="ghost" onclick="A.restart()">${T('Restart')}</button></span></div>${entry?'':wu?`<div class="ledger n${wu.pairs.length}">${wu.pairs.map(wuPair).join('')}</div>`:`<div class="ledger n${Object.keys(PAIRS).length+1}">${Object.keys(PAIRS).map(pair).join('')}${financePanel(last)}</div>${countersHtml(R)}`}`;
-}
-/* Stage 1 ledger: the same pair tiles, Delivered and Exposure (food safety only). Values come from the morning's
-   result, G.wu.led. (The wu- names date from the removed warm-up chapters; Stage 1 still uses this shell.) */
-function ledgerWarmup(){
-  const n=G.chapter,L=G.wu&&G.wu.led,v=(x,f)=>L&&x!=null?f(x):'·';
-  return{note:L?T('Ledger after the morning'):T('Ledger fills in after the morning'),pairs:[
-    {cls:'delivered',label:T(PAIRS.delivered.label),info:'uptake',score:L&&L.delivered,dims:[[T(DIMS.reach),v(L&&L.reach,sc),'/100'],[T(DIMS.nutrition),v(L&&L.nutrition,sc),'/100']]},
-    {cls:'exposure',label:T(PAIRS.exposure.label),info:'decay',score:L&&L.safety,dims:[[T(DIMS.safety),v(L&&L.safety,sc),'/100']]}]};
-}
-function wuPair(p){return`<div class="pair ${p.cls} ${pairCls(p.cls)}"><div class="t"><span>${p.label}${p.info?' '+info(p.info):''}</span>${p.score!=null?`<span class="pscore"><b>${sc(p.score)}</b><small>/ 100</small></span>`:''}</div><div class="dims">${p.dims.map(([l,x,u])=>`<span>${l}<br><b>${x}</b>${u&&x!=='·'?`<small>${u}</small>`:''}</span>`).join('')}</div>${p.note?`<p class="pnote">${p.note}</p>`:''}</div>`;
+  $('hdr').innerHTML=`<div class="brand"><div class="brandmark">${logoSvg('')}<div><small>Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</small><h1>${gameTitle()}</h1></div></div><span class="mute lednote" style="font-size:12px">${entry?'':last?T('Ledger after {p}',{p:periodLabel(last.y)}):T('Ledger fills in after the first semester')}</span><span class="row" style="gap:8px">${lang}${canBack()?`<button class="ghost" onclick="A.back()">← ${T('Back')}</button>`:''}<button class="ghost" onclick="A.restart()">${T('Restart')}</button></span></div>${entry?'':`<div class="ledger n${Object.keys(PAIRS).length+1}">${Object.keys(PAIRS).map(pair).join('')}${financePanel(last)}</div>${countersHtml(R)}`}`;
 }
 
 const VIEWS={};
@@ -1913,52 +1863,18 @@ function briefBackground(){
 <p>${T('MBG launched in January 2025 as a presidential "quick-win" flagship. A National Centre of Excellence, set up by Bappenas, BGN, UNICEF and IPB University, opened in Bogor on 11 February 2025 to run training, research, knowledge management and the programme\'s monitoring and certification framework.')}</p>
 <p class="mute hint">${T('Source: UNICEF Indonesia fact sheet, July 2025 (prevalence data from SSGI 2024 and SKI 2023).')}</p></div>`;
 }
-/* The mission. Every number comes from a constant: the hold limit (HOLD_LIMIT_MIN) and the semesters (PERIODS).
-   short: Stage 2's brief, collapsed to its headline; opening it shows the whole box again. */
-function missionCard(short){
+/* The mission. Every number comes from a constant: the hold limit (HOLD_LIMIT_MIN) and the semesters (PERIODS). */
+function missionCard(){
   const n=P('PERIODS'),h=P('HOLD_LIMIT_MIN')/60;
   const must=[['clock',T('Every meal is eaten within {h} hours of the end of cooking, on every run, every day.',{h:num(h)})],['kitchen',T('No meal is held past its safe window: you choose how many runs go out and what each run carries. And your kitchen is not pushed past what it can cook.')],['fed',T('Children are fed on as many school days as possible, with meals they will actually eat.')]];
   const head=`<p class="eyebrow">${T('Your mission')}</p><h3>${T('Feed your children well and safely for {n} semesters.',{n:num(n)})}</h3>`;
-  const body=`<p>${T('First comes one morning in your kitchen ({s1}). Then {n} semesters ({s2}): you decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe, and you live with the consequences, one semester at a time.',{s1:chLabel(3),s2:chLabel(5),n:num(n)})}</p>
+  const body=`<p>${T('For {n} semesters, you decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe, and you live with the consequences, one semester at a time.',{n:num(n)})}</p>
 <h4>${T('You are responsible for making sure that:')}</h4><ul class="musts">${must.map(([ic,t])=>`<li>${ICONS[ic]('')}<span>${t}</span></li>`).join('')}</ul>
 <p>${T('When a neighbouring kitchen goes down, you decide how many of its children you take.')}</p>
 <h4>${T('What the ledger tracks')}</h4><div class="teaser"><div><b>${T(PAIRS.delivered.label)}</b><span>${T('Did the food arrive, and was it eaten?')}</span></div><div><b>${T(PAIRS.exposure.label)}</b><span>${T('Who got hurt?')}</span></div><div><b>${T('Kitchen finances')}</b><span>${T('What your kitchen earned and spent, shown beside the ledger. It is not scored.')}</span></div></div>
 <p class="mute">${T('Each ledger reading is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.')}</p>`;
-  return short?`<details class="card mission fade"><summary>${head}<span class="mute">${T('Show the mission again')}</span></summary>${body}</details>`:`<div class="card mission fade">${head}${body}</div>`;
+  return`<div class="card mission fade">${head}${body}</div>`;
 }
-function clockSvg(){
-  const W=560,L=10,sc=(W-30)/270,y=34;const bar=(a,b,c,t)=>`<rect x="${L+a*sc}" y="${y}" width="${(b-a)*sc}" height="18" fill="${c}"><title>${T(t)}</title></rect>`;
-  let s=`<svg viewBox="0 0 ${W} 100" class="clock">`+bar(0,60,'#9fb7c9','Cooling: at most 60 min')+bar(60,80,'#c9c2b3','Packing into trays')+bar(80,210,'#e6dfcf','Waiting for a vehicle, if any')+bar(210,240,'#007D0E','On the road: at most 30 min');
-  for(const[t,l]of[[0,'cooking ends'],[60,'cooled'],[240,'eaten by']])s+=`<line x1="${L+t*sc}" x2="${L+t*sc}" y1="${y-6}" y2="${y+24}" stroke="${t===240?'#D3302F':'#5E6368'}" stroke-width="${t===240?2:1}"/><text x="${L+t*sc}" y="${y-10}" font-size="12" text-anchor="${t===240?'middle':'start'}" fill="${t===240?'#D3302F':'#5E6368'}">${T(l)}</text>`;
-  s+=`<text x="${L+30*sc}" y="${y+40}" font-size="12" text-anchor="middle" fill="#5E6368">${T('cool ≤ 60 min')}</text><text x="${L+145*sc}" y="${y+40}" font-size="12" text-anchor="middle" fill="#5E6368">${T('wait for a vehicle')}</text><text x="${L+225*sc}" y="${y+40}" font-size="12" text-anchor="middle" fill="#5E6368">${T('travel ≤ 30')}</text><text x="${L+240*sc}" y="${y+58}" font-size="12" font-weight="700" text-anchor="middle" fill="#D3302F">${T('4 hours')}</text>`;
-  return s+'</svg>';
-}
-/* The brief's facts, one card each: the clock in Stage 1, the scale in Stage 2. */
-const BRIEF_ITEMS={
-  clock:()=>`<div class="card bitem wide"><div class="bhead">${ICONS.clock(T('The clock'))}<div class="big">${T('4 h')}</div></div><h3>${T('The clock')}</h3><p>${T('From the moment cooking ends, a child must eat within 4 hours. Meals travel in {trays} at tropical room temperature, not hot. Cooked rice and protein held warm grow bacteria, slowly at first and then fast.',{trays:g('ompreng',T('reusable steel trays (ompreng)'))})}</p>${clockSvg()}</div>`,
-  scale:()=>`<div class="card bitem wide"><div class="bhead">${ICONS.scale(T('The scale'))}<div class="big">${T('57M')}</div></div><h3>${T('The scale')}</h3><p>${T('Nationally, about 27,000 kitchens feed about 57 million people a day (October 2026), against an original target of 82.9 million.')}</p></div>`,
-};
-/* Stage 2's brief (chapter 5): the mission and the scale. The rules and the clock were met in the intro and Stage 1. */
-VIEWS.brief=()=>`<div class="card hero fade"><div class="herotitle">${logoSvg('big')}<div><p class="eyebrow">${chPos(5)} · ${T('Briefing · about two minutes')}</p><p class="kicker">Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</p><h2>${gameTitle()}</h2></div></div><p class="tagline">${T('Every meal has four hours to reach a child. Your kitchen runs that race every school day, for two years.')}</p>
-<p class="lead">${T('{who}, you run {kitchen}, one kitchen of {mbg} in {kab}, {province}, for two school years, played as four semesters. Your job is physical flow: food from your kitchen to {n} children before it can harm them, against the clock.',{who:youName(),kitchen:PLAYER_KITCHEN,mbg:g('MBG',T('Makan Bergizi Gratis (Free Nutritious Meals)')),kab:KAB(region(PLAYER_RID)),province:PROV(REGIONS.rows.find(r=>r.id===PLAYER_RID)),n:num(personaLoad())})}</p></div>
-${missionCard(true)}<div class="bgrid fade">${BRIEF_ITEMS.scale()}</div>`+navRow(nextLbl(shownPhase()+1));
-
-/* ---------- Chapters: briefs, bridge cards ---------- */
-const chapterHero=(n,tag)=>`<div class="card hero fade"><div class="herotitle">${logoSvg('big')}<div><p class="eyebrow">${chPos(n)}</p><h2>${chTitle(n)}</h2></div></div>${tag?`<p class="tagline">${tag}</p>`:''}</div>`;
-const CH_TAG={
-  3:'Your kitchen, your first morning: {s} schools, {n} children.',
-};
-/* Pages a chapter has not built yet show only their name (removed as each chapter lands). */
-const pendingPage=()=>card(`<h2>${pageName(G.phase)}</h2>`)+navRow(nextLbl(shownPhase()+1));
-['c3plan','c3run'].forEach(k=>{if(!VIEWS[k])VIEWS[k]=pendingPage;});
-/* Bridge: one screen per chapter end. One sentence on what was just learned, one on what changes next. */
-const BRIDGE={
-  3:['Cooked food cannot be buffered. Every portion\'s clock starts when cooking ends, and the last run decides how many children eat safely.','Next, two years in your kitchen: four semesters, and the decisions that come with them.'],
-};
-VIEWS.bridge=()=>{const n=G.chapter,[a,b]=BRIDGE[n];
-  return`<div class="card bridge fade"><p class="eyebrow">${chPos(n)} · ${T('complete')}</p><h2>${chTitle(n)}</h2>
-<div class="bridgegrid"><div><h4>${T('What you just learned')}</h4><p>${T(a)}</p></div><div><h4>${T('What changes in {c}',{c:chLabel(nextCh(n))})}</h4><p>${T(b)}</p></div></div></div>`+
-  navRow(T('Start {c}: {t} →',{c:chLabel(nextCh(n)),t:chTitle(nextCh(n))}),true,'A.nextChapter()');};
 /* Entry (chapter 0). The intro carries the "What is MBG?" explainer; then the calibration and the level page. */
 VIEWS.intro=()=>`<div class="card hero fade"><div class="herotitle">${logoSvg('big')}<div><p class="kicker">Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</p><h2>${gameTitle()}</h2></div></div></div>${explainerHtml()}`+navRow(nextLbl(shownPhase()+1));
 /* Calibration: five items, one per screen, one point each, one concept each, in this fixed order: perishability,
@@ -2000,7 +1916,7 @@ VIEWS.calib=()=>{
 <h2 class="calibq">${T(it.q)}</h2><div class="calibopts" role="group" aria-label="${esc(T(it.q))}">${c.order[c.i].map(k=>`<button class="calibopt ${c.ans[c.i]===k?'on':''}" onclick="A.calibAnswer(${k})">${T(it.opts[k])}</button>`).join('')}</div></div></div>`+(canBack()?`<div class="row nav">${backBtn()}</div>`:'');};
 VIEWS.level=()=>{const L=LEVELS[G.carry.level||'advanced'];
   return`<div class="card levelcard fade"><p class="eyebrow">${T('Calibration complete')} · ${T('Your level')}</p><h2>${T(L.name)}</h2><p class="lead">${T(L.desc)}</p></div>`+navRow(nextLbl(shownPhase()+1));};
-/* The mission, once, between the level result and Stage 1, at every level. Stage 2's brief keeps it collapsed. */
+/* The mission, once, between the level result and the first semester, at every level. */
 VIEWS.mission=()=>missionCard()+navRow(T('Start MBG'),true,'A.startMbg()');
 
 /* ---------- Display level: presentation only ----------
@@ -2023,27 +1939,28 @@ function levelPrefill(){}
 /* Forecast: deterministic physical quantities only, from kitchenOps() on a copy of the current decisions, with no
    events, no incident draws and no seed (it never calls decisionVector or the semester RNGs, and never reads the
    level). Per run: minutes held, λ of the meal's weakest component, slack = λ − held, safe share S, portions at risk.
-   Stage 1: the morning (morningOps). Stage 2: Ratna's kitchen as planned (planKitchen) on the weekday being edited.
+   Ratna's kitchen as planned (planKitchen) on the weekday being edited, once that day has a meal; the cost a day
+   once every day has one.
    Totals: portions at risk a day and cost a day for her kitchen. Incidents, uptake and next
    year's allocation are never forecast. */
 function forecast(){
   const run=(r,rid,n)=>{const b=bindingComp(r.menu,r.addon),lam=b?b.lam:null;return{rid,i:r.i,n,hold:r.hold,menu:r.menu,comp:b,lam,h:b?b.h:null,slack:lam==null?Infinity:lam-r.hold,S:r.S,portions:r.portions,risk:r.portions*(1-r.S)};};
-  if(G.chapter===3){if(!G.wu||!c3Ready(G.wu.plan))return null;const o=morningOps(clone(G.wu.plan));const rows=o.runs.map(r=>run(r,null,1));
-    return{rows,day:null,risk:o.risk,cost:o.food,slack:Math.min(...rows.map(r=>r.slack)),lastRun:'farthest'};}
   if(!G.dec.regions.length||G.dec.fleet==null)return null;
   const p=G.draft&&PHASES[G.phase][0]==='year'?G.draft:null,dl=G.dec.delivery,rid=PLAYER_RID;
   const plan=clone(p?{menu:p.menu,batch:p.batch,lastRun:p.lastRun}:{menu:G.dec.menu,batch:{[rid]:dl.batch},lastRun:dl.lastRun});
   if(!plan.batch[rid])plan.batch[rid]=dl.batch;
-  const day=clamp(G.ui.activeRun||0,0,4),k=planKitchen(),ops=kitchenOps(k,plan,null,day);
-  const perP=sum(plan.menu.map(d=>mealProps(d.m,d.a).cost))/5+P('OPS_PER_PORTION')+P('INCENTIVE_PER_PORTION');
+  /* The weekday being edited; while it has no meal yet, the nearest earlier day that has one (none yet: no meter). */
+  const want=clamp(G.ui.activeRun||0,0,4),has=d=>!!plan.menu[d].m,day=has(want)?want:[...WEEK()].reverse().find(d=>d<want&&has(d))??WEEK().find(has);
+  if(day==null)return null;
+  const k=planKitchen(),ops=kitchenOps(k,plan,null,day);
+  const perP=weekReady(plan.menu)?sum(plan.menu.map(d=>mealProps(d.m,d.a).cost))/5+P('OPS_PER_PORTION')+P('INCENTIVE_PER_PORTION'):null;
   const rows=ops.runs.map(r=>run(r,rid,1)),risk=sum(ops.runs.map(r=>r.portions*(1-r.S)));
-  const cost=k.load*(perP+(plan.batch[rid]==='staggered'?P('COST_STAGGER_PORTION'):0))+Math.max(0,k.fleet-PERSONA.fleet)*P('COST_EXTRA_VEHICLE')/P('OPERATING_DAYS');
+  const cost=perP==null?null:k.load*(perP+(plan.batch[rid]==='staggered'?P('COST_STAGGER_PORTION'):0))+Math.max(0,k.fleet-PERSONA.fleet)*P('COST_EXTRA_VEHICLE')/P('OPERATING_DAYS');
   return{rows,day,risk,cost,slack:Math.min(...rows.map(r=>r.slack)),lastRun:plan.lastRun};
 }
-/* Where the holding meter shows: Stage 1's plan, and Stage 2 from the province page through each semester's plan. */
+/* Where the holding meter shows: from the kitchen page through each semester's plan. */
 function meterOn(){const ph=PHASES[shownPhase()][0];if(viewing())return false;
-  if(G.chapter===3)return ph==='c3plan';
-  if(G.chapter<4)return false;
+  if(G.chapter!==5)return false;
   if(ph==='year')return!!G.draft&&!(G.ctx&&G.ctx.y===G.phase-YEAR_PHASE0);
   return['kitchens','setup3'].includes(ph);}
 const SLACK_HINT=15;  // minutes: below this, a run is close to spoiling (hints)
@@ -2051,14 +1968,14 @@ const SLACK_HINT=15;  // minutes: below this, a run is close to spoiling (hints)
 const dchip=(d,good,fmt,fresh)=>{if(!d||Math.round(d)===0)return'';const up=d>0;return` <span class="dchip ${up===(good>0)?'up':'down'} ${fresh?'fresh':''}">${up?'▲':'▼'}${fmt(Math.abs(d))}</span>`;};
 function meterHtml(){
   const f=forecast();if(!f||!f.rows.length)return'';
-  const lv=LV(),cur={slack:isFinite(f.slack)?Math.round(f.slack):null,risk:Math.round(f.risk),cost:Math.round(f.cost)},ui=G.ui;
+  const lv=LV(),cur={slack:isFinite(f.slack)?Math.round(f.slack):null,risk:Math.round(f.risk),cost:f.cost==null?null:Math.round(f.cost)},ui=G.ui;
   const prev=ui.fcLast,changed=prev&&prev.ch===G.chapter&&JSON.stringify(prev.v)!==JSON.stringify(cur);
-  if(changed)ui.fcDelta={slack:cur.slack!=null&&prev.v.slack!=null?cur.slack-prev.v.slack:0,risk:cur.risk-prev.v.risk,cost:cur.cost-prev.v.cost};
+  if(changed)ui.fcDelta={slack:cur.slack!=null&&prev.v.slack!=null?cur.slack-prev.v.slack:0,risk:cur.risk-prev.v.risk,cost:cur.cost!=null&&prev.v.cost!=null?cur.cost-prev.v.cost:0};
   ui.fcLast={ch:G.chapter,v:cur};const dl=ui.fcDelta||{};
   const max=Math.max(300,...f.rows.map(r=>r.hold+20)),X=t=>(100*Math.min(t,max)/max).toFixed(1)+'%';
-  const label=r=>T('Run {n}',{n:r.i+1}),sch=runSchools(f.rows,f.lastRun),eat=r=>hhmm(C3_COOK_END()+r.hold);
+  const label=r=>T('Run {n}',{n:r.i+1}),sch=runSchools(f.rows,f.lastRun),eat=r=>hhmm(COOK_END()+r.hold);
   /* Each run as the schools it feeds and when their children eat (display: the engine's hold for that run). */
-  const schLine=r=>`<div class="hm-sch">${T('eats {t}',{t:eat(r)})} · ${(sch[r.i]||[]).map(x=>`${x.name} (${num(x.n)})${x.mal?` <span class="tag">${T('high malnutrition')}</span>`:''}`).join(', ')}</div>`;
+  const schLine=r=>`<div class="hm-sch">${T('eats {t}',{t:eat(r)})} · ${(sch[r.i]||[]).map(x=>`${x.name} (${x.n<x.of?T('{a} of {b}',{a:num(x.n),b:num(x.of)}):num(x.n)})${x.mal?` <span class="tag">${T('high malnutrition')}</span>`:''}`).join(', ')}</div>`;
   const cls=r=>r.slack<0?'hm-past':r.slack<SLACK_HINT?'hm-near':'hm-in';
   const note=r=>r.lam==null?T('no time limit'):r.slack>=0?T('{m} min to spare',{m:Math.round(r.slack)}):T('{m} min past λ · {p} at risk',{m:Math.round(-r.slack),p:pct(1-r.S)});
   const bars=f.rows.map(r=>`<div class="hm-row ${cls(r)}"><span class="hm-l">${label(r)}</span><span class="hm-track"><i class="hm-bar" style="width:${X(r.hold)}"></i>${r.lam!=null?`<i class="hm-lam" style="left:${X(r.lam)}" title="λ ${Math.round(r.lam)} min"></i>`:''}</span><span class="hm-v">${num(r.hold)} ${T('min')}${r.lam!=null?` · λ ${num(r.lam)}`:''}${lv==='beginner'?`<small>${note(r)}</small>`:''}</span></div>${schLine(r)}`).join('');
@@ -2066,124 +1983,34 @@ function meterHtml(){
   const food=r=>{const m=/\(([^)]+)\)/.exec(r.comp.name);return m?m[1]:compName(r.comp);};  // the dish's local name, as in "opor ayam"
   const why=lv==='beginner'&&worst.lam!=null?`<p class="hm-why">${T('{run}: {food} held {h} min vs λ {l} → {p} of portions at risk.',{run:label(worst),food:food(worst),h:num(worst.hold),l:num(worst.lam),p:pct(1-worst.S)})}</p>`:'';
   const fresh=!!changed;
-  const chips=`<div class="kv hm-kv"><div>${T('Tightest slack')}<br><b>${cur.slack==null?'–':num(cur.slack)+' '+T('min')}</b>${dchip(dl.slack,1,x=>num(x),fresh)}</div><div>${T('Portions at risk')}<br><b>${num(cur.risk)}</b>${dchip(dl.risk,-1,x=>num(x),fresh)}<small> ${G.chapter===3?T('this morning'):T('a day, your kitchen')}</small></div><div>${T('Cost')}<br><b>${G.chapter===3?rpFull(cur.cost):fmtRp(cur.cost)}</b>${dchip(dl.cost,-1,x=>G.chapter===3?rpFull(x):fmtRp(x),fresh)}<small> ${G.chapter===3?T('food, this morning'):T('a day, your kitchen')}</small></div></div>`;
+  const chips=`<div class="kv hm-kv"><div>${T('Tightest slack')}<br><b>${cur.slack==null?'–':num(cur.slack)+' '+T('min')}</b>${dchip(dl.slack,1,x=>num(x),fresh)}</div><div>${T('Portions at risk')}<br><b>${num(cur.risk)}</b>${dchip(dl.risk,-1,x=>num(x),fresh)}<small> ${T('a day, your kitchen')}</small></div><div>${T('Cost')}<br><b>${cur.cost==null?'–':fmtRp(cur.cost)}</b>${dchip(dl.cost,-1,x=>fmtRp(x),fresh)}<small> ${T('a day, your kitchen')}</small></div></div>`;
   const formula=lv==='advanced'?`<details class="hm-f"><summary>${T('Safety formula and parameters')}</summary><p><code>S(t) = 1</code> ${T('for t ≤ λ, otherwise')} <code>S(t) = 0.5^((t − λ) / h)</code></p><table><tr><th>${T('Run')}</th><th>${T('Weakest component')}</th><th>t</th><th>λ</th><th>h</th><th>S</th></tr>${f.rows.map(r=>`<tr><td>${label(r)}</td><td>${r.comp?compName(r.comp):'–'}</td><td>${num(r.hold)}</td><td>${r.lam==null?'–':num(r.lam)}</td><td>${r.h==null?'–':num(r.h)}</td><td>${pct(r.S)}</td></tr>`).join('')}</table></details>`:'';
   const tight=f.rows.filter(r=>r.slack<SLACK_HINT).sort((a,b)=>a.slack-b.slack)[0];
-  const hintTxt=tight?`${tight.slack>=0?T('{run} has {m} min of slack before {food} starts to spoil.',{run:label(tight),m:Math.round(tight.slack),food:food(tight)}):T('{run} is held {m} min past λ for {food}.',{run:label(tight),m:Math.round(-tight.slack),food:food(tight)})} ${T(G.chapter===3?'To buy time: put a sturdier meal on the later runs, or send fewer runs.':'To buy time: give that day a sturdier meal, cook again before each run, or let the nearest schools eat last.')}`:'';
+  const hintTxt=tight?`${tight.slack>=0?T('{run} has {m} min of slack before {food} starts to spoil.',{run:label(tight),m:Math.round(tight.slack),food:food(tight)}):T('{run} is held {m} min past λ for {food}.',{run:label(tight),m:Math.round(-tight.slack),food:food(tight)})} ${T('To buy time: give that day a sturdier meal, cook again before each run, or let the nearest schools eat last.')}`:'';
   const hint=!tight||lv==='advanced'?'':lv==='beginner'?`<div class="note hm-hint"><b>${T('Hint')}</b> ${hintTxt}</div>`:`<details class="hm-hint"><summary>${T('Show a hint')}</summary><p>${hintTxt}</p></details>`;
-  const sub=f.day==null?T('Each run of this morning, against the λ of its meal.'):T('Your kitchen on {day}, against the λ of that day\'s meal.',{day:dayName(f.day)});
+  const sub=T('Your kitchen on {day}, against the λ of that day\'s meal.',{day:dayName(f.day)});
   return card(`<p class="eyebrow">${T('Forecast')}</p><h3>${T('Holding meter')} ${info('holding')}</h3><p class="mute hint">${sub}</p><div class="hmeter">${bars}</div><div class="legend"><span><i class="lg hm-in"></i>${T('held, within λ')}</span><span><i class="lg hm-near"></i>${T('under {m} min to spare',{m:SLACK_HINT})}</span><span><i class="lg hm-past"></i>${T('past λ')}</span><span><i class="lg hm-lamk"></i>λ</span></div>${chips}${why}${hint}${formula}`,'hmcard');
 }
 /* Ledger weighting by level: pages that touch only some pairs. Beginner collapses the others, Intermediate dims them. */
 const PAGE_PAIRS={kitchens:['exposure']};  // the vehicles move runs, risk and costs, not reach or nutrition
 function pairCls(id){const a=PAGE_PAIRS[PHASES[shownPhase()][0]],lv=LV();if(!a||a.includes(id)||lv==='advanced')return'';return lv==='beginner'?'collapsed':'dim';}
 /* Moving between chapters: a fresh game state for the new chapter, keeping what earlier chapters hand forward. */
-function startChapter(n){if(G.anim)G.anim.loop=false;wuStop();G.chapter=n;resetGame();setChapter(n);levelPrefill();if(n>0){const t=G.chTimes[n]=G.chTimes[n]||{};if(!t.start){t.start=Date.now();t.end=null;}}render();}
-function wuStop(){if(G&&G.wu&&G.wu.anim)G.wu.anim.loop=false;}
+function startChapter(n){if(G.anim)G.anim.loop=false;G.chapter=n;resetGame();setChapter(n);levelPrefill();if(n>0){const t=G.chTimes[n]=G.chTimes[n]||{};if(!t.start){t.start=Date.now();t.end=null;}}render();}
 
-/* ---------- Morning run animation (Stage 1) ----------
-   The same shell as the semester run: progress track, readouts, play/pause, 1×/2×/4×, skip ahead, and an end card.
-   The result is computed before the animation starts, so the animation is display only. Each chapter supplies
-   WU_PAINT[n](f) to redraw its stage at progress f in [0,1], WU_END[n]() for the end card, and WU_LED[n]() for the
-   ledger values once the run is seen (only chapter 3 does now). */
-const WU_PAINT={},WU_END={},WU_LED={},WU_EVENT={};
-const wuRunning=()=>{const a=G.wu&&G.wu.anim;return!!(a&&!a.finished&&a.page===G.phase);};
-function wuStart(dur,page,stopAt){G.wu.anim={page:page==null?G.phase+1:page,t:0,dur,speed:1,playing:true,done:false,finished:false,loop:false,last:0,stopAt:stopAt==null?null:stopAt,blocked:false};}
-function wuShell(o){const a=G.wu.anim;
-  return`<div class="card sim fade" id="wuroot"><div class="simhead"><div><p class="eyebrow">${o.eyebrow}</p><h2 style="margin:0">${o.title}</h2></div>
-<div class="simctl"><button class="ghost" id="wu-play" onclick="A.wuToggle()">${playLabel(a.playing)}</button>${seg([[1,'1×'],[2,'2×'],[4,'4×']],a.speed,v=>`A.wuSpeed(${v})`)}<button class="ghost" onclick="A.wuSkip()" title="${esc(T('Jump to the end of the run'))}">⏭ ${T('Skip ahead')}</button></div></div>
-<div class="track"><div class="trackfill" id="wu-bar"></div></div><div class="trackl">${o.ticks.map(t=>`<span>${t}</span>`).join('')}</div>
-<div class="hud">${o.hud.map(([id,l,s])=>`<div><small>${l}</small><b id="wu-${id}">0</b><small>${s||''}</small></div>`).join('')}</div>
-<div class="wustage" id="wu-stage"></div></div><div class="ovl" id="wu-ovl" hidden></div>`;}
-function wuMount(){const a=G.wu&&G.wu.anim;if(!a||!$('wuroot'))return;wuPaint();if(a.done){wuEnd();return;}if(a.blocked){wuEvent();return;}if(!a.loop){a.loop=true;a.last=0;requestAnimationFrame(wuTick);}}
-function wuTick(ts){const a=G.wu&&G.wu.anim;if(!a||!a.loop)return;if(!$('wuroot')){a.loop=false;return;}
-  const dt=a.last?Math.min(80,ts-a.last):0;a.last=ts;if(a.playing){a.t=Math.min(a.dur,a.t+dt*a.speed);
-    if(a.stopAt!=null&&a.t>=a.stopAt){a.t=a.stopAt;a.stopAt=null;a.blocked=true;a.loop=false;wuPaint();wuEvent();return;}  // a decision pauses the clock
-    if(a.t>=a.dur)a.done=true;}
-  wuPaint();if(a.done){a.loop=false;wuEnd();return;}requestAnimationFrame(wuTick);}
-function wuPaint(){const a=G.wu.anim,b=$('wu-bar');if(b)b.style.width=(a.t/a.dur*100)+'%';WU_PAINT[G.chapter](a.t/a.dur);}
-function wuEnd(){const o=$('wu-ovl');if(!o)return;o.innerHTML=WU_END[G.chapter]();o.hidden=false;}
-function wuEvent(){const o=$('wu-ovl');if(!o)return;o.innerHTML=WU_EVENT[G.chapter]();o.hidden=false;}
-function wuResume(){const a=G.wu.anim,o=$('wu-ovl');a.blocked=false;if(o)o.hidden=true;wuMount();}
-const wuSet=(id,v)=>{const e=$('wu-'+id);if(e&&e.textContent!==v)e.textContent=v;};
-const wuEndCard=(kicker,title,kv)=>`<div class="ovlcard pop"><p class="eyebrow">${kicker}</p><h2>${title}</h2><div class="kv">${kv.map(([l,v])=>`<div>${l}<br><b>${v}</b></div>`).join('')}</div><div class="row" style="margin-top:14px"><button class="right" onclick="A.wuDone()">${T('See the results →')}</button></div></div>`;
-/* A calculation table: label, arithmetic, result. Every Stage 1 result is shown with its arithmetic. */
-/* Warm-up money is shown to the rupiah so every sum can be checked by hand. */
+/* Money shown to the rupiah, so a sum can be checked by hand. */
 const rpFull=n=>'Rp'+num(n);
-const calcTable=rows=>`<table class="wucalc calc">${rows.map(r=>`<tr class="${r[3]||''}"><td>${r[0]}</td><td class="mute">${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>`;
+/* Cooking ends at COOK_START_MIN + COOK_DURATION_MIN (02:00 + 4 h = 06:00): eat times are this plus a run's hold. */
+const COOK_END=()=>P('COOK_START_MIN')+P('COOK_DURATION_MIN');
 
-
-/* ---------- Chapter 3: MBG, one kitchen, one morning ----------
-   The MBG engine scoped to one kitchen: kitchenOps() with a meal per run. The brief carries one of the four facts
-   (the clock) and the buffer line: cooked food cannot be held as safety stock. */
-const C3_BUFFER_LINE='In a warehouse, a buffer of extra stock absorbs surprises. Cooked food cannot be buffered: every portion\'s four-hour clock starts when cooking ends.';
-VIEWS.c3brief=()=>`${chapterHero(3,`<b>${PLAYER_KITCHEN}</b> · ${withPersona(()=>KAB(region(PLAYER_RID)))}, ${PROV(REGIONS.rows.find(r=>r.id===PLAYER_RID))}<br>`+T(CH_TAG[3],{s:PERSONA.schools.length,n:num(personaLoad())}))}<div class="card note fade"><p>${T(C3_BUFFER_LINE)}</p></div><div class="bgrid fade">${BRIEF_ITEMS.clock()}</div>`+navRow(nextLbl(shownPhase()+1));
-const C3_COOK_END=()=>P('COOK_START_MIN')+P('COOK_DURATION_MIN');  // cooking starts 02:00 and ends 06:00
-/* Stage 1 starts with nothing chosen. A plan is ready once a run count and a meal for every run are chosen. */
-const c3Ready=p=>!!(p&&p.runs&&p.runMenu.slice(0,p.runs).every(r=>r.m));
-/* Before every meal is chosen, the table still shows each run's children and minutes held: neither depends on the
-   meal, so they come from morningOps() on a copy with a stand-in meal in the empty slots, which is never shown. */
-const c3Fill=p=>({runs:p.runs,runMenu:p.runMenu.map(r=>({m:r.m||MENU_IDS[0],a:r.a}))});
-function c3Plan(){const p=G.wu.plan,vp=P('VEHICLE_PORTIONS'),ro=viewing(),ready=c3Ready(p),o=p.runs?morningOps(ready?p:c3Fill(p)):null;
-  const rows=!o?'':o.runs.map(r=>{const m=p.runMenu[r.i].m;return`<tr><td><b>${T('Run {n}',{n:r.i+1})}</b></td><td data-l="${esc(T('Children'))}">${num(r.portions)}</td><td data-l="${esc(T('Minutes from cooking to eating'))}">${P('COOL_MIN')} + ${P('PACK_MIN')} + ${Math.round(r.leg)} + ${r.i} × ${Math.round(2*r.leg)} = <b class="${r.overLimit?'bad':''}">${Math.round(r.hold)}</b>${r.overLimit?` <span class="warn">${T('past the 4-hour limit')}</span>`:''}</td>
-<td data-l="${esc(T('Meal'))}"><span class="thumbcell">${m?menuPhoto(m,'none','sm'):''}<select aria-label="${esc(T('Meal on run {n}',{n:r.i+1}))}" ${ro?'disabled':''} onchange="A.wuPol('plan.runMenu.${r.i}.m',this.value)">${m?'':`<option value="" disabled selected>${esc(T('Choose a meal'))}</option>`}${MENU_IDS.map(id=>`<option value="${id}" ${id===m?'selected':''}>${esc(menuName(id))} · Rp${num(MENUS[id].cost)}</option>`).join('')}</select></span></td></tr>`;}).join('');
-  return`<div class="fade">`+card(`<h2>${T('Menu and runs')}</h2><p class="lead">${T('{who}, cooking ends at {t}. {d} of your {n} vehicles are in the workshop this morning, so one vehicle carries {v} portions a run, and each run leaves when it is back. Choose how many runs go out and which meal each one carries.',{who:youName(),t:hhmm(C3_COOK_END()),d:PERSONA.fleet-1,n:PERSONA.fleet,v:num(vp)})}</p>
-<div class="ctl"><span>${T('Runs this morning')}</span>${seg([1,2,3,4].map(x=>[x,String(x)]),p.runs,v=>ro?'':`A.c3Runs(${v})`)}${o?`<small>${p.runs} × ${num(vp)} = ${num(p.runs*vp)} · ${T('{f} of {c} children fed',{f:num(o.fed),c:num(o.asked)})}</small>`:''}</div>
-${o?`<table class="wucalc c2plan stack"><tr><th>${T('Run')}</th><th>${T('Children')}</th><th>${T('Minutes from cooking to eating')}</th><th>${T('Meal')}</th></tr>${rows}</table>
-<p class="mute hint">${T('Held = cooling {a} + packing {b} + drive {c} + (run − 1) × round trip {d} min.',{a:P('COOL_MIN'),b:P('PACK_MIN'),c:Math.round(o.leg),d:Math.round(2*o.leg)})}</p>`:''}${ready?c3FoodCost(o)+c3Timeline(o,null):ro?'':`<p class="mute hint">${T('Choose how many runs go out and a meal for every run to start the morning.')}</p>`}`)+`</div>`+navRow('▶ '+T('Run the morning'),ready&&!o.overCeiling,'A.c3Run()');}
-/* Food cost readout: the morning's average ingredient cost per portion against the ceiling, with its arithmetic. */
-function c3FoodCost(o){const c=P('FOOD_CEILING'),over=o.overCeiling;
-  return`<div class="c3food ${over?'over':''}"><p class="wushelf"><b class="${over?'bad':''}">${T('Food cost: {x} avg / {c} ceiling',{x:rpFull(Math.round(o.foodAvg)),c:rpFull(c)})}</b></p>
-<p class="mute hint">(${o.runs.map(r=>`${num(r.portions)} × ${rpFull(mealProps(r.menu,r.addon).cost)}`).join(' + ')}) ÷ ${num(o.fed)} = ${rpFull(Math.round(o.foodAvg))}</p>
-${over?`<div class="note">${T('Over the ceiling: this morning\'s ingredients average {x} a portion, above the {c} raw-material ceiling. The morning cannot start until a costly meal is swapped for a cheaper one.',{x:rpFull(Math.round(o.foodAvg)),c:rpFull(c)})}</div>`:''}</div>`;}
-VIEWS.c3plan=()=>c3Plan();
-/* Timeline: cooling and packing, waiting for the vehicle, on the road; the 4-hour line; the cursor is the clock. */
-function c3Timeline(o,m){
-  const W0=660,L=70,base=P('COOL_MIN')+P('PACK_MIN'),end=300,sx=(W0-L-16)/end,rh=48,H=o.runs.length*rh+62,X=t=>L+Math.min(end,t)*sx,lim=P('HOLD_LIMIT_MIN');
-  let s=`<svg viewBox="0 0 ${W0} ${H}" class="wuchart wide" role="img" aria-label="${esc(T('The morning'))}">`;
-  for(const t of[0,60,120,180,240,300])s+=`<line class="wu-grid" x1="${X(t)}" x2="${X(t)}" y1="26" y2="${H-22}"/><text class="wu-lab" x="${X(t)}" y="${H-8}" text-anchor="middle">${t}</text>`;
-  o.runs.forEach((r,k)=>{const y=30+k*rh,t0=r.hold-r.leg,on=m!=null&&m>=r.hold;
-    s+=`<text class="wu-lab" x="${L-8}" y="${y+14}" text-anchor="end">${T('run {n}',{n:r.i+1})}</text><rect class="wu-load" x="${X(0)}" y="${y+4}" width="${base*sx}" height="12"/>`;
-    if(t0>base)s+=`<rect class="wu-wait" x="${X(base)}" y="${y+4}" width="${(t0-base)*sx}" height="12"/>`;
-    s+=`<rect class="${r.overLimit?'wu-short':'wu-road'}" x="${X(t0)}" y="${y+4}" width="${Math.max(1,(Math.min(end,r.hold)-t0)*sx)}" height="12"/>`;
-    if(on)s+=`<text class="wu-lab${r.overLimit?' wu-breach':''}" x="${L}" y="${y+38}">${T('{s} eaten safe',{s:pct(r.S)})}${r.overLimit?' · '+T('past the 4-hour limit'):''}</text>`;});
-  s+=`<line class="wu-now" x1="${X(lim)}" x2="${X(lim)}" y1="26" y2="${H-22}"/><text class="wu-lab wu-breach" x="${X(lim)}" y="20" text-anchor="middle">${T('4-hour limit')}</text>`;
-  if(m!=null)s+=`<line class="wu-axis" x1="${X(m)}" x2="${X(m)}" y1="26" y2="${H-22}" stroke-width="2"/>`;
-  return s+`</svg><div class="legend"><span><i class="lg wu-load"></i>${T('cooling + packing')}</span><span><i class="lg wu-wait"></i>${T('waiting for a vehicle')}</span><span><i class="lg wu-road"></i>${T('on the road')}</span><span class="mute">${T('Minutes after cooking ends.')}</span></div>`;}
-const C3_MS_PER_MIN=120;  // display only: a four-run morning plays in about 37 s at 1×
-const c3End=o=>Math.round(o.runs[o.runs.length-1].hold)+20;
-VIEWS.c3run=()=>{const w=G.wu;if(!w.res)return pendingPage();
-  if(wuRunning()&&!viewing())return wuShell({eyebrow:T('Run · one morning'),title:T('The morning'),ticks:[0,60,120,180,240,300].map(t=>hhmm(C3_COOK_END()+t)),
-    hud:[['clock',T('Clock'),T('cooking ended {t}',{t:hhmm(C3_COOK_END())})],['runs',T('Runs delivered'),''],['fed',T('Children fed'),''],['risk',T('Portions at risk'),T('eaten after their safe window')],['held',T('Held longest'),T('minutes')]]});
-  return c3Results()+navRow(nextLbl(shownPhase()+1));};
-WU_PAINT[3]=f=>{const o=G.wu.res,m=f*c3End(o),st=$('wu-stage'),arr=o.runs.filter(r=>r.hold<=m);
-  if(st)st.innerHTML=c3Timeline(o,m);
-  wuSet('clock',hhmm(C3_COOK_END()+m));wuSet('runs',`${arr.length} / ${o.runs.length}`);wuSet('fed',num(sum(arr.map(r=>r.portions))));
-  wuSet('risk',num(sum(arr.map(r=>r.risk))));wuSet('held',arr.length?num(arr[arr.length-1].hold):'–');
-  const br=arr.some(r=>r.overLimit),hb=$('wu-held');if(hb){hb.classList.toggle('bad',br);const sm=hb.nextElementSibling;if(sm)sm.textContent=br?T('past the 4-hour limit'):T('minutes');}};
-WU_END[3]=()=>{const o=G.wu.res,late=sum(o.runs.filter(r=>r.overLimit).map(r=>r.portions));return wuEndCard(T('{t} · every run delivered',{t:hhmm(C3_COOK_END()+o.runs[o.runs.length-1].hold)}),T('Morning complete'),[[T('Children fed'),num(o.fed)],[T('Portions at risk'),num(o.risk)],...(late?[[T('Past the 4-hour limit'),`<span class="bad">${num(late)}</span>`]]:[])]);};
-WU_LED[3]=()=>{const o=G.wu.res;return{reach:o.reach,nutrition:o.nutrition,safety:o.safety,delivered:o.delivered};};
-function c3Results(){const o=G.wu.res;
-  const sExpr=r=>r.hold<=r.weak.lam?T('1 (held ≤ λ)'):`0.5^((${Math.round(r.hold)} − ${r.weak.lam}) ÷ ${r.weak.h}) = ${pct(r.S)}`;
-  const rows=o.runs.map(r=>`<tr><td><b>${T('Run {n}',{n:r.i+1})}</b></td><td data-l="${esc(T('Children'))}">${num(r.portions)}</td><td data-l="${esc(T('Held (min)'))}" class="${r.overLimit?'bad':''}">${Math.round(r.hold)}${r.overLimit?` <span class="tag r">${T('past the 4-hour limit')}</span>`:''}</td><td data-l="${esc(T('Meal'))}">${menuName(r.menu)}</td><td data-l="${esc(T('Weakest component'))}">${compName(r.weak)} (λ ${r.weak.lam}, h ${r.weak.h})</td><td data-l="${esc(T('Safe share S'))}">${sExpr(r)}</td><td data-l="${esc(T('Portions at risk'))}">${num(r.risk)}</td></tr>`).join('');
-  return`<div class="fade">`+card(`<h2>${T('The morning: results')}</h2><table class="wucalc stack"><tr><th>${T('Run')}</th><th>${T('Children')}</th><th>${T('Held (min)')}</th><th>${T('Meal')}</th><th>${T('Weakest component')}</th><th>${T('Safe share S')}</th><th>${T('Portions at risk')}</th></tr>${rows}</table>
-<p class="mute hint">${T('Portions at risk on a run = children × (1 − S). S is the safe share of a meal: 1 until λ, then halving every h minutes. A meal is as safe as its weakest component.')}</p>
-${calcTable([[T(DIMS.reach),`${num(o.fed)} ÷ ${num(o.asked)}`,sc(o.reach)],[T(DIMS.nutrition),T('Σ children × menu fit × nutrient score ÷ children fed'),sc(o.nutrition)],[T(PAIRS.delivered.label),`(${sc(o.reach)} + ${sc(o.nutrition)}) ÷ 2`,`<b>${sc(o.delivered)}</b>`,'tot'],
-[T(DIMS.safety),`100 × (1 − ${num(o.risk)} ÷ ${num(o.fed)})`,`<b>${sc(o.safety)}</b>`,'tot'],
-[T('Food cost per portion'),`${rpFull(Math.round(o.food))} ÷ ${num(o.fed)} (${T('ceiling {c}',{c:rpFull(P('FOOD_CEILING'))})})`,rpFull(Math.round(o.foodAvg))]])}
-${o.runs.filter(r=>r.overLimit).map(r=>`<p class="wuverdict bad">${T('Run {n} broke the 4-hour rule: {c} children ate {m} minutes after cooking ended, past the {l}-minute limit.',{n:r.i+1,c:num(r.portions),m:Math.round(r.hold),l:P('HOLD_LIMIT_MIN')})}</p>`).join('')}<p class="wuverdict ${o.risk>=1?'bad':'good'}">${o.risk>=1?o.ill<0.5?c3Chance(o.risk):T(num(o.ill)==='1'?'About {n} child could fall ill: {p} of the portions at risk, the simulation\'s attack rate.':'About {n} children could fall ill: {p} of the portions at risk, the simulation\'s attack rate.',{n:num(o.ill),p:pct(P('ATTACK_RATE'))}):T('Every child ate inside the safe window.')}</p>${c3Timeline(o,c3End(o))}`)+`</div>`;}
-
-/* Stage 1 verdict when fewer than half a child is expected to fall ill but at least one portion is at risk: the chance
-   that at least one child falls ill, 1 − (1 − ATTACK_RATE)^n for the n portions shown. EN picks "a" or "an" from the
-   rounded percentage (an 8%, an 11%, an 18%, an 80–89%). Display only. */
-function c3Chance(risk){const n=Math.round(risk),x=Math.round(100*(1-Math.pow(1-P('ATTACK_RATE'),n))),an=x===8||x===11||x===18||(x>=80&&x<=89);
-  return T(n===1?(an?'{n} portion is at risk: about an {x} chance a child falls ill.':'{n} portion is at risk: about a {x} chance a child falls ill.')
-    :(an?'{n} portions are at risk: about an {x} chance at least one child falls ill.':'{n} portions are at risk: about a {x} chance at least one child falls ill.'),{n:num(n),x:x+'%'});}
+/* A week is ready once every school day has a meal. Holds and runs do not depend on the meal, so pages that show
+   only those use a stand-in for an empty day (never shown). */
+const weekReady=menu=>menu.every(d=>d.m);
+const holdMenu=menu=>menu.map(d=>d.m?d:{m:MENU_IDS[0],a:d.a});
 /* ---------- Set-up: your kitchen ---------- */
 const head=(n,t)=>`<h2><span class="num">${n}</span>${t}</h2>`;
 /* The timeline's runs: Ratna's kitchen as planned (planKitchen) through kitchenOps(). */
 function timelineRows(menu,pl){
-  const plan=Object.assign({menu},pl),k=planKitchen();
+  const plan=Object.assign({menu:holdMenu(menu)},pl),k=planKitchen();
   return kitchenOps(k,plan,null).runs.map(r=>({rid:k.rid,i:r.i,hold:r.hold,leg:r.leg}));}
 function timelineSvg(menu,pl){
   const rows=timelineRows(menu,pl);
@@ -2202,7 +2029,7 @@ const lockIcon=()=>`<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden=
 /* Ratna's kitchen at the start: the facts, the one set-up decision (vehicles), and the neighbours around her. */
 function neighbourRows(){return NEIGHBOURS.map(n=>{const load=sum(n.schools.map(s=>s.n)),cap=P(n.cap==='cert'?'CAP_CERT_COOK':'CAP_STD');
   return`<tr><td><b>${n.kitchen}</b></td><td>${n.hon[LANG]||n.hon.en} ${n.head}</td><td>${num(load)}</td><td>${num(cap)}</td><td>${n.fleet}</td><td>${n.certCooks?'✓':'–'}</td><td>${n.slhs?'✓':'–'}</td></tr>`;}).join('');}
-VIEWS.kitchens=()=>{const f=G.dec.fleet||PERSONA.fleet,k=planKitchen(),o=kitchenOps(k,{batch:{},lastRun:'farthest',menu:G.dec.menu},null,0),reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
+VIEWS.kitchens=()=>{const f=G.dec.fleet||PERSONA.fleet,k=planKitchen(),o=kitchenOps(k,{batch:{},lastRun:'farthest',menu:holdMenu(G.dec.menu)},null,0),reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
   return`<div class="fade">`+card(`${head(1,T('Your kitchen'))}<p class="lead">${T('{kitchen} in {kab}, {province}: {s} schools, {n} children every school day. Your cooks are certified, so the kitchen may serve up to {cap} portions a day. Its hygiene certificate (SLHS) is valid until the end of {p}.',{kitchen:PLAYER_KITCHEN,kab:KAB(region(PLAYER_RID)),province:PROV(reg),s:PERSONA.schools.length,n:num(personaLoad()),cap:num(P('CAP_CERT_COOK')),p:periodLabel(PERSONA.slhsExpires)})}</p>
 <h3>${T('Vehicles')} ${info('fleet')}</h3>${LV()==='intermediate'?`<p class="prefill">${T('Pre-filled for you; change it if you want.')}</p>`:''}<div class="ctl"><span>${T('Vehicles in your fleet')}</span>${LV()==='beginner'?`<b>${f}</b>`:seg([3,4,5].map(x=>[x,String(x)]),f,v=>`A.setDec('fleet',${v})`)}<small>${f} × ${num(P('VEHICLE_PORTIONS'))} = ${num(f*P('VEHICLE_PORTIONS'))} ${T('portions a run')} · ${plural(o.nRuns,'{n} run a day','{n} runs a day')}</small></div>
 <p class="mute hint">${T('You start with {n} vehicles. Each one beyond them costs {x} a year.',{n:PERSONA.fleet,x:fmtRp(P('COST_EXTRA_VEHICLE'))})}</p>
@@ -2216,18 +2043,20 @@ ${mapsRow(rid=>regencyMap(rid),false)}`)+`</div>`+navRow(nextLbl(shownPhase()+1)
 /* Weekly menu: one meal per school day, Monday to Friday; the week repeats all semester. */
 function weekRows(target,menu){
   let h=`<table class="runs week"><tr><th>${T('Day')}</th><th>${T('Menu')}</th><th>${T('Add-on')}</th><th>${T('Food cost')}</th></tr>`;
-  WEEK().forEach(i=>{const s=menu[i],mp=mealProps(s.m,s.a);
-    h+=`<tr class="runrow ${G.ui.activeRun===i?'active':''}" onclick="A.pickRun(${i})"><td><b>${dayName(i)}</b></td><td><span class="thumbcell">${menuPhoto(s.m,s.a,'sm')}<span>${menuName(s.m)}${menuLocal(s.m)?`<br><span class="local">${menuLocal(s.m)}</span>`:''}</span></span></td><td onclick="event.stopPropagation()">${ADDON_IDS.map(a=>`<span class="chip ${s.a===a?'on':''}" title="${esc(T(ADDONS[a].hint))}" onclick="A.setAddon('${target}',${i},'${a}')">${T(ADDONS[a].short)}</span>`).join('')}</td><td>Rp${num(mp.cost)}${mp.cost>P('FOOD_CEILING')?` <span class="warn">${T('over ceiling')}</span>`:''}</td></tr>`;});
+  WEEK().forEach(i=>{const s=menu[i],mp=s.m?mealProps(s.m,s.a):null;
+    h+=`<tr class="runrow ${G.ui.activeRun===i?'active':''}" onclick="A.pickRun(${i})"><td><b>${dayName(i)}</b></td><td>${s.m?`<span class="thumbcell">${menuPhoto(s.m,s.a,'sm')}<span>${menuName(s.m)}${menuLocal(s.m)?`<br><span class="local">${menuLocal(s.m)}</span>`:''}</span></span>`:`<span class="mute">${T('Choose a meal')}</span>`}</td><td onclick="event.stopPropagation()">${ADDON_IDS.map(a=>`<span class="chip ${s.a===a?'on':''}" title="${esc(T(ADDONS[a].hint))}" onclick="A.setAddon('${target}',${i},'${a}')">${T(ADDONS[a].short)}</span>`).join('')}</td><td>${mp?`Rp${num(mp.cost)}${mp.cost>P('FOOD_CEILING')?` <span class="warn">${T('over ceiling')}</span>`:''}`:'–'}</td></tr>`;});
+  const tip=`<p class="mute hint">${T('Click a day, then a menu card to assign it. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>`;
+  if(!weekReady(menu))return h+`</table><p class="mute hint">${T('Choose a meal for every school day: the semester cannot start until each day has one.')}</p>`+tip;
   const ids=new Set(menu.map(d=>d.m)),vm=varietyMult(menu),props=menu.map(d=>mealProps(d.m,d.a)),avg=k=>sum(props.map(x=>x[k]))/5;
   const chicken=menu.filter(d=>['chicken','egg'].includes(MENUS[d.m].psrc)).length;
-  return h+`</table><div class="weeksum"><div class="vmeter"><span>${T('Variety')}</span><span class="dots">${[1,2,3,4,5].map(n=>`<i class="${n<=ids.size?'on':''}"></i>`).join('')}</span><b>${plural(ids.size,'{n} different meal','{n} different meals')}</b></div><span>${T('Children eat {p} of what they would eat of a fully varied week.',{p:pct(vm)})}</span><span>${T('Average {c} · {k} kcal · {g} g protein a day',{c:'Rp'+num(avg('cost')),k:num(avg('kcal')),g:num(avg('protein'))})}</span>${chicken>=2?`<span class="mute">${T('{n} days use chicken or eggs: exposed to a price spike.',{n:chicken})}</span>`:''}</div><p class="mute hint">${T('Click a day, then a menu card to assign it. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>`;
+  return h+`</table><div class="weeksum"><div class="vmeter"><span>${T('Variety')}</span><span class="dots">${[1,2,3,4,5].map(n=>`<i class="${n<=ids.size?'on':''}"></i>`).join('')}</span><b>${plural(ids.size,'{n} different meal','{n} different meals')}</b></div><span>${T('Children eat {p} of what they would eat of a fully varied week.',{p:pct(vm)})}</span><span>${T('Average {c} · {k} kcal · {g} g protein a day',{c:'Rp'+num(avg('cost')),k:num(avg('kcal')),g:num(avg('protein'))})}</span>${chicken>=2?`<span class="mute">${T('{n} days use chicken or eggs: exposed to a price spike.',{n:chicken})}</span>`:''}</div>`+tip;
 }
 function menuCatalogue(target){const cur=(target==='dec'?G.dec:G.draft).menu[Math.min(4,G.ui.activeRun)].m;
   return`<p class="mute hint">${T('Photos: real MBG trays cooked by Polri kitchens, from the book Rasa Bhayangkara Nusantara. Each is the closest real tray to the menu, not an exact match.')}</p><div class="opts menus">${MENU_IDS.map(id=>{const m=MENUS[id];return`<div class="opt ${cur===id?'sel':''}" onclick="A.assignMenu('${target}','${id}')">${menuPhoto(id,'none')}<h4>${menuName(id)}</h4>${menuLocal(id)?`<p class="local">${menuLocal(id)}</p>`:''}<p>Rp${num(m.cost)} · ${m.kcal} ${T('kcal')} · ${T('{n} g protein',{n:m.protein})}${m.cost>P('FOOD_CEILING')?` · <span class="warn">${T('above ceiling')}</span>`:''}</p><details onclick="event.stopPropagation()"><summary>${T('What\'s in it')}</summary>${m.comps.map(c=>`<p>· ${compName(COMPONENTS[c])}: ${T(COMPONENTS[c].tex)}</p>`).join('')}</details></div>`;}).join('')}</div>`;}
 VIEWS.setup3=()=>{const d=G.dec.delivery;if(G.ui.activeRun>4)G.ui.activeRun=0;
   return`<div class="fade">`+card(`${head(1,T('Weekly menu')+' '+info('decay'))}<p class="lead">${T('Plan one meal for each school day, Monday to Friday. The same week repeats for the whole semester. The ingredient ceiling is Rp10,000 a portion; anything above it comes out of your headroom.')}</p>
 ${timelineSvg(G.dec.menu,{batch:Object.fromEntries(G.dec.regions.map(r=>[r,d.batch])),lastRun:d.lastRun,extraFleet:{}})}
-<h3>${T('Your week')}</h3>${unlockAt('menu')>1?`<div class="lockedsec">${weekRows('dec',G.dec.menu)}</div>${lockNote('menu')}`:`${weekRows('dec',G.dec.menu)}<h3>${T('Menus')} <span class="mute" style="font-weight:400;font-size:12px">· ${T('assigning to {day}',{day:dayName(Math.min(4,G.ui.activeRun))})}</span></h3>${menuCatalogue('dec')}`}`)+`</div>`+navRow('▶ '+nextLbl(shownPhase()+1),true,'A.launch()');};
+<h3>${T('Your week')}</h3>${unlockAt('menu')>1?`<div class="lockedsec">${weekRows('dec',G.dec.menu)}</div>${lockNote('menu')}`:`${weekRows('dec',G.dec.menu)}<h3>${T('Menus')} <span class="mute" style="font-weight:400;font-size:12px">· ${T('assigning to {day}',{day:dayName(Math.min(4,G.ui.activeRun))})}</span></h3>${menuCatalogue('dec')}`}`)+`</div>`+navRow('▶ '+nextLbl(shownPhase()+1),weekReady(G.dec.menu),'A.launch()');};
 
 /* ---------- Years ---------- */
 VIEWS.year=()=>{
@@ -2432,8 +2261,13 @@ function incDriver(inc,c){const x=incCause(inc,c);if(!x)return'';
    child goes out on. */
 const schoolOrder=lastRun=>{const s=PERSONA.schools.slice().sort((a,b)=>a.km-b.km);return lastRun==='nearest'?s.reverse():s;};
 function runSchools(runs,lastRun,extra){const q=schoolOrder(lastRun).map(x=>Object.assign({},x)).concat((extra||[]).map(x=>Object.assign({},x,{taken:true})));
-  const out=runs.map(()=>[]);let ri=0,room=runs.length?runs[0].portions:0;
-  for(const sc of q){while(ri<runs.length-1&&room<=0){ri++;room=runs[ri].portions;}out[ri].push(sc);room-=sc.n;}
+  /* Runs fill in departure order up to their portions; a school that does not fit is split across runs, and each
+     part carries its share (n) and the school's total (of). Every run's children add up to its portions. */
+  const out=runs.map(()=>[]);if(!runs.length)return out;let ri=0,room=runs[0].portions;
+  for(const sc of q){let left=sc.n;
+    while(left>0){while(ri<runs.length-1&&room<=0){ri++;room=runs[ri].portions;}
+      const n=ri===runs.length-1?left:Math.min(left,room);  // the last run takes whatever is left
+      out[ri].push(Object.assign({},sc,{n,of:sc.n}));left-=n;room-=n;}}
   return out;}
 const takenSchools=c=>{const ev=c&&(c.events||[]).concat(c.queue||[]).find(e=>e.type==='whoeats'&&e.taken);return ev?ev.taken.map(i=>ev.schools[i]):[];};
 /* Messages from the people around Ratna: 1–2 sentences, only at consequence moments, every number from the engine. */
@@ -2448,7 +2282,7 @@ function semesterMsgs(c){const L=c.ledger,out=[],w=G.world;
     if(n&&r)out.push(npcMsg(npcName({hon:n.hon,name:n.head}),rq.to,T('We took {n} of {from}\'s children. Our last run is now eaten {m} minutes after cooking.',{n:num(rq.rest),from:rq.from,m:Math.round(r.holdAfter)}))+(r.runsAfter>r.runsBefore?whyLine(T('Why: the extra children needed {a} runs a day instead of {b}, and each later run waits longer before it leaves.',{a:r.runsAfter,b:r.runsBefore})):''));}
   return out.join('');}
 function incSchools(inc,c){if(inc.npc||!c||!c.plan)return'';const pk=playerKitchen(),ops=kitchenOps(pk,c.plan,null,inc.dow||0),rs=runSchools(ops.runs,c.plan.lastRun,takenSchools(c))[inc.run-1]||[];
-  return rs.length?' '+T('Run {r}: {list}, eaten at {t}.',{r:inc.run,list:rs.map(x=>x.name).join(', '),t:hhmm(C3_COOK_END()+inc.hold)}):'';}
+  return rs.length?' '+T('Run {r}: {list}, eaten at {t}.',{r:inc.run,list:rs.map(x=>x.name).join(', '),t:hhmm(COOK_END()+inc.hold)}):'';}
 const incExplain=(inc,c)=>`<div class="incwhy"><b>${inc.kid}</b> · ${placeOf(inc.rid)}: <b>${incWindow(inc,c)}.</b>${incSchools(inc,c||G.ctx)} ${incDriver(inc,c)}</div>`;
 function fireIncident(inc){const a=G.anim;a.ill+=inc.victims;a.nInc++;markIncident(inc,true);
   const box=a.dom&&a.dom.illbox;if(box){box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');}
@@ -2509,7 +2343,7 @@ function whoTable(ev,pk,weak){const lim=P('HOLD_LIMIT_MIN'),lab={all:'Take every
    Beginner sees the nutritionist's worst case for each option (the last run on a rainy day); Intermediate the numbers;
    Advanced the school list and her own run times only, and works it out. */
 function whoByLevel(ev,pk,weak){const lv=LV();
-  if(lv==='advanced'){const plan=(G.ctx&&G.ctx.plan)||G.draft,o=kitchenOps(pk,plan,null,0);return`<p class="mute">${T('Your runs today: {list}.',{list:o.runs.map(r=>T('run {n} eaten {t}',{n:r.i+1,t:hhmm(C3_COOK_END()+r.hold)})).join(', ')})}</p>`;}
+  if(lv==='advanced'){const plan=(G.ctx&&G.ctx.plan)||G.draft,o=kitchenOps(pk,plan,null,0);return`<p class="mute">${T('Your runs today: {list}.',{list:o.runs.map(r=>T('run {n} eaten {t}',{n:r.i+1,t:hhmm(COOK_END()+r.hold)})).join(', ')})}</p>`;}
   const tbl=whoTable(ev,pk,weak);if(lv!=='beginner')return tbl;
   const lim=P('HOLD_LIMIT_MIN'),lab={all:'Take everyone',cap:'Fill to your cap',hold:'Hold'};
   return tbl+npcMsg(npcName(CAST.nutritionist),T(CAST.nutritionist.role),whoRows(ev,pk,weak).filter(r=>!r.none).map(r=>T(r.wet>lim?'{opt}: on a rainy day your last run is eaten {m} min after cooking, past the 4-hour limit.':'{opt}: on a rainy day your last run is eaten {m} min after cooking, inside the 4-hour limit.',{opt:T(lab[r.id]),m:Math.round(r.wet)})).join(' '));}
@@ -2667,7 +2501,7 @@ const A={
   calibAnswer(k){if(viewing()||G.chapter!==0||G.carry.level)return;const c=calibState();c.ans[c.i]=k;
     if(c.i<CALIB.length-1){c.i++;render();return;}
     const score=c.ans.filter((a,n)=>a===CALIB[n].ok).length;G.carry.calibScore=score;G.carry.level=calibLevel(score);G.phase=2;render();},
-  startMbg(){if(viewing()||G.chapter!==0||!G.carry.level||PHASES[G.phase][0]!=='mission')return;startChapter(3);},
+  startMbg(){if(viewing()||G.chapter!==0||!G.carry.level||PHASES[G.phase][0]!=='mission')return;startChapter(5);},
   go(){if(viewing())return;G.phase+=G.chapter===0&&G.phase===0&&G.carry.level?2:1;render();},  // with a level assigned, the intro skips the calibration
   view(i){if(simRunning())return;G.viewing=(i==null||i>=G.phase)?null:i;hideInfo();render();},
   forward(){if(!viewing())return;A.view(G.viewing+1);},
@@ -2685,8 +2519,8 @@ const A={
   /* Assigning a meal moves the cursor to the next school day. */
   assignMenu(t,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,i=Math.min(4,G.ui.activeRun);o.menu[i].m=id;if(i<4)G.ui.activeRun=i+1;render();},
   setAddon(t,i,a){if(viewing())return;const o=t==='dec'?G.dec:G.draft;o.menu[i].a=a;render();},
-  launch(){if(viewing())return;initWorld();G.ui.activeRun=0;G.phase++;render();},
-  commitPlan(){if(viewing())return;const y=G.phase-YEAR_PHASE0;G.plans[y-1]=clone(G.draft);G.draft=null;G.ui.activeRun=0;beginYear(y,G.plans[y-1]);G.anim=newAnim(G.ctx);render();},
+  launch(){if(viewing()||!weekReady(G.dec.menu))return;initWorld();G.ui.activeRun=0;G.phase++;render();},
+  commitPlan(){if(viewing()||!weekReady(G.draft.menu))return;const y=G.phase-YEAR_PHASE0;G.plans[y-1]=clone(G.draft);G.draft=null;G.ui.activeRun=0;beginYear(y,G.plans[y-1]);G.anim=newAnim(G.ctx);render();},
   /* Animated year controls */
   simToggle(){const a=G.anim;if(!a)return;a.playing=!a.playing;if(a.dom&&a.dom.play)a.dom.play.textContent=playLabel(a.playing);},
   simSpeed(v){if(!G.anim)return;G.anim.speed=v;document.querySelectorAll('.simctl .seg button').forEach(b=>b.classList.toggle('on',b.textContent===v+'×'));},
@@ -2699,16 +2533,7 @@ const A={
   simDone(){const a=G.anim;a.finished=true;a.loop=false;G.cuPending=true;render();},
   choose(id){if(viewing()||whoUnticked(G.ctx&&G.ctx.queue[0],id))return;resolveEvent(id);render();},
   toggleDims(){G.showDims=!G.showDims;render();},
-  restart(force){if(force||typeof confirm==='undefined'||confirm(T('Restart from the brief? This run will be lost.'))){if(G.anim)G.anim.loop=false;wuStop();resetGame();levelPrefill();render();}},
-  nextChapter(){if(viewing()||!nextCh(G.chapter))return;const n=G.chapter;G.chTimes[n]=Object.assign(G.chTimes[n]||{},{end:Date.now()});chapterCarry(n);startChapter(nextCh(n));},
-  /* Stage 1: run count, starting the morning, the run controls */
-  wuPol(path,v){if(viewing())return;setPath(G.wu,path,v);render();},
-  c3Runs(v){if(viewing())return;G.wu.plan.runs=v;render();},
-  c3Run(){if(viewing()||!c3Ready(G.wu.plan)||morningOps(G.wu.plan).overCeiling)return;G.wu.res=morningOps(G.wu.plan);wuStart(c3End(G.wu.res)*C3_MS_PER_MIN);G.phase++;render();},
-  wuToggle(){const a=G.wu&&G.wu.anim;if(!a)return;a.playing=!a.playing;const b=$('wu-play');if(b)b.textContent=playLabel(a.playing);},
-  wuSpeed(v){const a=G.wu&&G.wu.anim;if(!a)return;a.speed=v;document.querySelectorAll('#wuroot .simctl .seg button').forEach(b=>b.classList.toggle('on',b.textContent===v+'×'));},
-  wuSkip(){const a=G.wu&&G.wu.anim;if(!a||a.done||a.blocked)return;if(a.stopAt!=null){a.t=a.stopAt;a.stopAt=null;a.blocked=true;a.loop=false;wuPaint();wuEvent();return;}a.t=a.dur;a.done=true;if(!a.loop){wuPaint();wuEnd();}},
-  wuDone(){const a=G.wu&&G.wu.anim;if(!a)return;a.finished=true;a.loop=false;G.wu.led=WU_LED[G.chapter]();render();},
+  restart(force){if(force||typeof confirm==='undefined'||confirm(T('Restart from the brief? This run will be lost.'))){if(G.anim)G.anim.loop=false;resetGame();levelPrefill();render();}},
   downloadLog(){const log={decisions:G.dec,plans:G.plans,events:G.eventLog,ledger:G.results.map(c=>({y:c.y,seed:c.seed,...c.ledger,incidents:c.incidents})),chains:G.world.chains};
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='mbg-run-'+seedHex('final')+'.json';a.click();},
 };
@@ -2727,7 +2552,6 @@ function render(){
   G.lastKey=key;
   if($('xpl'))mountExplainer();else if(typeof XPL!=='undefined'&&(XPL.playing||XPL.i>=0)){xplStopTimers();XPL.playing=false;}
   if($('simroot'))mountSim();
-  if($('wuroot'))wuMount();
   if(G.cuPending){G.cuPending=false;runCountUps();}
 }
 if(typeof document!=='undefined')document.addEventListener('keydown',e=>{if(e.key==='Escape'&&G&&G.ui&&G.ui.regModal)A.closeRegency();});
@@ -2928,7 +2752,6 @@ const I18N={
 "{run}: {food} held {h} min vs λ {l} → {p} of portions at risk.":{id:"{run}: {food} menunggu {h} menit vs λ {l} → {p} porsi berisiko."},
 "{run} has {m} min of slack before {food} starts to spoil.":{id:"{run} hanya punya sisa {m} menit sebelum {food} mulai basi."},
 "{run} is held {m} min past λ for {food}.":{id:"{run} menunggu {m} menit lewat λ untuk {food}."},
-"To buy time: put a sturdier meal on the later runs, or send fewer runs.":{id:"Untuk mengulur waktu: taruh menu yang lebih tahan lama di putaran belakangan, atau kurangi jumlah putaran."},
 "Calibration":{id:"Kalibrasi"},
 "Calibration complete":{id:"Kalibrasi selesai"},
 "Your level":{id:"Levelmu"},
@@ -2971,7 +2794,6 @@ const I18N={
 "Choose the meal for each school day. A fragile meal is riskiest on the run that waits longest.":{id:"Pilih makanan untuk tiap hari sekolah. Menu yang rapuh paling berisiko pada putaran yang menunggu paling lama."},
 "Forecast":{id:"Perkiraan"},
 "Holding meter":{id:"Meter waktu tunggu"},
-"Each run of this morning, against the λ of its meal.":{id:"Setiap putaran pagi ini, dibandingkan dengan λ menunya."},
 "min":{id:"menit"},
 "no time limit":{id:"tanpa batas waktu"},
 "{m} min to spare":{id:"sisa {m} menit"},
@@ -2980,8 +2802,6 @@ const I18N={
 "under {m} min to spare":{id:"sisa kurang dari {m} menit"},
 "past λ":{id:"lewat λ"},
 "Tightest slack":{id:"Sisa waktu tersempit"},
-"this morning":{id:"pagi ini"},
-"food, this morning":{id:"bahan makanan, pagi ini"},
 "a day":{id:"per hari"},
 "Safety formula and parameters":{id:"Rumus keamanan dan parameternya"},
 "for t ≤ λ, otherwise":{id:"untuk t ≤ λ, selain itu"},
@@ -2992,83 +2812,34 @@ const I18N={
 "Introduction":{id:"Pengantar"},
 "Intro":{id:"Pengantar"},
 "The MBG Project":{id:"Proyek MBG"},
-"Stage {i}":{id:"Tahap {i}"},
-"Stage {i} of {m}":{id:"Tahap {i} dari {m}"},
 "Progress":{id:"Kemajuan"},
-"One Kitchen, One Morning":{id:"Satu Dapur, Satu Pagi"},
 "Two Years":{id:"Dua Tahun"},
-"What changes in {c}":{id:"Yang berubah di {c}"},
-"Start {c}: {t} →":{id:"Mulai {c}: {t} →"},
-"Food cost: {x} avg / {c} ceiling":{id:"Biaya bahan: rata-rata {x} / batas {c}"},
-"Over the ceiling: this morning's ingredients average {x} a portion, above the {c} raw-material ceiling. The morning cannot start until a costly meal is swapped for a cheaper one.":{id:"Melewati batas: bahan pagi ini rata-rata {x} per porsi, di atas batas bahan baku {c}. Pagi ini belum bisa dimulai sampai menu yang mahal diganti dengan yang lebih murah."},
-"Food cost per portion":{id:"Biaya bahan per porsi"},
-"ceiling {c}":{id:"batas {c}"},
-"Past the 4-hour limit":{id:"Melewati batas 4 jam"},
-"Run {n} broke the 4-hour rule: {c} children ate {m} minutes after cooking ended, past the {l}-minute limit.":{id:"Pengantaran {n} melanggar aturan 4 jam: {c} anak makan {m} menit setelah memasak selesai, melewati batas {l} menit."},
-"In a warehouse, a buffer of extra stock absorbs surprises. Cooked food cannot be buffered: every portion's four-hour clock starts when cooking ends.":{id:"Di gudang, stok penyangga menyerap kejutan. Makanan matang tidak bisa disangga: waktu empat jam setiap porsi mulai berjalan saat memasak selesai."},
-"Meal on run {n}":{id:"Menu pada pengantaran {n}"},
 "Choose a meal":{id:"Pilih menu"},
+"For {n} semesters, you decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe, and you live with the consequences, one semester at a time.":{id:"Selama {n} semester, Anda menentukan apa yang dimakan anak setiap hari dalam seminggu, bagaimana makanan diantar, dan bagaimana dapur Anda menjaga keamanannya, lalu Anda menanggung akibatnya, satu semester demi satu semester."},
+"Choose a meal for every school day: the semester cannot start until each day has one.":{id:"Pilih menu untuk setiap hari sekolah: semester tidak bisa dimulai sebelum setiap hari punya menu."},
 "Feed your children well and safely for {n} semesters.":{id:"Beri makan anak-anak Anda dengan baik dan aman selama {n} semester."},
 "Every meal is eaten within {h} hours of the end of cooking, on every run, every day.":{id:"Setiap porsi dimakan dalam {h} jam setelah memasak selesai, di setiap putaran, setiap hari."},
 "No meal is held past its safe window: you choose how many runs go out and what each run carries. And your kitchen is not pushed past what it can cook.":{id:"Tidak ada makanan yang ditahan melewati batas amannya: Anda memilih berapa pengantaran yang berangkat dan apa yang dibawa setiap pengantaran. Dan dapur Anda tidak dipaksa melampaui kemampuan memasaknya."},
-"First comes one morning in your kitchen ({s1}). Then {n} semesters ({s2}): you decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe, and you live with the consequences, one semester at a time.":{id:"Pertama, satu pagi di dapur Anda ({s1}). Lalu {n} semester ({s2}): Anda menentukan apa yang dimakan anak setiap hari dalam seminggu, bagaimana makanan diantar, dan bagaimana dapur Anda menjaga keamanannya, lalu Anda menanggung akibatnya, satu semester demi satu semester."},
 "When a neighbouring kitchen goes down, you decide how many of its children you take.":{id:"Ketika dapur tetangga berhenti beroperasi, Anda yang memutuskan berapa banyak anaknya yang Anda ambil."},
 "Each ledger reading is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.":{id:"Setiap angka dalam catatan capaian disusun dari ukuran di bawahnya. Sebagian terbaca jelas sejak semester pertama; yang lain baru terlihat saat terjadi masalah."},
-"Show the mission again":{id:"Tampilkan misi lagi"},
 "Tick at least one school below first.":{id:"Centang dulu setidaknya satu sekolah di bawah."},
 "No school fits in the {n} places left under your cap.":{id:"Tidak ada sekolah yang muat dalam {n} tempat yang tersisa di bawah kapasitas Anda."},
 "Tick schools below to see this option.":{id:"Centang sekolah di bawah untuk melihat pilihan ini."},
 "Greyed-out schools have more children than the {n} places left under your cap.":{id:"Sekolah yang berwarna abu-abu punya lebih banyak anak daripada {n} tempat yang tersisa di bawah kapasitas Anda."},
-"Choose how many runs go out and a meal for every run to start the morning.":{id:"Pilih berapa pengantaran yang berangkat dan menu untuk setiap pengantaran untuk memulai pagi."},
 "past the 4-hour limit":{id:"melewati batas 4 jam"},
-"Runs this morning":{id:"Pengantaran pagi ini"},
 "Children":{id:"Anak"},
-"Minutes from cooking to eating":{id:"Menit dari masak sampai makan"},
 "Meal":{id:"Menu"},
-"Held = cooling {a} + packing {b} + drive {c} + (run − 1) × round trip {d} min.":{id:"Waktu tunggu = pendinginan {a} + pengemasan {b} + perjalanan {c} + (pengantaran − 1) × pulang-pergi {d} mnt."},
-"Run the morning":{id:"Jalankan pagi ini"},
-"{s} eaten safe":{id:"{s} dimakan dengan aman"},
-"Minutes after cooking ends.":{id:"Menit setelah memasak selesai."},
-"Run · one morning":{id:"Jalankan · satu pagi"},
 "Clock":{id:"Jam"},
-"cooking ended {t}":{id:"memasak selesai {t}"},
 "Portions at risk":{id:"Porsi berisiko"},
-"eaten after their safe window":{id:"dimakan setelah batas amannya"},
-"Held longest":{id:"Tunggu terlama"},
 "minutes":{id:"menit"},
-"{t} · every run delivered":{id:"{t} · semua pengantaran tiba"},
-"1 (held ≤ λ)":{id:"1 (tunggu ≤ λ)"},
-"The morning: results":{id:"Pagi itu: hasil"},
-"Held (min)":{id:"Tunggu (mnt)"},
-"Safe share S":{id:"Bagian aman S"},
-"Portions at risk on a run = children × (1 − S). S is the safe share of a meal: 1 until λ, then halving every h minutes. A meal is as safe as its weakest component.":{id:"Porsi berisiko pada satu pengantaran = anak × (1 − S). S adalah porsi aman dari sebuah menu: 1 sampai λ, lalu separuh setiap h menit. Sebuah menu seaman komponen terlemahnya."},
-"Σ children × menu fit × nutrient score ÷ children fed":{id:"Σ anak × kecocokan menu × skor gizi ÷ anak yang makan"},
-"About {n} children could fall ill: {p} of the portions at risk, the simulation's attack rate.":{id:"Sekitar {n} anak bisa jatuh sakit: {p} dari porsi berisiko, tingkat serangan dalam simulasi ini."},
-"About {n} child could fall ill: {p} of the portions at risk, the simulation's attack rate.":{id:"Sekitar {n} anak bisa jatuh sakit: {p} dari porsi berisiko, tingkat serangan dalam simulasi ini."},
-"{n} portion is at risk: about a {x} chance a child falls ill.":{id:"{n} porsi berisiko: peluang sekitar {x} seorang anak jatuh sakit."},
-"{n} portion is at risk: about an {x} chance a child falls ill.":{id:"{n} porsi berisiko: peluang sekitar {x} seorang anak jatuh sakit."},
-"{n} portions are at risk: about a {x} chance at least one child falls ill.":{id:"{n} porsi berisiko: peluang sekitar {x} setidaknya satu anak jatuh sakit."},
-"{n} portions are at risk: about an {x} chance at least one child falls ill.":{id:"{n} porsi berisiko: peluang sekitar {x} setidaknya satu anak jatuh sakit."},
-"Every child ate inside the safe window.":{id:"Setiap anak makan dalam batas aman."},
-"Runs delivered":{id:"Pengantaran tiba"},
-"Morning complete":{id:"Pagi selesai"},
-"Jump to the end of the run":{id:"Lompat ke akhir pengantaran"},
-"See the results →":{id:"Lihat hasilnya →"},
 "demand":{id:"permintaan"},
 "Holding":{id:"Biaya simpan"},
 "short":{id:"kurang"},
 "One kitchen":{id:"Satu dapur"},
 "Two years":{id:"Dua tahun"},
-"What comes next":{id:"Selanjutnya"},
-"Menu and runs":{id:"Menu dan pengantaran"},
-"The morning":{id:"Pagi itu"},
 "Province":{id:"Provinsi"},
 "Semester 1":{id:"Semester 1"},
-"Ledger after the morning":{id:"Catatan capaian setelah pagi itu"},
-"Ledger fills in after the morning":{id:"Catatan capaian terisi setelah pagi itu"},
-"Cooked food cannot be buffered. Every portion's clock starts when cooking ends, and the last run decides how many children eat safely.":{id:"Makanan matang tidak bisa disangga. Waktu setiap porsi mulai berjalan saat memasak selesai, dan pengantaran terakhir menentukan berapa anak yang makan dengan aman."},
 "complete":{id:"selesai"},
-"What you just learned":{id:"Yang baru Anda pelajari"},
 "Supplier failure: {kab}":{id:"Pemasok gagal: {kab}"},
 "A regional wholesaler has stopped delivering staples for about four weeks. Cooperatives can cover fresh produce only.":{id:"Seorang grosir regional berhenti mengirim bahan pokok selama sekitar empat minggu. Koperasi hanya bisa menutup bahan segar."},
 "Serve the sealed emergency pack (biscuits + UHT milk) on affected days":{id:"Sajikan paket darurat tersegel (biskuit + susu UHT) pada hari terdampak"},
@@ -3121,7 +2892,6 @@ const I18N={
 "Food safety":{id:"Keamanan pangan"},
 "Scorecard":{id:"Kartu skor"},
 "Delivered":{id:"Tersalurkan"},
-"Exposure":{id:"Paparan"},
 "Cost":{id:"Biaya"},
 "Ledger over time":{id:"Catatan capaian dari waktu ke waktu"},
 "Year by year":{id:"Per tahun"},
@@ -3338,31 +3108,16 @@ const I18N={
 "Ledger fills in after Year 1":{id:"Catatan capaian terisi setelah Tahun 1"},
 "Restart":{id:"Mulai ulang"},
 "kitchen site":{id:"lokasi dapur"},
-"Briefing · about two minutes":{id:"Pengarahan · sekitar dua menit"},
 "Kitchen to Child":{id:"Dari Dapur ke Anak"},
-"Makan Bergizi Gratis (Free Nutritious Meals)":{id:"Makan Bergizi Gratis"},
 "regencies":{id:"kabupaten"},
 "You are setting up the school channel of Indonesia's free meals programme, {mbg}, in two pilot {regencies}, for three operating years. Your job is physical flow: food from a kitchen to a child before it can harm them, under a budget and a clock.":{id:"Anda menyiapkan jalur sekolah program makan gratis Indonesia, {mbg}, di dua {regencies} percontohan, selama tiga tahun operasional. Tugas Anda adalah aliran fisik: makanan dari dapur sampai ke anak sebelum bisa membahayakannya, dengan anggaran dan waktu yang terbatas."},
 "4 h":{id:"4 jam"},
-"The clock":{id:"Waktu"},
-"reusable steel trays (ompreng)":{id:"ompreng (wadah makan baja)"},
-"From the moment cooking ends, a child must eat within 4 hours. Meals travel in {trays} at tropical room temperature, not hot. Cooked rice and protein held warm grow bacteria, slowly at first and then fast.":{id:"Sejak memasak selesai, anak harus makan dalam 4 jam. Makanan dibawa dalam {trays} pada suhu ruang tropis, tidak panas. Nasi dan lauk yang disimpan hangat ditumbuhi bakteri, mula-mula lambat lalu cepat."},
-"Cooling: at most 60 min":{id:"Pendinginan: paling lama 60 menit"},
 "Packing into trays":{id:"Mengemas ke ompreng"},
-"Waiting for a vehicle, if any":{id:"Menunggu kendaraan, jika ada"},
-"On the road: at most 30 min":{id:"Di jalan: paling lama 30 menit"},
 "cooking ends":{id:"memasak selesai"},
-"cooled":{id:"sudah dingin"},
-"eaten by":{id:"dimakan paling lambat"},
-"cool ≤ 60 min":{id:"dinginkan ≤ 60 mnt"},
-"wait for a vehicle":{id:"tunggu kendaraan"},
-"travel ≤ 30":{id:"perjalanan ≤ 30"},
 "4 hours":{id:"4 jam"},
 "The unit":{id:"Satuannya"},
 "certified cook":{id:"juru masak bersertifikat"},
 "57M":{id:"57 jt"},
-"The scale":{id:"Skalanya"},
-"Nationally, about 27,000 kitchens feed about 57 million people a day (October 2026), against an original target of 82.9 million.":{id:"Secara nasional, sekitar 27.000 dapur memberi makan sekitar 57 juta orang per hari (Oktober 2026), dari target awal 82,9 juta."},
 "Rp2,000 per portion":{id:"Rp2.000 per porsi"},
 "Start set-up →":{id:"Mulai persiapan →"},
 "Click a pair to move it to the top. Your ranking does not change the simulation; the debrief holds your outcomes against it.":{id:"Klik satu pasangan untuk memindahkannya ke atas. Peringkat Anda tidak mengubah simulasi; refleksi akan membandingkan hasil Anda dengannya."},
@@ -3599,7 +3354,6 @@ const I18N={
 "Cap":{id:"Kapasitas"},
 "Certified cooks":{id:"Juru masak bersertifikat"},
 "Delivery timing: cooking batches, who eats last.":{id:"Waktu pengantaran: gelombang memasak, siapa yang makan terakhir."},
-"Every meal has four hours to reach a child. Your kitchen runs that race every school day, for two years.":{id:"Setiap makanan punya empat jam untuk sampai ke anak. Dapur Anda menjalani perlombaan itu setiap hari sekolah, selama dua tahun."},
 "Everything carries over from last semester. Change what you want, then run it.":{id:"Semua terbawa dari semester lalu. Ubah apa yang Anda mau, lalu jalankan."},
 "Head":{id:"Kepala"},
 "Holding time is where food goes bad. You can now cook again before each run and change who eats last.":{id:"Waktu tunggu adalah saat makanan rusak. Kini Anda bisa memasak lagi sebelum setiap putaran dan mengubah siapa yang makan terakhir."},
@@ -3614,14 +3368,9 @@ const I18N={
 "Your neighbours":{id:"Dapur tetangga Anda"},
 "portions a run":{id:"porsi per putaran"},
 "{kitchen} in {kab}, {province}: {s} schools, {n} children every school day. Your cooks are certified, so the kitchen may serve up to {cap} portions a day. Its hygiene certificate (SLHS) is valid until the end of {p}.":{id:"{kitchen} di {kab}, {province}: {s} sekolah, {n} anak setiap hari sekolah. Juru masak Anda bersertifikat, jadi dapur boleh melayani hingga {cap} porsi sehari. Sertifikat higienenya (SLHS) berlaku hingga akhir {p}."},
-"{who}, you run {kitchen}, one kitchen of {mbg} in {kab}, {province}, for two school years, played as four semesters. Your job is physical flow: food from your kitchen to {n} children before it can harm them, against the clock.":{id:"{who}, Anda mengelola {kitchen}, satu dapur {mbg} di {kab}, {province}, selama dua tahun ajaran, dimainkan sebagai empat semester. Tugas Anda adalah alur fisik: makanan dari dapur Anda sampai ke {n} anak sebelum bisa membahayakan mereka, berpacu dengan waktu."},
 "{n} run a day":{id:"{n} putaran sehari"},
 "{n} runs a day":{id:"{n} putaran sehari"},
 "Show each dimension":{id:"Tampilkan setiap dimensi"},
-"Next, two years in your kitchen: four semesters, and the decisions that come with them.":{id:"Berikutnya, dua tahun di dapur Anda: empat semester, dan keputusan-keputusan yang menyertainya."},
-"{who}, cooking ends at {t}. {d} of your {n} vehicles are in the workshop this morning, so one vehicle carries {v} portions a run, and each run leaves when it is back. Choose how many runs go out and which meal each one carries.":{id:"{who}, memasak selesai pukul {t}. {d} dari {n} kendaraan Anda sedang di bengkel pagi ini, jadi satu kendaraan membawa {v} porsi per pengantaran, dan setiap pengantaran berangkat saat kendaraan kembali. Pilih berapa kali pengantaran dan menu apa yang dibawa masing-masing."},
-"{f} of {c} children fed":{id:"{f} dari {c} anak mendapat makan"},
-"Your kitchen, your first morning: {s} schools, {n} children.":{id:"Dapur Anda, pagi pertama Anda: {s} sekolah, {n} anak."},
 "enforcement sweep (no SLHS)":{id:"razia penegakan (tanpa SLHS)"},
 "Photos: real MBG trays cooked by Polri kitchens, from the book Rasa Bhayangkara Nusantara. Each is the closest real tray to the menu, not an exact match.":{id:"Foto: ompreng MBG asli dari dapur Polri, dari buku Rasa Bhayangkara Nusantara. Setiap foto adalah ompreng asli yang paling mirip dengan menunya, bukan persis sama."},
 "Real tray":{id:"Ompreng asli"},
@@ -3929,10 +3678,6 @@ function runScenarios(){const out={};for(const[k,s]of Object.entries(SCENARIOS))
 /* Autoplay per chapter: each runs the chapter's engine on a few preset decision sets and reports the results.
    animSec is the run animation's length at 1× (it excludes the player's thinking time). */
 const CH_AUTOPLAY={
-  3:()=>{G.chapter=3;resetGame();setChapter(3);  // a fresh Stage 1 state: after a trap scenario G.dec is BASE_DEC, which has no regency
-    const M=(...ids)=>[0,1,2,3].map(i=>({m:ids[Math.min(i,ids.length-1)],a:'none'})),plans={'3 runs, fried chicken':{runs:3,runMenu:M('M1')},'4 runs, fried chicken':{runs:4,runMenu:M('M1')},
-      '3 runs, coconut gravy':{runs:3,runMenu:M('M2')},'4 runs, gravy early, dry pack last':{runs:4,runMenu:M('M2','M2','M1','M7')},'2 runs, gravy':{runs:2,runMenu:M('M2')},'1 run':{runs:1,runMenu:M('M2')}};
-    return{runs:Object.fromEntries(Object.entries(plans).map(([k,p])=>{const o=morningOps(p);return[k,{fed:o.fed,held:o.runs.map(r=>Math.round(r.hold)),S:o.runs.map(r=>+r.S.toFixed(2)),risk:Math.round(o.risk),foodAvg:Math.round(o.foodAvg),overCeiling:o.overCeiling,reach:Math.round(o.reach),nutrition:Math.round(o.nutrition),safety:Math.round(o.safety),animSec:c3End(o)*C3_MS_PER_MIN/1000}];}))};},
   5:()=>({runs:runScenarios()}),
 };
 function autoplayChapter(n){const ch=G.chapter,out=CH_AUTOPLAY[n]?CH_AUTOPLAY[n]():{note:'no autoplay yet'};G.chapter=ch;return out;}
@@ -3944,7 +3689,7 @@ function devStatus(){
 }
 function devPanel(){
   const rows=Object.entries(PARAMS).map(([id,p])=>`<tr><td><code>${id}</code></td><td>${p.v}</td><td>${p.unit}</td><td><span class="tag ${p.src[0]}">${p.src}</span></td><td>${esc(p.note)}</td></tr>`).join('');
-  return card(`<h2>Dev panel</h2><p class="mute">Visible because the URL has ?dev=1. Autoplay restarts the game.</p>${devStatus()}<div class="row"><label>Jump to chapter <select onchange="A.devJump(this.value)"><option value="intro" ${G.chapter===0&&G.phase===0?'selected':''}>Intro · What is MBG?</option><option value="calib" ${G.chapter===0&&G.phase===1?'selected':''}>Calibration</option><option value="level" ${G.chapter===0&&G.phase===2?'selected':''}>Level result</option>${CHAPTER_IDS.map(n=>`<option value="${n}" ${n===G.chapter?'selected':''}>${n} · Stage ${stageOf(n)}: ${CHAPTER_PAGES[n].title}</option>`).join('')}</select></label><label>Level (dev only) <select onchange="A.devLevel(this.value)">${Object.keys(LEVELS).map(k=>`<option value="${k}" ${k===LV()?'selected':''}>${k}</option>`).join('')}</select></label><button onclick="A.devRun()">Autoplay Chapter 5 trap scenarios</button><label>Autoplay chapter <select id="devch">${CHAPTER_IDS.map(n=>`<option value="${n}" ${n===G.chapter?'selected':''}>${n}</option>`).join('')}</select></label><button onclick="A.devChapter(+document.getElementById('devch').value)">Run</button></div><pre id="devout" style="white-space:pre-wrap;font-size:12px;max-height:420px;overflow:auto"></pre><details><summary>Parameter table</summary><table><tr><th>ID</th><th>Value</th><th>Unit</th><th>Label</th><th>Note</th></tr>${rows}</table></details>`);
+  return card(`<h2>Dev panel</h2><p class="mute">Visible because the URL has ?dev=1. Autoplay restarts the game.</p>${devStatus()}<div class="row"><label>Jump to chapter <select onchange="A.devJump(this.value)"><option value="intro" ${G.chapter===0&&G.phase===0?'selected':''}>Intro · What is MBG?</option><option value="calib" ${G.chapter===0&&G.phase===1?'selected':''}>Calibration</option><option value="level" ${G.chapter===0&&G.phase===2?'selected':''}>Level result</option>${CHAPTER_IDS.map(n=>`<option value="${n}" ${n===G.chapter?'selected':''}>${n} · ${CHAPTER_PAGES[n].title}</option>`).join('')}</select></label><label>Level (dev only) <select onchange="A.devLevel(this.value)">${Object.keys(LEVELS).map(k=>`<option value="${k}" ${k===LV()?'selected':''}>${k}</option>`).join('')}</select></label><button onclick="A.devRun()">Autoplay Chapter 5 trap scenarios</button><label>Autoplay chapter <select id="devch">${CHAPTER_IDS.map(n=>`<option value="${n}" ${n===G.chapter?'selected':''}>${n}</option>`).join('')}</select></label><button onclick="A.devChapter(+document.getElementById('devch').value)">Run</button></div><pre id="devout" style="white-space:pre-wrap;font-size:12px;max-height:420px;overflow:auto"></pre><details><summary>Parameter table</summary><table><tr><th>ID</th><th>Value</th><th>Unit</th><th>Label</th><th>Note</th></tr>${rows}</table></details>`);
 }
 A.devRun=()=>{const ch=G.chapter,r=runScenarios();G.chapter=ch;resetGame();render();document.getElementById('devout').textContent=DEV_SINGLE_NOTE+'\n\n'+JSON.stringify(r,null,1);};
 /* Jumps: Intro and Calibration start a fresh game (no level). The level page and the stages need a level; if none
