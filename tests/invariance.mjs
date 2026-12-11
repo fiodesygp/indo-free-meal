@@ -147,7 +147,7 @@ const WARM = {
   'after Stage 1 autoplay': `(()=>{const M=window.MBG;M.autoplayChapter(3);M.autoplayChapter(3);})()`,
 };
 // 7. Run inside the page.
-const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));G.carry.level='advanced';
+const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0,notes=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));G.carry.level='advanced';
   const sig=()=>{const h=document.getElementById('hdr');return JSON.stringify({note:(h.querySelector('.lednote')||{}).textContent,
     cu:[...h.querySelectorAll('.ledger [data-cu]')].map(e=>e.dataset.cu),chips:[...h.querySelectorAll('.dchip')].map(e=>e.textContent),fin:(h.querySelector('.finpanel')||{}).textContent,counters:(h.querySelector('.counters')||{}).textContent});};
   for(const[k,scn]of Object.entries(M.SCENARIOS)){
@@ -161,9 +161,11 @@ const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0;const sl
       const before=sig(),chk=at=>{steps++;const now=sig();if(now!==before)fail.push(k+', Semester '+y+', '+at+': the header changed before the run finished ('+now+')');};
       A.commitPlan();await sl(5);chk('start of the run');const a=G.anim;let n=0;
       while(n++<200){const q=G.ctx.queue;
+        if(a.pending&&a.pending.length){if(a.pending.length>3)fail.push(k+', Semester '+y+': '+a.pending.length+' notes on screen');notes++;A.simAck(a.pending[0].id);await sl(5);chk('after a note');continue;}  // sticky notes pause the run until acknowledged
         if(a.blocked&&q.length){popups++;A.simChoose(pick(q[0]));await sl(5);chk('after a popup');continue;}
         if(a.done)break;A.simSkip();await sl(5);chk(a.done?'end card':'mid-run');}
       if(!a.done||G.ctx.queue.length)fail.push(k+', Semester '+y+': the run did not reach its end card');
+      {const shown=(a.notes||[]).filter(n=>n.show).length+a.preDays.length;if(shown>3)fail.push(k+', Semester '+y+': '+shown+' notifications');}
       A.simDone();const after=JSON.parse(sig()),L=G.results[y-1].ledger;
       if(after.note!==T('Ledger after {p}',{p:periodLabel(y)}))fail.push(k+', Semester '+y+': after the run the header note is "'+after.note+'"');
       if(!after.cu.includes(String(L.delivered)))fail.push(k+', Semester '+y+': after the run the header does not show the ledger of this semester');}}

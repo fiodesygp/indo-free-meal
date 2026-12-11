@@ -471,6 +471,8 @@ h2 .info{vertical-align:6px}.pair .t .info{width:16px;height:16px;font-size:12px
 .slidemk,.floodmk{animation:mkpop .5s var(--ease)}
 .toast .wxi{vertical-align:-5px;margin-right:6px}
 .toast.t-wx{border-left-color:#7cc4f0}
+.toast.sticky{pointer-events:auto;display:flex;flex-direction:column;gap:var(--sp-2);font:var(--t-body-s)}.toast.sticky .ack{align-self:flex-end;background:var(--panel);color:var(--ink);border:0;border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-4);font:var(--t-body-s);font-weight:var(--w-demi);cursor:pointer}.toast.sticky .ack:focus-visible{outline:2px solid var(--green-brand);outline-offset:2px}
+.semlog{margin:var(--sp-2) 0}.semlog summary{cursor:pointer;color:var(--accent);font-weight:var(--w-demi)}.semlog ul{margin:var(--sp-2) 0 0;padding-left:var(--sp-5)}.semlog li{margin:var(--sp-1) 0;font:var(--t-body-s)}.semlog li svg{vertical-align:-4px}
 .evitem.wx-flood,.evitem.wx-slide{border-color:#C9DDF0;background:#F4F9FD}
 @media (prefers-reduced-motion:reduce){.rainfx,.floodfx{animation:none}}
 /* Ledger header: same display face as the titles */
@@ -2185,13 +2187,13 @@ function menuPhoto(mid,aid,cls){const p=MENU_PHOTOS[mid];
    Display-only layer over the engine. Mid-year decisions pause the clock at a display day; once they are
    resolved the engine has the whole year, and its incidents are shown on display days drawn after that point.
    The engine itself is annual: display days are cosmetic, and the debrief numbers do not depend on them. */
-const SIM={DAYS_PER_SEC:8,VAN_PERIOD:1700,TOAST_MS:7000,MAX_TOASTS:5};
+const SIM={DAYS_PER_SEC:8,VAN_PERIOD:1700};
 /* Indonesian school year: semester 1 runs July to December, semester 2 January to June. */
 function monthsFor(p){const s=semOf(p),f=new Intl.DateTimeFormat(LOCALE[LANG],{month:'short'});return[0,1,2,3,4,5].map(i=>f.format(new Date(2026,(s===1?6:0)+i,1)));}
 function newAnim(c){
   const r=rngFrom(fnv(decisionVector('anim'+c.y)));
   const n=c.stage==='pre'?c.queue.length:0,pre=[];const PD=P('PERIOD_DAYS');for(let i=0;i<n;i++)pre.push(c.queue[i].type==='whoeats'?1:Math.round(PD*(.12+i*.22+r()*.11)));  // a request comes on the first day
-  return{y:c.y,day:0,t:0,speed:1,playing:true,blocked:false,preDays:pre,preIdx:0,incs:null,incIdx:0,served:0,spent:0,ill:0,nInc:0,done:false,finished:false,effects:[],last:0,loop:false,started:false,vans:[],dom:null,hold:0,term2:false,bumpN:0,pops:0};
+  return{y:c.y,day:0,t:0,speed:1,playing:true,blocked:false,preDays:pre,preIdx:0,notes:null,pending:[],incs:null,incIdx:0,served:0,spent:0,ill:0,nInc:0,done:false,finished:false,effects:[],last:0,loop:false,started:false,vans:[],dom:null,hold:0,term2:false,bumpN:0,pops:0};
 }
 const playLabel=on=>on?'❚❚ '+T('Pause'):'▶ '+T('Play');
 function simView(c){
@@ -2226,36 +2228,55 @@ function mountSim(){
   a.dom={banner:$('sim-banner'),hand:$('h-hand'),time:$('h-time'),servedbox:$('h-servedbox'),bar:$('sim-bar'),day:$('h-day'),served:$('h-served'),spent:$('h-spent'),spentbar:$('h-spentbar'),ill:$('h-ill'),inc:$('h-inc'),illbox:$('h-illbox'),toasts:$('toasts'),ovl:$('ovl'),play:$('sim-play')};
   if(a.incs)a.incs.slice(0,a.incIdx).forEach(i=>markIncident(i,false));
   if(a.wx){a.wx.filter(e=>e.on).forEach(e=>e.kids.forEach(k=>markBlocked(k,e.type)));drawWeatherLayers();}
-  if(!a.started){a.started=true;startToasts();banner(periodLabel(c.y),T('Ready… go!'),1700);a.hold=performance.now()+1500;}
+  if(!a.started){a.started=true;banner(periodLabel(c.y),T('Ready… go!'),1700);a.hold=performance.now()+1500;}
+  renderNotes();
   drawSim();
   if(a.blocked)showOverlay();
   if(!a.loop){a.loop=true;a.last=0;requestAnimationFrame(simTick);}
 }
-function startToasts(){
-  const c=G.ctx,w=G.world;
-  for(const rid of G.dec.regions){const ks=w.kitchens.filter(k=>k.rid===rid),open=ks.filter(k=>k.active&&!k.suspended).length,nw=ks.filter(k=>k.activatedYear===c.y).length;
-    toast(`${T('Day {d}',{d:1})} · <b>${KAB(region(rid))}</b>: ${T(ks.length===1?'{a} of {b} kitchen open':'{a} of {b} kitchens open',{a:open,b:ks.length})}${nw?` (${T('{n} new this semester',{n:nw})})`:''}.`,'info');}
-  for(const ch of w.chains.filter(ch=>ch.year===c.y))toast(`<b>${ch.origin}</b> ${T('is suspended')} (${T(ch.cause)}). ${ch.redirects.length?T('Its children now go to {list}.',{list:ch.redirects.map(r=>`<b>${r.to}</b>`).join(' '+T('and')+' ')}):T('No open kitchen nearby: its children go unfed.')}`,'warn');
-}
-function toast(html,kind){const box=G.anim&&G.anim.dom&&G.anim.dom.toasts;if(!box)return;const d=document.createElement('div');d.className='toast t-'+(kind||'info');d.innerHTML=html;box.prepend(d);
-  while(box.children.length>SIM.MAX_TOASTS)box.lastChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),700);},SIM.TOAST_MS);}
+/* Notifications during a run: at most NOTE_MAX a semester, counting the decision popups (requests and other day-one
+   decisions, which keep their own popup). Once the semester's events are known (after its day-one decisions), they
+   are ranked: (1) Ratna's own kitchen (an incident, or its suspension), (2) anything tied to a request (shown by the
+   request popup itself), (3) neighbours' suspensions and incidents, (4) weather; ties by day. The top ones are shown
+   as sticky notes that pause the run until "Got it"; every other event goes to the semester log on the results page
+   (c.simLog). Display only: every event still happens in the engine and on the map. */
+const NOTE_MAX=3;
+function planNotes(){const a=G.anim,c=G.ctx,w=G.world,pk=playerKitchen().id,tied=c.request&&c.request.from;
+  const out=[];
+  w.chains.filter(ch=>ch.year===c.y).forEach(ch=>{if(ch.origin===tied)return;  // the request popup already told this
+    out.push({key:'chain:'+ch.id,src:'chain',day:Math.max(1,a.day),pri:ch.origin===pk?1:3,kind:'warn',
+      html:`${T('Day {d}',{d:Math.max(1,Math.round(a.day))})} · <b>${ch.origin}</b> ${T('is suspended')} (${T(ch.cause)}). ${ch.redirects.length?T('Its children now go to {list}.',{list:ch.redirects.map(r=>`<b>${r.to}</b>`).join(' '+T('and')+' ')}):T('No open kitchen nearby: its children go unfed.')}`});});
+  (a.incs||[]).forEach((inc,i)=>out.push({key:'inc:'+i,day:inc.day,pri:inc.npc?3:1}));
+  (c.weather||[]).forEach((e,i)=>out.push({key:'wx:'+i,day:e.day,pri:4}));
+  const slots=Math.max(0,NOTE_MAX-a.preDays.length);
+  out.slice().sort((p,q)=>p.pri-q.pri||p.day-q.day).forEach((n,k)=>{n.show=k<slots;});
+  a.notes=out;}
+/* An event reaches the player: a sticky note if it was picked, otherwise a line in the semester log. */
+function notify(key,html,kind){const a=G.anim,c=G.ctx,n=a.notes&&a.notes.find(x=>x.key===key);if(n)n.fired=true;
+  if(n&&n.show){a.pending.push({id:key,html,kind:kind||'info'});renderNotes();}
+  else(c.simLog=c.simLog||[]).push({day:Math.round(a.day),html});}
+function renderNotes(){const a=G.anim,box=a&&a.dom&&a.dom.toasts;if(!box)return;
+  box.innerHTML=a.pending.map(p=>`<div class="toast sticky t-${p.kind}" role="alert"><div>${p.html}</div><button class="ack" onclick="A.simAck('${p.id}')">${T('Got it')}</button></div>`).join('');
+  const b=box.querySelector('.ack');if(b)b.focus({preventScroll:true});}
 function simTick(ts){
   const a=G.anim;if(!a||!a.loop)return;
   if(!$('simroot')){a.loop=false;return;}
   const dt=a.last?Math.min(80,ts-a.last):0;a.last=ts;
-  if(a.playing&&!a.blocked&&!a.done&&ts>=a.hold){const slow=a.slowTo&&a.day<a.slowTo?0.2:1;a.t+=dt*a.speed;advanceDays(dt/1000*SIM.DAYS_PER_SEC*a.speed*slow);}  // weather plays in slow motion
+  if(a.playing&&!a.blocked&&!a.pending.length&&!a.done&&ts>=a.hold){const slow=a.slowTo&&a.day<a.slowTo?0.2:1;a.t+=dt*a.speed;advanceDays(dt/1000*SIM.DAYS_PER_SEC*a.speed*slow);}  // weather plays in slow motion
   drawSim();requestAnimationFrame(simTick);
 }
 function advanceDays(dd){
   const a=G.anim,c=G.ctx,D=P('PERIOD_DAYS');
+  if(c.stage!=='pre'&&!a.incs)assignIncidentDays();
   let target=Math.min(D,a.day+dd);
   if(c.stage==='pre'&&a.preIdx<a.preDays.length)target=Math.min(target,a.preDays[a.preIdx]);
+  if(a.notes)target=Math.min(target,...a.notes.filter(n=>n.show&&!n.fired).map(n=>Math.max(n.day,a.day)));  // stop at the next note
   const step=Math.max(0,target-a.day);
   const servedRate=c.served!=null?c.served/D:c.plannedServed;
   const spendRate=(c.foodSpend!=null?c.foodSpend+c.opsSpend+c.eventCost:c.plannedCost)/D+c.oversight/D;
   a.served+=servedRate*step;a.spent+=spendRate*step;a.day=target;
-  if(c.stage!=='pre'&&!a.incs)assignIncidentDays();
-  if(a.incs)while(a.incIdx<a.incs.length&&a.incs[a.incIdx].day<=a.day){fireIncident(a.incs[a.incIdx]);a.incIdx++;}
+  if(a.notes)for(const n of a.notes)if(n.src==='chain'&&!n.fired&&a.day>=n.day)notify(n.key,n.html,n.kind);
+  if(a.incs)while(a.incIdx<a.incs.length&&a.incs[a.incIdx].day<=a.day){fireIncident(a.incs[a.incIdx],a.incIdx);a.incIdx++;}
   stepWeather();
   if(c.stage==='pre'&&a.preIdx<a.preDays.length&&a.day>=a.preDays[a.preIdx]){a.blocked=true;showOverlay();return;}
   if(a.day>=D&&!a.done){a.done=true;a.blocked=true;a.served=c.served;a.spent=c.foodSpend+c.opsSpend+c.oversight+c.eventCost;showOverlay();}
@@ -2276,9 +2297,10 @@ function startWeather(e){
   banner(`${wxIcon(e.type).replace('width="20" height="20"','width="44" height="44"')} ${T(WX_LABEL[e.type])}`,KAB(region(e.rid)),1600);
   if(e.type!=='slide')a.effects.push({rid:e.rid,type:'detour',from:e.day,to:e.day+e.dur});
   for(const kid of e.kids)a.effects.push({rid:e.rid,kid,type:'skip',from:e.day,to:e.day+e.dur});
-  if(e.type==='rain')toast(`${wxIcon('rain')}${day} · ${T('Heavy rain in {kab}: roads are slow and deliveries run late for {n} days.',{kab,n:e.dur})}`,'wx');
-  if(e.type==='flood')toast(`${wxIcon('flood')}${day} · ${T(e.kids.length===1?'Flooding in {kab}: {k} kitchen cannot reach its schools for {n} days; the rest drive slowly.':'Flooding in {kab}: {k} kitchens cannot reach their schools for {n} days; the rest drive slowly.',{kab,k:e.kids.length,n:e.dur})}`,'warn');
-  if(e.type==='slide')toast(`${wxIcon('slide')}${day} · ${T('Landslide in {kab}: the route from {kid} is blocked for {n} days. Its children go without a meal.',{kab,kid:`<b>${e.kids[0]}</b>`,n:e.dur})}`,'bad');
+  const wk='wx:'+(G.ctx.weather||[]).findIndex(x=>x.day===e.day&&x.rid===e.rid&&x.type===e.type);
+  if(e.type==='rain')notify(wk,`${wxIcon('rain')}${day} · ${T('Heavy rain in {kab}: roads are slow and deliveries run late for {n} days.',{kab,n:e.dur})}`,'wx');
+  if(e.type==='flood')notify(wk,`${wxIcon('flood')}${day} · ${T(e.kids.length===1?'Flooding in {kab}: {k} kitchen cannot reach its schools for {n} days; the rest drive slowly.':'Flooding in {kab}: {k} kitchens cannot reach their schools for {n} days; the rest drive slowly.',{kab,k:e.kids.length,n:e.dur})}`,'warn');
+  if(e.type==='slide')notify(wk,`${wxIcon('slide')}${day} · ${T('Landslide in {kab}: the route from {kid} is blocked for {n} days. Its children go without a meal.',{kab,kid:`<b>${e.kids[0]}</b>`,n:e.dur})}`,'bad');
   for(const kid of e.kids)markBlocked(kid,e.type);
   const sm=$('sm-'+e.rid);if(sm){sm.classList.remove('jolt');void sm.offsetWidth;sm.classList.add('jolt');}
 }
@@ -2289,7 +2311,7 @@ function drawWeatherLayers(){const a=G.anim;if(!a.wx)return;
     L.classList.toggle('rain',act.some(e=>e.type==='rain'||e.type==='flood'));L.classList.toggle('flood',act.some(e=>e.type==='flood'));
     const b=$('wxb-'+rid),h=act.map(e=>`<span class="wxchip ${e.type}">${wxIcon(e.type)}${T(WX_LABEL[e.type])}</span>`).join('');if(b&&b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h;}}}
 function assignIncidentDays(){const a=G.anim,c=G.ctx,r=rngFrom(fnv(decisionVector('incdays'+c.y)));const D=P('PERIOD_DAYS'),from=Math.min(D*.92,Math.max(a.day+3,4));
-  a.incs=c.incidents.map(i=>Object.assign({},i,{day:from+r()*(D*.98-from)})).sort((p,q)=>p.day-q.day);a.incIdx=0;}
+  a.incs=c.incidents.map(i=>Object.assign({},i,{day:from+r()*(D*.98-from)})).sort((p,q)=>p.day-q.day);a.incIdx=0;planNotes();}
 function markIncident(inc,boom){const gEl=document.querySelector(`.simmap [data-kid="${inc.kid}"]`);if(!gEl)return;const cx=gEl.dataset.cx,cy=gEl.dataset.cy;
   gEl.insertAdjacentHTML('beforeend',`<circle class="inc" cx="${cx}" cy="${cy}" r="9.5"/>`+(boom?`<circle class="boom" cx="${cx}" cy="${cy}" r="6"/>`:''));}
 /* Why an incident happened, from the values the engine used. hazard() is HAZARD_BASE + HAZARD_K × riskShare ×
@@ -2344,9 +2366,9 @@ function semesterMsgs(c){const L=c.ledger,out=[],w=G.world;
 function incSchools(inc,c){if(inc.npc||!c||!c.plan)return'';const pk=playerKitchen(),ops=kitchenOps(pk,c.plan,null,inc.dow||0),rs=runSchools(ops.runs,c.plan.lastRun,takenSchools(c))[inc.run-1]||[];
   return rs.length?' '+T('Run {r}: {list}, eaten at {t}.',{r:inc.run,list:rs.map(x=>x.name).join(', '),t:hhmm(COOK_END()+inc.hold)}):'';}
 const incExplain=(inc,c)=>`<div class="incwhy"><b>${inc.kid}</b> · ${placeOf(inc.rid)}: <b>${incWindow(inc,c)}.</b>${incSchools(inc,c||G.ctx)} ${incDriver(inc,c)}</div>`;
-function fireIncident(inc){const a=G.anim;a.ill+=inc.victims;a.nInc++;markIncident(inc,true);
+function fireIncident(inc,i){const a=G.anim;a.ill+=inc.victims;a.nInc++;markIncident(inc,true);
   const box=a.dom&&a.dom.illbox;if(box){box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');}
-  toast(`${T('Day {d}',{d:Math.round(inc.day)})} · <b>${inc.kid}</b>, ${placeOf(inc.rid)}: <b>${T('{n} children ill',{n:num(inc.victims)})}</b>. ${T('{dow}, run {a} of {b} ({menu}).',{dow:dayName(inc.dow||0),a:inc.run,b:inc.nRuns,menu:menuName(inc.menu)})} ${incWindow(inc)}.${inc.chainIds.length?' '+T('This kitchen had taken redirected children.'):''}`,'bad');}
+  notify('inc:'+i,`${T('Day {d}',{d:Math.round(inc.day)})} · <b>${inc.kid}</b>, ${placeOf(inc.rid)}: <b>${T('{n} children ill',{n:num(inc.victims)})}</b>. ${T('{dow}, run {a} of {b} ({menu}).',{dow:dayName(inc.dow||0),a:inc.run,b:inc.nRuns,menu:menuName(inc.menu)})} ${incWindow(inc)}.${inc.chainIds.length?' '+T('This kitchen had taken redirected children.'):''}`,'bad');}
 function effectFor(rid,day,kid){const r={};for(const e of G.anim.effects)if(e.rid===rid&&(!e.kid||e.kid===kid)&&day>=e.from&&day<e.to)r[e.type]=true;return r;}
 function drawSim(){
   const a=G.anim,d=a&&a.dom;if(!d||!d.bar)return;const D=P('PERIOD_DAYS'),A0=G.ctx.A;
@@ -2476,7 +2498,8 @@ function resultsView(c,review){
   const L=c.ledger,y=c.y,cu=(v,f)=>`data-cu="${v}" data-f="${f}"`;
   const rows=c.rows.map(r=>`<tr><td>${r.id}</td><td>${T(r.status)}${r.corrective?' · '+T('corrective'):''}</td><td>${r.certified?'✓':''}</td><td>${r.status==='active'?num(r.load)+' / '+num(r.cap):''}</td><td>${r.nRuns||''}</td><td>${r.lastHold?Math.round(r.lastHold)+' min':''}</td><td>${r.lastMenu?menuName(r.lastMenu).split(' · ')[0]:''}</td><td>${r.lastS!=null?pct(r.lastS):''}</td><td>${r.incident?`<b class="bad">${T('{n} ill',{n:num(r.incident)})}</b>`:''}${r.chainIds&&r.chainIds.length?' <span class="tag r">'+r.chainIds.join(',')+'</span>':''}</td></tr>`).join('');
   const chains=G.world.chains.filter(ch=>ch.year===y||ch.second.some(s=>s.y===y));
-  return card(`<h2>${T('{p}: results',{p:periodLabel(y)})}</h2>${semesterMsgs(c)}${pairChart()}
+  const log=c.simLog&&c.simLog.length?`<details class="semlog"><summary>${plural(c.simLog.length,'{n} more event this semester: see the log','{n} more events this semester: see the log')}</summary><ul>${c.simLog.map(e=>`<li>${e.html}</li>`).join('')}</ul></details>`:'';
+  return card(`<h2>${T('{p}: results',{p:periodLabel(y)})}</h2>${semesterMsgs(c)}${log}${pairChart()}
 <div class="kv" style="margin-top:10px"><div>${T('Children fed')} ${info('ledger')}<br><b ${cu(L.reach/100,'pct')}>${pct(L.reach/100)}</b> ${T('of target child-days')}</div><div>${T('Spent')}<br><b ${cu(L.spend,'rp')}>${fmtRp(L.spend)}</b></div><div>${T('Children ill')} ${info('hazard')}<br><b ${cu(L.victims,'int')}>${num(L.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div></div>
 <h3>${T('Kitchen finances')}</h3>${financeTable({income:L.income,costs:L.costs,net:L.net,potential:L.potential})}<p class="mute hint">${T('In the area this semester: {m} meals missed, {i} children ill.',{m:num(L.missed),i:num(L.regionIll)})}</p>${c.request?`<p>${T(c.request.rest?'{from} was suspended: you took {t} of its {n} children; {r} went to {to}.':'{from} was suspended: you took all {n} of its children.',{from:c.request.from,t:num(c.request.taken),n:num(c.request.total),r:num(c.request.rest),to:c.request.to||T('no open kitchen')})}</p>`:''}${weatherSummary(c)}${c.events.length?`<h3>${T('Events this semester')}</h3><div class="evlist">${c.events.map(e=>`<div class="evitem ${e.type}">${eventArt(e,'sm')}<div><b>${EVENT_TEXT[e.type](e).title}</b><br><span class="mute">${T('You chose')}: ${choiceLabel(e,e.choice)}</span></div></div>`).join('')}</div>`:''}
 ${c.incidents.length?`<h3>${T('Incidents this semester')} ${info('hazard')}</h3>${c.incidents.map(i=>incExplain(i,c)).join('')}`:''}
@@ -2605,10 +2628,11 @@ const A={
   /* Animated year controls */
   simToggle(){const a=G.anim;if(!a)return;a.playing=!a.playing;if(a.dom&&a.dom.play)a.dom.play.textContent=playLabel(a.playing);},
   simSpeed(v){if(!G.anim)return;G.anim.speed=v;document.querySelectorAll('.simctl .seg button').forEach(b=>b.classList.toggle('on',b.textContent===v+'×'));},
-  simSkip(){const a=G.anim;if(!a||a.blocked)return;advanceDays(P('PERIOD_DAYS'));drawSim();},
+  simSkip(){const a=G.anim;if(!a||a.blocked||a.pending.length)return;advanceDays(P('PERIOD_DAYS'));drawSim();},
+  simAck(id){const a=G.anim;if(!a)return;a.pending=a.pending.filter(p=>p.id!==id);renderNotes();},
   simChoose(id){const a=G.anim,c=G.ctx,wasPre=c.stage==='pre',ev=c.queue[0];if(whoUnticked(ev,id))return;
     resolveEvent(id);
-    if(wasPre){a.preIdx++;applySimEffect(ev,id);toast(`${T('Day {d}',{d:Math.round(a.day)})} · ${EVENT_TEXT[ev.type](ev).title}: ${choiceLabel(ev,id)}.`,'info');
+    if(wasPre){a.preIdx++;applySimEffect(ev,id);
       a.blocked=false;a.dom.ovl.hidden=true;if(c.stage!=='pre'&&!a.incs)assignIncidentDays();}
     else showOverlay();},
   simDone(){const a=G.anim;a.finished=true;a.loop=false;G.cuPending=true;render();},
@@ -2921,6 +2945,9 @@ const I18N={
 "Progress":{id:"Kemajuan"},
 "Two Years":{id:"Dua Tahun"},
 "Choose a meal":{id:"Pilih menu"},
+"Got it":{id:"Mengerti"},
+"{n} more event this semester: see the log":{id:"{n} kejadian lain semester ini: lihat log"},
+"{n} more events this semester: see the log":{id:"{n} kejadian lain semester ini: lihat log"},
 "Suggested week: change any day":{id:"Menu yang disarankan: ubah hari mana pun"},
 "Clear the week":{id:"Kosongkan minggu ini"},
 "van":{id:"mobil"},
