@@ -174,6 +174,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   .mtiles{display:flex;overflow-x:auto;gap:var(--sp-2);position:sticky;bottom:0;z-index:5;background:var(--panel);padding:var(--sp-2) var(--sp-1);margin:0 calc(-1 * var(--sp-1));box-shadow:0 -6px 12px rgba(28,28,28,.08);scroll-snap-type:x proximity}
   .mtwrap{display:contents}.mtiles{inset:auto auto 0 auto;width:auto}.mti{white-space:normal;height:auto}.mtn{height:auto}.mtile .mphoto.sm{flex:none;aspect-ratio:1/1}.mtile{flex:0 0 132px}.mtile .mphoto.sm{flex:none}}
 .mpal{scroll-snap-type:x proximity}
+.namecard input{width:100%;max-width:420px;font:var(--t-body-m);padding:var(--sp-2) var(--sp-3);border:1.5px solid var(--line);border-radius:var(--r-s)}.namecard input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .dayslot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dayslot.armed td{cursor:copy}.dayslot.over td{background:var(--green-soft-2)}
 .wvill{margin:var(--sp-2) 0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-m)}.wvh{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);font:var(--t-body-s);cursor:pointer}.wvh input{width:18px;height:18px;margin:0}.wvill .row{margin-top:var(--sp-1)}
@@ -1668,7 +1669,7 @@ const shownPhase=()=>viewing()?G.viewing:G.phase;
    level is assigned it stops (there is no retake). */
 function canBack(){
   if(simRunning())return false;
-  if(G.chapter===0&&!viewing())return G.phase===1&&!G.carry.level;
+  if(G.chapter===0&&!viewing())return PHASES[G.phase][0]==='calib'&&!G.carry.level;
   return shownPhase()>0;
 }
 const backBtn=()=>`<button class="ghost back" onclick="A.back()">← ${T('Back')}</button>`;
@@ -1692,9 +1693,10 @@ const NAV_CAT_ICON={brief:NAV_ICONS.brief,plan:'<rect x="5" y="4" width="14" hei
 /* Chapters: the entry (chapter 0: the intro, the "What is MBG?" explainer, the calibration, the level it assigns
    and the mission) and the MBG Project, one stage (chapter 5, Two years), which ends on the debrief. */
 const CHAPTER_PAGES={
-  0:{title:'Introduction',short:'Intro',phases:[['intro','Introduction'],['calib','Calibration'],['level','Your level'],['mission','Your mission']],cats:[['brief',[0,1,2,3]]],y0:0},
+  0:{title:'Introduction',short:'Intro',phases:[['name','Your name'],['intro','Introduction'],['calib','Calibration'],['level','Your level'],['mission','Your mission']],cats:[['brief',[0,1,2,3,4]]],y0:0},
   5:{title:'Two Years',short:'Two years',phases:PHASES,cats:NAV_CATS,y0:YEAR_PHASE0},
 };
+const phaseOf=k=>PHASES.findIndex(p=>p[0]===k);  // a page's position in the current chapter
 function setChapter(n){const c=CHAPTER_PAGES[n];PHASES=c.phases;NAV_CATS=c.cats;YEAR_PHASE0=c.y0;}
 const chTitle=n=>T(CHAPTER_PAGES[n].title);
 /* The MBG Project: one stage, Two years (chapter 5). Every player-facing chapter label is built here. */
@@ -1959,8 +1961,17 @@ VIEWS.calib=()=>{
   return`<div class="fade">${c.i===0?`<p class="lead pagelead">${T('Four quick questions, about two minutes. They set how much help the simulation shows you. There is no score, and your answers are not shown.')}</p>`:''}
 <div class="card calib"><div class="calibhead"><p class="eyebrow">${T('Calibration')} · ${T('Question {i} of {n}',{i:c.i+1,n:CALIB.length})}</p><span class="cdots" aria-hidden="true">${dots}</span></div>
 <h2 class="calibq">${T(it.q)}</h2><div class="calibopts" role="group" aria-label="${esc(T(it.q))}">${c.order[c.i].map(k=>`<button class="calibopt ${c.ans[c.i]===k?'on':''}" onclick="A.calibAnswer(${k})">${T(it.opts[k])}</button>`).join('')}</div></div></div>`+(canBack()?`<div class="row nav">${backBtn()}</div>`:'');};
+/* The player's name: asked once, first (1–40 characters, trimmed). Used only to greet them on the level page and to
+   label their feedback; they still play Ratna. Kept across Restart (G.carry.name), like the level. Always escaped. */
+const NAME_MAX=40;
+const nameOk=v=>{const t=String(v||'').trim();return t.length>=1&&t.length<=NAME_MAX;};
+const playerName=()=>esc(G.carry.name||'');
+VIEWS.name=()=>`<div class="card namecard fade"><h2>${T('What should we call you?')}</h2>
+<label class="fblab" for="pname">${T('Your name or a nickname')}</label>
+<input id="pname" type="text" maxlength="${NAME_MAX}" autocomplete="nickname" value="${esc(G.ui.nameDraft??G.carry.name??'')}" oninput="G.ui.nameDraft=this.value;const b=document.querySelector('.row.nav button.right');if(b)b.disabled=!nameOk(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();A.setName()}">
+<p class="mute hint">${T('Used only to greet you and to label your feedback.')}</p></div>`+navRow(T('Continue'),nameOk(G.ui.nameDraft??G.carry.name),'A.setName()');
 VIEWS.level=()=>{const L=LEVELS[G.carry.level||'advanced'];
-  return`<div class="card levelcard fade"><p class="eyebrow">${T('Calibration complete')} · ${T('Your level')}</p><h2>${T(L.name)}</h2><p class="lead">${T(L.desc)}</p></div>`+navRow(nextLbl(shownPhase()+1));};
+  return`<div class="card levelcard fade"><p class="eyebrow">${T('Calibration complete')} · ${T('Your level')}</p>${G.carry.name?`<p class="lead">${T('Welcome, {name}.',{name:playerName()})}</p>`:''}<h2>${T(L.name)}</h2><p class="lead">${T(L.desc)}</p></div>`+navRow(nextLbl(shownPhase()+1));};
 /* The mission, once, between the level result and the first semester, at every level. */
 VIEWS.mission=()=>missionCard()+navRow(T('Start MBG'),true,'A.startMbg()');
 
@@ -2623,9 +2634,10 @@ const A={
      assigned and shown. No feedback on any answer. */
   calibAnswer(k){if(viewing()||G.chapter!==0||G.carry.level)return;const c=calibState();c.ans[c.i]=k;
     if(c.i<CALIB.length-1){c.i++;render();return;}
-    const score=c.ans.filter((a,n)=>a===CALIB[n].ok).length;G.carry.calibScore=score;G.carry.level=calibLevel(score);G.phase=2;render();},
+    const score=c.ans.filter((a,n)=>a===CALIB[n].ok).length;G.carry.calibScore=score;G.carry.level=calibLevel(score);G.phase=phaseOf('level');render();},
+  setName(){const v=String(G.ui.nameDraft??($('pname')||{}).value??'').trim();if(viewing()||!nameOk(v))return;G.carry.name=v;G.ui.nameDraft=null;A.go();},
   startMbg(){if(viewing()||G.chapter!==0||!G.carry.level||PHASES[G.phase][0]!=='mission')return;startChapter(5);},
-  go(){if(viewing())return;G.phase+=G.chapter===0&&G.phase===0&&G.carry.level?2:1;render();},  // with a level assigned, the intro skips the calibration
+  go(){if(viewing())return;G.phase+=G.chapter===0&&PHASES[G.phase][0]==='intro'&&G.carry.level?2:1;render();},  // with a level assigned, the intro skips the calibration
   view(i){if(simRunning())return;G.viewing=(i==null||i>=G.phase)?null:i;hideInfo();render();},
   forward(){if(!viewing())return;A.view(G.viewing+1);},
   setLang(l){LANG=l;try{localStorage.setItem('mbg-lang',l);}catch(e){}document.documentElement.lang=l;document.title=fullTitle();hideInfo();render();},
@@ -2673,7 +2685,7 @@ const A={
      added to the stage's total first. */
   restart(force){if(force||typeof confirm==='undefined'||confirm(T('Restart from the introduction? This run will be lost.'))){if(G.anim)G.anim.loop=false;
     const t=G.chTimes[G.chapter];if(t&&t.start){t.acc=(t.acc||0)+((t.end||Date.now())-t.start);t.start=null;t.end=null;}
-    XPL.i=-1;startChapter(0);A.xplPlay();}},
+    XPL.i=-1;startChapter(0);if(G.carry.name){G.phase=phaseOf('intro');render();}A.xplPlay();}},  // the name is kept: Restart starts at the intro
   downloadLog(){const log={decisions:G.dec,plans:G.plans,events:G.eventLog,ledger:G.results.map(c=>({y:c.y,seed:c.seed,...c.ledger,incidents:c.incidents})),chains:G.world.chains};
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='mbg-run-'+seedHex('final')+'.json';a.click();},
 };
@@ -2975,6 +2987,11 @@ const I18N={
 "Progress":{id:"Kemajuan"},
 "Two Years":{id:"Dua Tahun"},
 "Choose a meal":{id:"Pilih menu"},
+"Your name":{id:"Nama Anda"},
+"What should we call you?":{id:"Siapa nama Anda?"},
+"Your name or a nickname":{id:"Nama atau nama panggilan Anda"},
+"Used only to greet you and to label your feedback.":{id:"Hanya dipakai untuk menyapa Anda dan menandai feedback Anda."},
+"Welcome, {name}.":{id:"Selamat datang, {name}."},
 "Spent so far":{id:"Terpakai sejauh ini"},
 "your kitchen's costs":{id:"biaya dapur Anda"},
 "Got it":{id:"Mengerti"},
@@ -3876,15 +3893,16 @@ function devStatus(){
 }
 function devPanel(){
   const rows=Object.entries(PARAMS).map(([id,p])=>`<tr><td><code>${id}</code></td><td>${p.v}</td><td>${p.unit}</td><td><span class="tag ${p.src[0]}">${p.src}</span></td><td>${esc(p.note)}</td></tr>`).join('');
-  return card(`<h2>Dev panel</h2><p class="mute">Visible because the URL has ?dev=1. Autoplay restarts the game.</p>${devStatus()}<div class="row"><label>Jump to chapter <select onchange="A.devJump(this.value)"><option value="intro" ${G.chapter===0&&G.phase===0?'selected':''}>Intro · What is MBG?</option><option value="calib" ${G.chapter===0&&G.phase===1?'selected':''}>Calibration</option><option value="level" ${G.chapter===0&&G.phase===2?'selected':''}>Level result</option>${CHAPTER_IDS.map(n=>`<option value="${n}" ${n===G.chapter?'selected':''}>${n} · ${CHAPTER_PAGES[n].title}</option>`).join('')}</select></label><label>Level (dev only) <select onchange="A.devLevel(this.value)">${Object.keys(LEVELS).map(k=>`<option value="${k}" ${k===LV()?'selected':''}>${k}</option>`).join('')}</select></label><button onclick="A.devRun()">Autoplay Chapter 5 trap scenarios</button><label>Autoplay chapter <select id="devch">${CHAPTER_IDS.map(n=>`<option value="${n}" ${n===G.chapter?'selected':''}>${n}</option>`).join('')}</select></label><button onclick="A.devChapter(+document.getElementById('devch').value)">Run</button></div><pre id="devout" style="white-space:pre-wrap;font-size:12px;max-height:420px;overflow:auto"></pre><details><summary>Parameter table</summary><table><tr><th>ID</th><th>Value</th><th>Unit</th><th>Label</th><th>Note</th></tr>${rows}</table></details>`);
+  return card(`<h2>Dev panel</h2><p class="mute">Visible because the URL has ?dev=1. Autoplay restarts the game.</p>${devStatus()}<div class="row"><label>Jump to chapter <select onchange="A.devJump(this.value)"><option value="intro" ${G.chapter===0&&PHASES[G.phase][0]==='intro'?'selected':''}>Intro · What is MBG?</option><option value="calib" ${G.chapter===0&&PHASES[G.phase][0]==='calib'?'selected':''}>Calibration</option><option value="level" ${G.chapter===0&&PHASES[G.phase][0]==='level'?'selected':''}>Level result</option>${CHAPTER_IDS.map(n=>`<option value="${n}" ${n===G.chapter?'selected':''}>${n} · ${CHAPTER_PAGES[n].title}</option>`).join('')}</select></label><label>Level (dev only) <select onchange="A.devLevel(this.value)">${Object.keys(LEVELS).map(k=>`<option value="${k}" ${k===LV()?'selected':''}>${k}</option>`).join('')}</select></label><button onclick="A.devRun()">Autoplay Chapter 5 trap scenarios</button><label>Autoplay chapter <select id="devch">${CHAPTER_IDS.map(n=>`<option value="${n}" ${n===G.chapter?'selected':''}>${n}</option>`).join('')}</select></label><button onclick="A.devChapter(+document.getElementById('devch').value)">Run</button></div><pre id="devout" style="white-space:pre-wrap;font-size:12px;max-height:420px;overflow:auto"></pre><details><summary>Parameter table</summary><table><tr><th>ID</th><th>Value</th><th>Unit</th><th>Label</th><th>Note</th></tr>${rows}</table></details>`);
 }
 A.devRun=()=>{const ch=G.chapter,r=runScenarios();G.chapter=ch;resetGame();render();document.getElementById('devout').textContent=DEV_SINGLE_NOTE+'\n\n'+JSON.stringify(r,null,1);};
 /* Jumps: Intro and Calibration start a fresh game (no level). The level page and the stages need a level; if none
    was assigned, the jump uses the dev level selector's value (advanced by default). The level selector is a dev
    tool, not a player override: it restarts the current chapter so its pre-fill applies. */
-A.devJump=v=>{if(v==='intro'||v==='calib'){G.carry={};G.chTimes={};startChapter(0);G.phase=v==='calib'?1:0;render();return;}
+A.devJump=v=>{if(v==='intro'||v==='calib'){G.carry={name:G.carry.name||'Dev'};G.chTimes={};startChapter(0);G.phase=phaseOf(v);render();return;}
   if(!G.carry.level)G.carry.level='advanced';
-  if(v==='level'){startChapter(0);G.phase=2;render();}else startChapter(+v);};
+  G.carry.name=G.carry.name||'Dev';
+  if(v==='level'){startChapter(0);G.phase=phaseOf('level');render();}else startChapter(+v);};
 A.devLevel=v=>{G.carry.level=v;if(G.chapter===0)render();else startChapter(G.chapter);};
 A.devChapter=n=>{const ch=G.chapter,r=autoplayChapter(n);startChapter(ch);document.getElementById('devout').textContent=(n===5?DEV_SINGLE_NOTE+'\n\n':'')+JSON.stringify(r,null,1);};
 if(typeof window!=='undefined')window.MBG={get G(){return G;},PARAMS,PAIRS,DIMS,SCENARIOS,autoplay,runScenarios,startChapter,autoplayChapter};

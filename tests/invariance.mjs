@@ -176,8 +176,13 @@ const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0,notes=0;
 const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));
   for(const l of['en','id']){A.setLang(l);
     const chk=at=>{pages++;const t=['app','hdr','nav'].map(id=>(document.getElementById(id)||{}).innerText||'').join(' ');const m=t.match(/.{0,40}(NaN|undefined).{0,40}/);if(m)bad.push(l+', '+at+': "'+m[0].replace(/\\s+/g,' ')+'"');};
-    G.carry={};G.chTimes={};startChapter(0);chk('intro');A.go();chk('calibration');
+    G.carry={};G.chTimes={};startChapter(0);chk('name');
+    const nm=l==='en'?'<img src=x onerror=__xss=1>Ana&"B"':'Tester';  // the name is escaped wherever it is shown (33 characters, under the 40 limit)
+    if(!document.querySelector('.row.nav button.right').disabled)bad.push(l+', name page: Continue is open before a name is entered');
+    G.ui.nameDraft='   ';A.setName();if(PHASES[G.phase][0]!=='name')bad.push(l+', name page: a blank name was accepted');
+    G.ui.nameDraft=nm;A.setName();chk('intro');A.go();chk('calibration');
     for(let i=0;i<CALIB.length;i++){A.calibAnswer(0);chk('calibration '+(i+1));}
+    {const lc=document.querySelector('.levelcard');if(!lc||lc.querySelector('img,script')||window.__xss||!lc.textContent.includes(nm))bad.push(l+', level page: the name is not shown as plain text');}
     A.go();chk('mission');A.startMbg();
     for(let g=0;g<400;g++){const p=PHASES[G.phase][0],y=G.phase-YEAR_PHASE0;chk(p+(p==='year'?' S'+y:''));if(p==='debrief')break;
       if(p==='setup3'){A.launch();continue;}
