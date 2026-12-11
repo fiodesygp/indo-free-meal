@@ -77,7 +77,7 @@ Ch5 is the full simulation (PERIODS = 4 semesters, two years; keep it, and if Ch
 |---|---|
 | Ledger | Delivered, Food safety, the Kitchen finances panel and the two counters |
 | Decisions | everything in the full game, opened by level |
-| Weekly menu | starts empty at every level: each day shows "Choose a meal" / "Pilih menu", and the Menu page's Continue (`A.launch()`) and `A.commitPlan()` refuse a week with an empty day (`weekReady()`). Pages that show only holds and runs use a stand-in meal for an empty day (`holdMenu()`, never shown). Scenarios and traps set their own week (`BASE_DEC`). |
+| Weekly menu | picked from a palette (`menuPalette()` above the week's day slots in `weekRows()`, on the Menu page and the plan's menu group): drag a card onto a day, or select a card (click, tap, Enter or Space; `A.palPick`) and then a day (`A.placeMenu`); a filled day is replaced, and its × (`A.clearMenu`) returns it to "Choose a meal". Cards and days are focusable with aria labels naming the menu and the day; `render()` keeps focus (`G.ui.focusKey`) and the palette's scroll. Each card shows what the menu cards showed (photo, name, cost, kcal and protein, the ceiling warning, what's in it), the same at every level; add-ons stay on each day. The week starts empty at every level: each day shows "Choose a meal" / "Pilih menu", and the Menu page's Continue (`A.launch()`) and `A.commitPlan()` refuse a week with an empty day (`weekReady()`). Pages that show only holds and runs use a stand-in meal for an empty day (`holdMenu()`, never shown). Scenarios and traps set their own week (`BASE_DEC`). |
 
 ## Known limitations
 Measured at `HAZARD_K` 2.5 over 100 salted seeds with common random numbers (`npm run traps`).

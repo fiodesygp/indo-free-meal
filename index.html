@@ -149,6 +149,13 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .opt:hover .tray{transform:rotate(-1.5deg) scale(1.02)}
 .tray.sm{width:72px;margin:0;flex:none}.thumbcell{display:flex;gap:10px;align-items:center}
 .opts.menus{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.mpal{display:flex;gap:var(--sp-2);overflow-x:auto;padding:var(--sp-1) var(--sp-1) var(--sp-2);margin:0 calc(-1 * var(--sp-1));scroll-snap-type:x proximity}
+.mcard{flex:1 0 124px;max-width:170px;display:flex;flex-direction:column;gap:2px;padding:var(--sp-2);border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--panel);cursor:grab;font:var(--t-caption);scroll-snap-align:start;transition:border-color var(--dur-fast),background var(--dur-fast)}
+.mcard b{font:var(--t-caption);font-weight:var(--w-demi)}.mcard .mphoto.sm{width:100%;margin-bottom:var(--sp-1)}.mcard details summary{cursor:pointer;color:var(--accent);font:var(--t-caption);font-weight:var(--w-demi)}.mcard details p{margin:2px 0}
+.mcard:hover{border-color:var(--accent)}.mcard.sel{border-color:var(--accent);background:var(--green-soft);box-shadow:0 0 0 2px var(--green-soft-2)}
+.mcard:focus-visible,.dayslot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dayslot.armed td{cursor:copy}.dayslot.over td{background:var(--green-soft-2)}
+.mx{margin-left:auto;flex:none;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--panel);color:var(--mute);font:var(--t-body-m);line-height:1;cursor:pointer}.mx:hover{color:var(--bad);border-color:var(--bad)}
 
 .grow-x{transform-box:fill-box;transform-origin:left;animation:growx .6s ease}@keyframes growx{from{transform:scaleX(0)}}
 .simhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
@@ -2045,22 +2052,33 @@ ${mapsRow(rid=>regencyMap(rid),false)}`)+`</div>`+navRow(nextLbl(shownPhase()+1)
 
 /* ---------- Set-up page 3: menu ---------- */
 /* Weekly menu: one meal per school day, Monday to Friday; the week repeats all semester. */
-function weekRows(target,menu){
-  let h=`<table class="runs week"><tr><th>${T('Day')}</th><th>${T('Menu')}</th><th>${T('Add-on')}</th><th>${T('Food cost')}</th></tr>`;
-  WEEK().forEach(i=>{const s=menu[i],mp=s.m?mealProps(s.m,s.a):null;
-    h+=`<tr class="runrow ${G.ui.activeRun===i?'active':''}" onclick="A.pickRun(${i})"><td><b>${dayName(i)}</b></td><td>${s.m?`<span class="thumbcell">${menuPhoto(s.m,s.a,'sm')}<span>${menuName(s.m)}${menuLocal(s.m)?`<br><span class="local">${menuLocal(s.m)}</span>`:''}</span></span>`:`<span class="mute">${T('Choose a meal')}</span>`}</td><td onclick="event.stopPropagation()">${ADDON_IDS.map(a=>`<span class="chip ${s.a===a?'on':''}" title="${esc(T(ADDONS[a].hint))}" onclick="A.setAddon('${target}',${i},'${a}')">${T(ADDONS[a].short)}</span>`).join('')}</td><td>${mp?`Rp${num(mp.cost)}${mp.cost>P('FOOD_CEILING')?` <span class="warn">${T('over ceiling')}</span>`:''}`:'–'}</td></tr>`;});
-  const tip=`<p class="mute hint">${T('Click a day, then a menu card to assign it. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>`;
-  if(!weekReady(menu))return h+`</table><p class="mute hint">${T('Choose a meal for every school day: the semester cannot start until each day has one.')}</p>`+tip;
+/* The weekly menu: a palette of every menu above the week's day slots. Drag a card onto a day, or select a card
+   (click, tap, Enter or Space) and then a day; a day that has a meal is replaced, and its × returns it to "Choose a
+   meal". Cards and days are focusable and labelled with the menu and the day. Each card shows what the menu cards
+   showed before, at every level: photo, name, cost, kcal and protein, the ceiling warning and what's in it. */
+const mKey=(ev,fn)=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();fn();}};
+function mDrag(ev,id){ev.dataTransfer.setData('text/plain',id);ev.dataTransfer.effectAllowed='copy';}
+function mDrop(ev,t,i){ev.preventDefault();ev.currentTarget.classList.remove('over');const id=ev.dataTransfer.getData('text/plain');if(MENUS[id])A.placeMenu(t,i,id);}
+function menuPalette(target){const sel=G.ui.palSel;
+  return`<div class="mpal" role="group" aria-label="${esc(T('Menus'))}">${MENU_IDS.map(id=>{const m=MENUS[id],on=sel===id;
+    return`<div class="mcard ${on?'sel':''}" role="button" tabindex="0" draggable="true" data-fk="card-${id}" aria-pressed="${on}" aria-label="${esc(T('{menu}, {cost} a portion',{menu:menuName(id),cost:'Rp'+num(m.cost)}))}"
+ onclick="A.palPick('${id}')" onkeydown="mKey(event,()=>{G.ui.focusKey='card-${id}';A.palPick('${id}')})" ondragstart="mDrag(event,'${id}')">${menuPhoto(id,'none','sm')}<b>${menuName(id)}</b>${menuLocal(id)?`<span class="local">${menuLocal(id)}</span>`:''}<span>Rp${num(m.cost)}${m.cost>P('FOOD_CEILING')?` · <span class="warn">${T('above ceiling')}</span>`:''}</span><span class="mute">${m.kcal} ${T('kcal')} · ${T('{n} g protein',{n:m.protein})}</span><details onclick="event.stopPropagation()" onkeydown="event.stopPropagation()"><summary>${T('What\'s in it')}</summary>${m.comps.map(c=>`<p>· ${compName(COMPONENTS[c])}: ${T(COMPONENTS[c].tex)}</p>`).join('')}</details></div>`;}).join('')}</div>`;}
+function weekRows(target,menu){const sel=G.ui.palSel;
+  let h=`${menuPalette(target)}<p class="mute hint">${T('Drag a menu onto a day, or select a menu and then a day. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>
+<table class="runs week stack"><tr><th>${T('Day')}</th><th>${T('Menu')}</th><th>${T('Add-on')}</th><th>${T('Food cost')}</th></tr>`;
+  WEEK().forEach(i=>{const s=menu[i],mp=s.m?mealProps(s.m,s.a):null,day=dayName(i);
+    h+=`<tr class="runrow dayslot ${G.ui.activeRun===i?'active':''} ${s.m?'filled':''} ${sel?'armed':''}" tabindex="0" data-fk="day-${i}" aria-label="${esc(T('{day}: {menu}',{day,menu:s.m?menuName(s.m):T('Choose a meal')}))}"
+ onclick="A.placeMenu('${target}',${i})" onkeydown="mKey(event,()=>{G.ui.focusKey='day-${i}';A.placeMenu('${target}',${i})})" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="mDrop(event,'${target}',${i})"><td><b>${day}</b></td><td data-l="${esc(T('Menu'))}">${s.m?`<span class="thumbcell">${menuPhoto(s.m,s.a,'sm')}<span>${menuName(s.m)}${menuLocal(s.m)?`<br><span class="local">${menuLocal(s.m)}</span>`:''}</span><button class="mx" aria-label="${esc(T('Remove the meal on {day}',{day}))}" onclick="event.stopPropagation();A.clearMenu('${target}',${i})" onkeydown="event.stopPropagation()">×</button></span>`:`<span class="mute">${T('Choose a meal')}</span>`}</td><td ${s.m?`data-l="${esc(T('Add-on'))}"`:''} onclick="event.stopPropagation()">${s.m?ADDON_IDS.map(a=>`<span class="chip ${s.a===a?'on':''}" title="${esc(T(ADDONS[a].hint))}" onclick="A.setAddon('${target}',${i},'${a}')">${T(ADDONS[a].short)}</span>`).join(''):''}</td><td data-l="${esc(T('Food cost'))}">${mp?`Rp${num(mp.cost)}${mp.cost>P('FOOD_CEILING')?` <span class="warn">${T('over ceiling')}</span>`:''}`:'–'}</td></tr>`;});
+  h+=`</table><p class="mute hint">${T('Photos: real MBG trays cooked by Polri kitchens, from the book Rasa Bhayangkara Nusantara. Each is the closest real tray to the menu, not an exact match.')}</p>`;
+  if(!weekReady(menu))return h+`<p class="mute hint">${T('Choose a meal for every school day: the semester cannot start until each day has one.')}</p>`;
   const ids=new Set(menu.map(d=>d.m)),vm=varietyMult(menu),props=menu.map(d=>mealProps(d.m,d.a)),avg=k=>sum(props.map(x=>x[k]))/5;
   const chicken=menu.filter(d=>['chicken','egg'].includes(MENUS[d.m].psrc)).length;
-  return h+`</table><div class="weeksum"><div class="vmeter"><span>${T('Variety')}</span><span class="dots">${[1,2,3,4,5].map(n=>`<i class="${n<=ids.size?'on':''}"></i>`).join('')}</span><b>${plural(ids.size,'{n} different meal','{n} different meals')}</b></div><span>${T('Children eat {p} of what they would eat of a fully varied week.',{p:pct(vm)})}</span><span>${T('Average {c} · {k} kcal · {g} g protein a day',{c:'Rp'+num(avg('cost')),k:num(avg('kcal')),g:num(avg('protein'))})}</span>${chicken>=2?`<span class="mute">${T('{n} days use chicken or eggs: exposed to a price spike.',{n:chicken})}</span>`:''}</div>`+tip;
+  return h+`<div class="weeksum"><div class="vmeter"><span>${T('Variety')}</span><span class="dots">${[1,2,3,4,5].map(n=>`<i class="${n<=ids.size?'on':''}"></i>`).join('')}</span><b>${plural(ids.size,'{n} different meal','{n} different meals')}</b></div><span>${T('Children eat {p} of what they would eat of a fully varied week.',{p:pct(vm)})}</span><span>${T('Average {c} · {k} kcal · {g} g protein a day',{c:'Rp'+num(avg('cost')),k:num(avg('kcal')),g:num(avg('protein'))})}</span>${chicken>=2?`<span class="mute">${T('{n} days use chicken or eggs: exposed to a price spike.',{n:chicken})}</span>`:''}</div>`;
 }
-function menuCatalogue(target){const cur=(target==='dec'?G.dec:G.draft).menu[Math.min(4,G.ui.activeRun)].m;
-  return`<p class="mute hint">${T('Photos: real MBG trays cooked by Polri kitchens, from the book Rasa Bhayangkara Nusantara. Each is the closest real tray to the menu, not an exact match.')}</p><div class="opts menus">${MENU_IDS.map(id=>{const m=MENUS[id];return`<div class="opt ${cur===id?'sel':''}" onclick="A.assignMenu('${target}','${id}')">${menuPhoto(id,'none')}<h4>${menuName(id)}</h4>${menuLocal(id)?`<p class="local">${menuLocal(id)}</p>`:''}<p>Rp${num(m.cost)} · ${m.kcal} ${T('kcal')} · ${T('{n} g protein',{n:m.protein})}${m.cost>P('FOOD_CEILING')?` · <span class="warn">${T('above ceiling')}</span>`:''}</p><details onclick="event.stopPropagation()"><summary>${T('What\'s in it')}</summary>${m.comps.map(c=>`<p>· ${compName(COMPONENTS[c])}: ${T(COMPONENTS[c].tex)}</p>`).join('')}</details></div>`;}).join('')}</div>`;}
 VIEWS.setup3=()=>{const d=G.dec.delivery;if(G.ui.activeRun>4)G.ui.activeRun=0;
   return`<div class="fade">`+card(`${head(1,T('Weekly menu')+' '+info('decay'))}<p class="lead">${T('Plan one meal for each school day, Monday to Friday. The same week repeats for the whole semester. The ingredient ceiling is Rp10,000 a portion; anything above it comes out of your headroom.')}</p>
 ${timelineSvg(G.dec.menu,{batch:Object.fromEntries(G.dec.regions.map(r=>[r,d.batch])),lastRun:d.lastRun,extraFleet:{}})}
-<h3>${T('Your week')}</h3>${unlockAt('menu')>1?`<div class="lockedsec">${weekRows('dec',G.dec.menu)}</div>${lockNote('menu')}`:`${weekRows('dec',G.dec.menu)}<h3>${T('Menus')} <span class="mute" style="font-weight:400;font-size:12px">· ${T('assigning to {day}',{day:dayName(Math.min(4,G.ui.activeRun))})}</span></h3>${menuCatalogue('dec')}`}`)+`</div>`+navRow('▶ '+nextLbl(shownPhase()+1),weekReady(G.dec.menu),'A.launch()');};
+<h3>${T('Your week')}</h3>${unlockAt('menu')>1?`<div class="lockedsec">${weekRows('dec',G.dec.menu)}</div>${lockNote('menu')}`:`${weekRows('dec',G.dec.menu)}`}`)+`</div>`+navRow('▶ '+nextLbl(shownPhase()+1),weekReady(G.dec.menu),'A.launch()');};
 
 /* ---------- Years ---------- */
 VIEWS.year=()=>{
@@ -2096,7 +2114,7 @@ function planView(y){
 ${timelineSvg(p.menu,{batch:p.batch,lastRun:p.lastRun})}`;
   const UNLOCK={safety:[T('Safety and process'),T('After a semester of running you can see where your kitchen slips. QA checks and training cut process failures; the certificate satisfies the regulator. All of it is paid from your kitchen\'s income.'),safety],
     delivery:[T('Delivery timing'),T('Holding time is where food goes bad. You can now cook again before each run and change who eats last.'),delivery],
-    menu:[T('Weekly menu'),T('Choose the meal for each school day. A fragile meal is riskiest on the run that waits longest.'),`${weekRows('draft',p.menu)}<details><summary>${T('Menu cards')}</summary>${menuCatalogue('draft')}</details>`]};
+    menu:[T('Weekly menu'),T('Choose the meal for each school day. A fragile meal is riskiest on the run that waits longest.'),weekRows('draft',p.menu)]};
   const menuLine=WEEK().map(d=>`<span><b>${dayName(d).slice(0,3)}</b> ${menuName(p.menu[d].m).split(' · ')[0]}</span>`).join('');
   const recap=prev?`<div class="recap"><h3>${T('Last semester')}</h3><div class="kv"><div>${T('Children fed')}<br><b>${pct(prev.ledger.reach/100)}</b></div><div>${T('Children ill')}<br><b class="${prev.ledger.victims?'bad':''}">${num(prev.ledger.victims)}</b></div><div>${T('Kitchens suspended this semester')}<br><b>${sus.length}</b></div></div></div>`:'';
   const LATER={safety:T('Safety and process: QA checks, training, the hygiene certificate.'),delivery:T('Delivery timing: cooking batches, who eats last.'),menu:T('Weekly menu: the meal on each school day.')};
@@ -2521,7 +2539,11 @@ const A={
     ev.pick=pick.length?pick:[-1];if(G.anim&&!G.anim.finished)showOverlay();else render();},
   pickRun(i){G.ui.activeRun=i;render();},
   /* Assigning a meal moves the cursor to the next school day. */
-  assignMenu(t,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,i=Math.min(4,G.ui.activeRun);o.menu[i].m=id;if(i<4)G.ui.activeRun=i+1;render();},
+  /* Weekly menu palette: select a card (again to unselect), place it on a day (a drop places the dragged card), or
+     clear a day. The edited day becomes the meter's day. */
+  palPick(id){if(viewing())return;G.ui.palSel=G.ui.palSel===id?null:id;render();},
+  placeMenu(t,i,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,m=id||G.ui.palSel;G.ui.activeRun=i;if(m&&MENUS[m])o.menu[i].m=m;render();},
+  clearMenu(t,i){if(viewing())return;const o=t==='dec'?G.dec:G.draft;o.menu[i]={m:null,a:'none'};G.ui.activeRun=i;G.ui.focusKey='day-'+i;render();},
   setAddon(t,i,a){if(viewing())return;const o=t==='dec'?G.dec:G.draft;o.menu[i].a=a;render();},
   launch(){if(viewing()||!weekReady(G.dec.menu))return;initWorld();G.ui.activeRun=0;G.phase++;render();},
   commitPlan(){if(viewing()||!weekReady(G.draft.menu))return;const y=G.phase-YEAR_PHASE0;G.plans[y-1]=clone(G.draft);G.draft=null;G.ui.activeRun=0;beginYear(y,G.plans[y-1]);G.anim=newAnim(G.ctx);render();},
@@ -2550,7 +2572,10 @@ function render(){
   if(viewing()){const y=sp-YEAR_PHASE0;html=`<div class="ro">${roBanner()}${ph==='year'?resultsView(G.results[y-1],true):VIEWS[ph]()}</div>`;}
   else html=VIEWS[ph]();
   if(meterOn()){const m=meterHtml(),k=html.lastIndexOf('<div class="row nav">');html=k<0?html+m:html.slice(0,k)+m+html.slice(k);}
+  const pal=document.querySelector('.mpal'),palX=pal?pal.scrollLeft:0;
   $('app').innerHTML=html+(DEV?devPanel():'');
+  const pal2=document.querySelector('.mpal');if(pal2)pal2.scrollLeft=palX;
+  if(G.ui&&G.ui.focusKey){const f=document.querySelector(`[data-fk="${G.ui.focusKey}"]`);G.ui.focusKey=null;if(f)f.focus({preventScroll:true});}
   const key=[G.phase,G.viewing,G.ctx?G.ctx.y:'',G.anim?G.anim.finished:''].join('|');
   if(G.lastKey!==key)window.scrollTo(0,0);
   G.lastKey=key;
@@ -2836,6 +2861,10 @@ const I18N={
 "Progress":{id:"Kemajuan"},
 "Two Years":{id:"Dua Tahun"},
 "Choose a meal":{id:"Pilih menu"},
+"{menu}, {cost} a portion":{id:"{menu}, {cost} per porsi"},
+"{day}: {menu}":{id:"{day}: {menu}"},
+"Remove the meal on {day}":{id:"Hapus menu hari {day}"},
+"Drag a menu onto a day, or select a menu and then a day. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.":{id:"Seret menu ke sebuah hari, atau pilih menu lalu pilih harinya. Setiap pengantaran pada hari itu membawa menu yang sama, jadi menu yang rapuh paling berisiko pada pengantaran yang menunggu paling lama."},
 "For {n} semesters, you decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe, and you live with the consequences, one semester at a time.":{id:"Selama {n} semester, Anda menentukan apa yang dimakan anak setiap hari dalam seminggu, bagaimana makanan diantar, dan bagaimana dapur Anda menjaga keamanannya, lalu Anda menanggung akibatnya, satu semester demi satu semester."},
 "Choose a meal for every school day: the semester cannot start until each day has one.":{id:"Pilih menu untuk setiap hari sekolah: semester tidak bisa dimulai sebelum setiap hari punya menu."},
 "Feed your children well and safely for {n} semesters.":{id:"Beri makan anak-anak Anda dengan baik dan aman selama {n} semester."},
@@ -3075,7 +3104,6 @@ const I18N={
 "+Rp300 · children eat more · raw, made after cooking":{id:"+Rp300 · anak makan lebih banyak · mentah, dibuat setelah memasak"},
 "Sambal":{id:"Sambal"},
 "Click a run, then a menu card to assign it. Any extra run a kitchen has to make uses the last run's menu.":{id:"Klik satu putaran, lalu kartu menu untuk menetapkannya. Putaran tambahan yang harus dibuat dapur memakai menu putaran terakhir."},
-"Menu cards":{id:"Kartu menu"},
 "{n} g protein":{id:"{n} g protein"},
 "What's in it":{id:"Isinya"},
 "Steamed rice (nasi putih)":{id:"Nasi putih"},
@@ -3504,14 +3532,12 @@ const I18N={
 "Children eat {p} of what they would eat of a fully varied week.":{id:"Anak-anak makan {p} dari yang akan mereka makan jika menunya beragam penuh."},
 "Average {c} · {k} kcal · {g} g protein a day":{id:"Rata-rata {c} · {k} kkal · {g} g protein per hari"},
 "{n} days use chicken or eggs: exposed to a price spike.":{id:"{n} hari memakai ayam atau telur: rentan terhadap lonjakan harga."},
-"Click a day, then a menu card to assign it. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.":{id:"Klik satu hari, lalu kartu menu untuk menetapkannya. Setiap putaran pengantaran hari itu membawa makanan yang sama, jadi menu yang rapuh paling berisiko pada putaran yang menunggu paling lama."},
 "Run · Y1 Semester 1":{id:"Jalankan · T1 Semester 1"},
 "Run · Y1 Semester 2":{id:"Jalankan · T1 Semester 2"},
 "Run · Y2 Semester 1":{id:"Jalankan · T2 Semester 1"},
 "Run · Y2 Semester 2":{id:"Jalankan · T2 Semester 2"},
 "Weekly menu":{id:"Menu mingguan"},
 "Plan one meal for each school day, Monday to Friday. The same week repeats for the whole semester. The ingredient ceiling is Rp10,000 a portion; anything above it comes out of your headroom.":{id:"Rencanakan satu menu untuk setiap hari sekolah, Senin sampai Jumat. Minggu yang sama berulang sepanjang semester. Batas bahan Rp10.000 per porsi; kelebihannya diambil dari ruang anggaran Anda."},
-"assigning to {day}":{id:"menetapkan untuk {day}"},
 "Heavy rain in {kab}: roads are slow and deliveries run late for {n} days.":{id:"Hujan lebat di {kab}: jalan melambat dan pengantaran terlambat selama {n} hari."},
 "Flooding in {kab}: {k} kitchens cannot reach their schools for {n} days; the rest drive slowly.":{id:"Banjir di {kab}: {k} dapur tidak bisa mencapai sekolahnya selama {n} hari; sisanya berjalan lambat."},
 "Flooding in {kab}: {k} kitchen cannot reach its schools for {n} days; the rest drive slowly.":{id:"Banjir di {kab}: {k} dapur tidak bisa mencapai sekolahnya selama {n} hari; sisanya berjalan lambat."},
