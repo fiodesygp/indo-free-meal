@@ -149,7 +149,19 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .opt:hover .tray{transform:rotate(-1.5deg) scale(1.02)}
 .tray.sm{width:72px;margin:0;flex:none}.thumbcell{display:flex;gap:10px;align-items:center}
 .opts.menus{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
-.mpal{display:flex;gap:var(--sp-2);overflow-x:auto;padding:var(--sp-1) var(--sp-1) var(--sp-2);margin:0 calc(-1 * var(--sp-1));scroll-snap-type:x proximity}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--sp-4);align-items:start;margin:var(--sp-2) 0}
+.mweek{display:flex;flex-direction:column;gap:var(--sp-2)}
+.dayslot{padding:var(--sp-2) var(--sp-3);border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--panel);cursor:pointer;transition:background var(--dur-fast),border-color var(--dur-fast)}
+.dayslot.active{background:var(--green-soft)}.dayslot.armed{cursor:copy;border-style:dashed}.dayslot.over{background:var(--green-soft-2);border-color:var(--accent);border-style:solid}
+.dhead{display:flex;justify-content:space-between;align-items:baseline;font:var(--t-body-s)}.dcost{color:var(--mute)}
+.dmeal{display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-1);font:var(--t-body-s)}.dmeal .mphoto.sm{width:64px}.dname{flex:1;min-width:0}
+.dadd{display:flex;flex-wrap:wrap;gap:2px;margin-top:var(--sp-1)}.dadd .chip{margin:0}
+.mtiles{display:grid;gap:var(--sp-2)}.mtiles .mcard{max-width:none}
+.mtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.mtiles .mcard{padding:var(--sp-1) var(--sp-2)}.mtiles .mcard .local{display:none}  /* three compact tiles a row: the seven menus sit beside the whole week */
+@media(max-width:640px){.mgrid{display:block}.mweek{margin-bottom:var(--sp-2)}
+  .mtiles{display:flex;overflow-x:auto;gap:var(--sp-2);position:sticky;bottom:0;z-index:5;background:var(--panel);padding:var(--sp-2) var(--sp-1);margin:0 calc(-1 * var(--sp-1));box-shadow:0 -6px 12px rgba(28,28,28,.08);scroll-snap-type:x proximity}
+  .mtiles .mcard{flex:0 0 132px}}
+.mpal{scroll-snap-type:x proximity}
 .mcard{flex:1 0 124px;max-width:170px;display:flex;flex-direction:column;gap:2px;padding:var(--sp-2);border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--panel);cursor:grab;font:var(--t-caption);scroll-snap-align:start;transition:border-color var(--dur-fast),background var(--dur-fast)}
 .mcard b{font:var(--t-caption);font-weight:var(--w-demi)}.mcard .mphoto.sm{width:100%;margin-bottom:var(--sp-1)}.mcard details summary{cursor:pointer;color:var(--accent);font:var(--t-caption);font-weight:var(--w-demi)}.mcard details p{margin:2px 0}
 .mcard:hover{border-color:var(--accent)}.mcard.sel{border-color:var(--accent);background:var(--green-soft);box-shadow:0 0 0 2px var(--green-soft-2)}
@@ -2087,7 +2099,8 @@ ${mapsRow(rid=>regencyMap(rid),false)}`)+`</div>`+navRow(nextLbl(shownPhase()+1)
 
 /* ---------- Set-up page 3: menu ---------- */
 /* Weekly menu: one meal per school day, Monday to Friday; the week repeats all semester. */
-/* The weekly menu: a palette of every menu above the week's day slots. Drag a card onto a day, or select a card
+/* The weekly menu, side by side: the week's day rows on the left, the menus as a grid of compact tiles on the right (on
+   phones the week first, then the tiles in a strip pinned to the bottom of the screen). Drag a tile onto a day, or select a tile
    (click, tap, Enter or Space) and then a day; a day that has a meal is replaced, and its × returns it to "Choose a
    meal". Cards and days are focusable and labelled with the menu and the day. Each card shows what the menu cards
    showed before, at every level: photo, name, cost, kcal and protein, the ceiling warning and what's in it. */
@@ -2095,17 +2108,20 @@ const mKey=(ev,fn)=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();fn()
 function mDrag(ev,id){ev.dataTransfer.setData('text/plain',id);ev.dataTransfer.effectAllowed='copy';}
 function mDrop(ev,t,i){ev.preventDefault();ev.currentTarget.classList.remove('over');const id=ev.dataTransfer.getData('text/plain');if(MENUS[id])A.placeMenu(t,i,id);}
 function menuPalette(target){const sel=G.ui.palSel;
-  return`<div class="mpal" role="group" aria-label="${esc(T('Menus'))}">${MENU_IDS.map(id=>{const m=MENUS[id],on=sel===id;
+  return`<div class="mtiles mpal" role="group" aria-label="${esc(T('Menus'))}">${MENU_IDS.map(id=>{const m=MENUS[id],on=sel===id;
     return`<div class="mcard ${on?'sel':''}" role="button" tabindex="0" draggable="true" data-fk="card-${id}" aria-pressed="${on}" aria-label="${esc(T('{menu}, {cost} a portion',{menu:menuName(id),cost:'Rp'+num(m.cost)}))}"
  onclick="A.palPick('${id}')" onkeydown="mKey(event,()=>{G.ui.focusKey='card-${id}';A.palPick('${id}')})" ondragstart="mDrag(event,'${id}')">${menuPhoto(id,'none','sm')}<b>${menuName(id)}</b>${menuLocal(id)?`<span class="local">${menuLocal(id)}</span>`:''}<span>Rp${num(m.cost)}${m.cost>P('FOOD_CEILING')?` · <span class="warn">${T('above ceiling')}</span>`:''}</span><span class="mute">${m.kcal} ${T('kcal')} · ${T('{n} g protein',{n:m.protein})}</span><details onclick="event.stopPropagation()" onkeydown="event.stopPropagation()"><summary>${T('What\'s in it')}</summary>${m.comps.map(c=>`<p>· ${compName(COMPONENTS[c])}: ${T(COMPONENTS[c].tex)}</p>`).join('')}</details></div>`;}).join('')}</div>`;}
 function weekRows(target,menu){const sel=G.ui.palSel;
   const sugg=target==='dec'&&!viewing()?`<div class="row suggrow">${G.menuSugg==='kept'?`<p class="sugg"><b>${T('Suggested week: change any day')}</b></p>`:''}${menu.some(d=>d.m)?`<button class="ghost right" onclick="A.clearWeek()">${T('Clear the week')}</button>`:''}</div>`:'';
-  let h=`${sugg}${menuPalette(target)}<p class="mute hint">${T('Drag a menu onto a day, or select a menu and then a day. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>
-<table class="runs week stack"><tr><th>${T('Day')}</th><th>${T('Menu')}</th><th>${T('Add-on')}</th><th>${T('Food cost')}</th></tr>`;
-  WEEK().forEach(i=>{const s=menu[i],mp=s.m?mealProps(s.m,s.a):null,day=dayName(i);
-    h+=`<tr class="runrow dayslot ${G.ui.activeRun===i?'active':''} ${s.m?'filled':''} ${sel?'armed':''}" tabindex="0" data-fk="day-${i}" aria-label="${esc(T('{day}: {menu}',{day,menu:s.m?menuName(s.m):T('Choose a meal')}))}"
- onclick="A.placeMenu('${target}',${i})" onkeydown="mKey(event,()=>{G.ui.focusKey='day-${i}';A.placeMenu('${target}',${i})})" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="mDrop(event,'${target}',${i})"><td><b>${day}</b></td><td data-l="${esc(T('Menu'))}">${s.m?`<span class="thumbcell">${menuPhoto(s.m,s.a,'sm')}<span>${menuName(s.m)}${menuLocal(s.m)?`<br><span class="local">${menuLocal(s.m)}</span>`:''}</span><button class="mx" aria-label="${esc(T('Remove the meal on {day}',{day}))}" onclick="event.stopPropagation();A.clearMenu('${target}',${i})" onkeydown="event.stopPropagation()">×</button></span>`:`<span class="mute">${T('Choose a meal')}</span>`}</td><td ${s.m?`data-l="${esc(T('Add-on'))}"`:''} onclick="event.stopPropagation()">${s.m?ADDON_IDS.map(a=>`<span class="chip ${s.a===a?'on':''}" title="${esc(T(ADDONS[a].hint))}" onclick="A.setAddon('${target}',${i},'${a}')">${T(ADDONS[a].short)}</span>`).join(''):''}</td><td data-l="${esc(T('Food cost'))}">${mp?`Rp${num(mp.cost)}${mp.cost>P('FOOD_CEILING')?` <span class="warn">${T('over ceiling')}</span>`:''}`:'–'}</td></tr>`;});
-  h+=`</table><p class="mute hint">${T('Photos: real MBG trays cooked by Polri kitchens, from the book Rasa Bhayangkara Nusantara. Each is the closest real tray to the menu, not an exact match.')}</p>`;
+  const days=WEEK().map(i=>{const s=menu[i],mp=s.m?mealProps(s.m,s.a):null,day=dayName(i);
+    return`<div class="dayslot ${G.ui.activeRun===i?'active':''} ${s.m?'filled':''} ${sel?'armed':''}" role="button" tabindex="0" data-fk="day-${i}" aria-label="${esc(T('{day}: {menu}',{day,menu:s.m?menuName(s.m):T('Choose a meal')}))}"
+ onclick="A.placeMenu('${target}',${i})" onkeydown="mKey(event,()=>{G.ui.focusKey='day-${i}';A.placeMenu('${target}',${i})})" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="mDrop(event,'${target}',${i})">
+<div class="dhead"><b>${day}</b><span class="dcost">${mp?`Rp${num(mp.cost)}${mp.cost>P('FOOD_CEILING')?` <span class="warn">${T('over ceiling')}</span>`:''}`:'–'}</span></div>
+<div class="dmeal">${s.m?`${menuPhoto(s.m,s.a,'sm')}<span class="dname">${menuName(s.m)}${menuLocal(s.m)?`<br><span class="local">${menuLocal(s.m)}</span>`:''}</span><button class="mx" aria-label="${esc(T('Remove the meal on {day}',{day}))}" onclick="event.stopPropagation();A.clearMenu('${target}',${i})" onkeydown="event.stopPropagation()">×</button>`:`<span class="mute">${T('Choose a meal')}</span>`}</div>
+${s.m?`<div class="dadd" onclick="event.stopPropagation()">${ADDON_IDS.map(a=>`<span class="chip ${s.a===a?'on':''}" title="${esc(T(ADDONS[a].hint))}" onclick="A.setAddon('${target}',${i},'${a}')">${T(ADDONS[a].short)}</span>`).join('')}</div>`:''}</div>`;}).join('');
+  let h=`${sugg}<p class="mute hint">${T('Drag a menu onto a day, or select a menu and then a day. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>
+<div class="mgrid"><div class="mweek" role="group" aria-label="${esc(T('Your week'))}">${days}</div>${menuPalette(target)}</div>
+<p class="mute hint">${T('Photos: real MBG trays cooked by Polri kitchens, from the book Rasa Bhayangkara Nusantara. Each is the closest real tray to the menu, not an exact match.')}</p>`;
   if(!weekReady(menu))return h+`<p class="mute hint">${T('Choose a meal for every school day: the semester cannot start until each day has one.')}</p>`;
   const ids=new Set(menu.map(d=>d.m)),vm=varietyMult(menu),props=menu.map(d=>mealProps(d.m,d.a)),avg=k=>sum(props.map(x=>x[k]))/5;
   const chicken=menu.filter(d=>['chicken','egg'].includes(MENUS[d.m].psrc)).length;
