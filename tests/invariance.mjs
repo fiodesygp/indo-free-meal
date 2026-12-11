@@ -148,7 +148,10 @@ const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0;const sl
     cu:[...h.querySelectorAll('.ledger [data-cu]')].map(e=>e.dataset.cu),chips:[...h.querySelectorAll('.dchip')].map(e=>e.textContent),fin:(h.querySelector('.finpanel')||{}).textContent,counters:(h.querySelector('.counters')||{}).textContent});};
   for(const[k,scn]of Object.entries(M.SCENARIOS)){
     G.chapter=5;resetGame();setChapter(5);G.dec=Object.assign(clone(BASE_DEC),clone(scn.dec||{}));initWorld();
-    const pick=ev=>{const o=EVENT_TEXT[ev.type](ev).opts.map(x=>x[0]),w=(scn.choose||{})[ev.type];return o.includes(w)?w:o[0];};
+    const pick=ev=>{const o=EVENT_TEXT[ev.type](ev).opts.map(x=>x[0]),w=(scn.choose||{})[ev.type];
+      if(ev.type==='whoeats'&&w==='cap'){ev.schools.forEach((_,i)=>A.whoPick(i));  // nothing is pre-ticked: tick in list order while it fits, the engine's fallback
+        if(!whoTicked(ev).length)return'hold';}  // no school fits under the cap: Fill to your cap is disabled; Hold takes none, as the fallback does
+      return o.includes(w)?w:o[0];};
     for(let y=1;y<=NP();y++){
       G.phase=YEAR_PHASE0+y;G.ctx=null;G.draft=Object.assign(defaultPlan(y),scn.plan?clone(scn.plan(y)):{});render();
       const before=sig(),chk=at=>{steps++;const now=sig();if(now!==before)fail.push(k+', Semester '+y+', '+at+': the header changed before the run finished ('+now+')');};
