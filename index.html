@@ -156,6 +156,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .mcard:focus-visible,.dayslot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dayslot.armed td{cursor:copy}.dayslot.over td{background:var(--green-soft-2)}
 .wvill{margin:var(--sp-2) 0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-m)}.wvh{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);font:var(--t-body-s);cursor:pointer}.wvh input{width:18px;height:18px;margin:0}.wvill .row{margin-top:var(--sp-1)}
+.suggrow{align-items:center;margin:0 0 var(--sp-2)}.sugg{margin:0;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);background:var(--yellow-soft);border:1px solid var(--yellow-line)}
 .mx{margin-left:auto;flex:none;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--panel);color:var(--mute);font:var(--t-body-m);line-height:1;cursor:pointer}.mx:hover{color:var(--bad);border-color:var(--bad)}
 
 .grow-x{transform-box:fill-box;transform-origin:left;animation:growx .6s ease}@keyframes growx{from{transform:scaleX(0)}}
@@ -920,6 +921,10 @@ const MENUS = {
   M7:{name:'Dry sweet tempeh · crackers · orange (standard dry pack)',local:'Tempe orek kering · kerupuk · jeruk',comps:['nasi','tempeOrek','kerupuk','jeruk'],cost:6300,kcal:470,protein:12,fit:0.62,psrc:'plant',added:true},
 };
 const MENU_IDS = ['M1','M2','M3','M4','M5','M6','M7'];
+/* The suggested week (design choice, not data): the scenario base week, varied, with one fragile day (Friday's sweet
+   tempeh). It pre-fills the Menu page the first time the player opens it, and the trap scenarios start from it
+   (BASE_DEC). Not the safest week: neither the dry pack nor fried chicken every day. */
+const SUGGESTED_WEEK=[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}];
 const ADDONS = {
   _src:{cost:'sourced via record (estimate splits)',kcal:'estimate',protein:'estimate',fit:'estimate'},
   none:{short:'None',hint:'No add-on',name:'No add-on',cost:0,kcal:0,protein:0,fit:0,comp:null},
@@ -2094,7 +2099,8 @@ function menuPalette(target){const sel=G.ui.palSel;
     return`<div class="mcard ${on?'sel':''}" role="button" tabindex="0" draggable="true" data-fk="card-${id}" aria-pressed="${on}" aria-label="${esc(T('{menu}, {cost} a portion',{menu:menuName(id),cost:'Rp'+num(m.cost)}))}"
  onclick="A.palPick('${id}')" onkeydown="mKey(event,()=>{G.ui.focusKey='card-${id}';A.palPick('${id}')})" ondragstart="mDrag(event,'${id}')">${menuPhoto(id,'none','sm')}<b>${menuName(id)}</b>${menuLocal(id)?`<span class="local">${menuLocal(id)}</span>`:''}<span>Rp${num(m.cost)}${m.cost>P('FOOD_CEILING')?` · <span class="warn">${T('above ceiling')}</span>`:''}</span><span class="mute">${m.kcal} ${T('kcal')} · ${T('{n} g protein',{n:m.protein})}</span><details onclick="event.stopPropagation()" onkeydown="event.stopPropagation()"><summary>${T('What\'s in it')}</summary>${m.comps.map(c=>`<p>· ${compName(COMPONENTS[c])}: ${T(COMPONENTS[c].tex)}</p>`).join('')}</details></div>`;}).join('')}</div>`;}
 function weekRows(target,menu){const sel=G.ui.palSel;
-  let h=`${menuPalette(target)}<p class="mute hint">${T('Drag a menu onto a day, or select a menu and then a day. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>
+  const sugg=target==='dec'&&!viewing()?`<div class="row suggrow">${G.menuSugg==='kept'?`<p class="sugg"><b>${T('Suggested week: change any day')}</b></p>`:''}${menu.some(d=>d.m)?`<button class="ghost right" onclick="A.clearWeek()">${T('Clear the week')}</button>`:''}</div>`:'';
+  let h=`${sugg}${menuPalette(target)}<p class="mute hint">${T('Drag a menu onto a day, or select a menu and then a day. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>
 <table class="runs week stack"><tr><th>${T('Day')}</th><th>${T('Menu')}</th><th>${T('Add-on')}</th><th>${T('Food cost')}</th></tr>`;
   WEEK().forEach(i=>{const s=menu[i],mp=s.m?mealProps(s.m,s.a):null,day=dayName(i);
     h+=`<tr class="runrow dayslot ${G.ui.activeRun===i?'active':''} ${s.m?'filled':''} ${sel?'armed':''}" tabindex="0" data-fk="day-${i}" aria-label="${esc(T('{day}: {menu}',{day,menu:s.m?menuName(s.m):T('Choose a meal')}))}"
@@ -2105,7 +2111,11 @@ function weekRows(target,menu){const sel=G.ui.palSel;
   const chicken=menu.filter(d=>['chicken','egg'].includes(MENUS[d.m].psrc)).length;
   return h+`<div class="weeksum"><div class="vmeter"><span>${T('Variety')}</span><span class="dots">${[1,2,3,4,5].map(n=>`<i class="${n<=ids.size?'on':''}"></i>`).join('')}</span><b>${plural(ids.size,'{n} different meal','{n} different meals')}</b></div><span>${T('Children eat {p} of what they would eat of a fully varied week.',{p:pct(vm)})}</span><span>${T('Average {c} · {k} kcal · {g} g protein a day',{c:'Rp'+num(avg('cost')),k:num(avg('kcal')),g:num(avg('protein'))})}</span>${chicken>=2?`<span class="mute">${T('{n} days use chicken or eggs: exposed to a price spike.',{n:chicken})}</span>`:''}</div>`;
 }
+/* The suggested week: filled the first time the player opens the Menu page (G.menuSugg: 'kept' while unchanged,
+   'edited' after any change, 'cleared' once the week is emptied; it goes into the feedback record and the run log). */
+const suggTouch=t=>{if(t==='dec'&&G.menuSugg==='kept')G.menuSugg='edited';};
 VIEWS.setup3=()=>{const d=G.dec.delivery;if(G.ui.activeRun>4)G.ui.activeRun=0;
+  if(!viewing()&&G.menuSugg==null){G.menuSugg='kept';G.dec.menu=clone(SUGGESTED_WEEK);}
   return`<div class="fade">`+card(`${head(1,T('Weekly menu')+' '+info('decay'))}<p class="lead">${T('Plan one meal for each school day, Monday to Friday. The same week repeats for the whole semester. The ingredient ceiling is Rp10,000 a portion; anything above it comes out of your headroom.')}</p>
 ${timelineSvg(G.dec.menu,{batch:Object.fromEntries(G.dec.regions.map(r=>[r,d.batch])),lastRun:d.lastRun,extraFleet:{}})}
 <h3>${T('Your week')}</h3>${unlockAt('menu')>1?`<div class="lockedsec">${weekRows('dec',G.dec.menu)}</div>${lockNote('menu')}`:`${weekRows('dec',G.dec.menu)}`}`)+`</div>`+navRow('▶ '+nextLbl(shownPhase()+1),weekReady(G.dec.menu),'A.launch()');};
@@ -2588,9 +2598,10 @@ const A={
   /* Weekly menu palette: select a card (again to unselect), place it on a day (a drop places the dragged card), or
      clear a day. The edited day becomes the meter's day. */
   palPick(id){if(viewing())return;G.ui.palSel=G.ui.palSel===id?null:id;render();},
-  placeMenu(t,i,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,m=id||G.ui.palSel;G.ui.activeRun=i;if(m&&MENUS[m])o.menu[i].m=m;render();},
-  clearMenu(t,i){if(viewing())return;const o=t==='dec'?G.dec:G.draft;o.menu[i]={m:null,a:'none'};G.ui.activeRun=i;G.ui.focusKey='day-'+i;render();},
-  setAddon(t,i,a){if(viewing())return;const o=t==='dec'?G.dec:G.draft;o.menu[i].a=a;render();},
+  placeMenu(t,i,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,m=id||G.ui.palSel;G.ui.activeRun=i;if(m&&MENUS[m]){if(o.menu[i].m!==m)suggTouch(t);o.menu[i].m=m;}render();},
+  clearMenu(t,i){if(viewing())return;const o=t==='dec'?G.dec:G.draft;suggTouch(t);o.menu[i]={m:null,a:'none'};G.ui.activeRun=i;G.ui.focusKey='day-'+i;render();},
+  setAddon(t,i,a){if(viewing())return;const o=t==='dec'?G.dec:G.draft;if(o.menu[i].a!==a)suggTouch(t);o.menu[i].a=a;render();},
+  clearWeek(){if(viewing())return;G.dec.menu=WEEK().map(()=>({m:null,a:'none'}));G.menuSugg='cleared';G.ui.activeRun=0;render();},
   launch(){if(viewing()||!weekReady(G.dec.menu))return;initWorld();G.ui.activeRun=0;G.phase++;render();},
   commitPlan(){if(viewing()||!weekReady(G.draft.menu))return;const y=G.phase-YEAR_PHASE0;G.plans[y-1]=clone(G.draft);G.draft=null;G.ui.activeRun=0;beginYear(y,G.plans[y-1]);G.anim=newAnim(G.ctx);render();},
   /* Animated year controls */
@@ -2803,7 +2814,7 @@ const FB_SCALE=[['😞','Not at all'],['🙁','Not much'],['😐','It was OK'],[
 function fbRecord(){const L=G.results.length?finalLedger():null;
   return{rating:FB.rating,ratingLabel:FB.rating?FB_SCALE[FB.rating-1][1]:'',feedback:FB.text.trim(),lang:LANG,chapter:G.chapter,...calibRecord(),chapterMinutes:chapterMinutes(),
     submittedAt:new Date().toISOString(),seed:G.results.length?seedHex('final'):null,
-    scores:L?Object.assign(Object.fromEntries(Object.keys(PAIRS).map(k=>[k,L[k]])),{score:L.score}):null,reflection:reflectRecord()};}
+    scores:L?Object.assign(Object.fromEntries(Object.keys(PAIRS).map(k=>[k,L[k]])),{score:L.score}):null,reflection:reflectRecord(),suggestedWeek:G.menuSugg||null};}
 /* The debrief's two reflection questions, free text, saved with the level (calibRecord) in the record and the run log. */
 const reflectRecord=()=>({sentTo:FB.reflect.sentTo.trim(),whoseName:FB.reflect.whoseName.trim()});
 /* The calibration, for the record and the run log only (never shown to the player): the level, the score (0–5) and
@@ -2842,7 +2853,7 @@ Object.assign(A,{
 function fbRefresh(){const b=$('fbbox');if(b)b.outerHTML=feedbackBox();}
 /* Feedback goes into the run log too, and is cleared when a new game starts. */
 (function(){const rs=A.restart;
-  A.downloadLog=function(){const log={chapter:G.chapter,...calibRecord(),reflection:reflectRecord(),chapterMinutes:chapterMinutes(),decisions:G.dec,plans:G.plans,events:G.eventLog,ledger:G.results.map(c=>({y:c.y,seed:c.seed,...c.ledger,incidents:c.incidents})),chains:G.world.chains};
+  A.downloadLog=function(){const log={chapter:G.chapter,...calibRecord(),reflection:reflectRecord(),suggestedWeek:G.menuSugg||null,chapterMinutes:chapterMinutes(),decisions:G.dec,plans:G.plans,events:G.eventLog,ledger:G.results.map(c=>({y:c.y,seed:c.seed,...c.ledger,incidents:c.incidents})),chains:G.world.chains};
     if(FB.sent)log.feedback=fbRecord();
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='mbg-run-'+seedHex('final')+'.json';a.click();};
   A.restart=function(force){const before=G;rs.apply(this,arguments);if(G!==before||G.phase===0)Object.assign(FB,{rating:0,text:'',sent:false,status:''});};
@@ -2915,6 +2926,8 @@ const I18N={
 "Progress":{id:"Kemajuan"},
 "Two Years":{id:"Dua Tahun"},
 "Choose a meal":{id:"Pilih menu"},
+"Suggested week: change any day":{id:"Menu yang disarankan: ubah hari mana pun"},
+"Clear the week":{id:"Kosongkan minggu ini"},
 "van":{id:"mobil"},
 "All schools in {v}":{id:"Semua sekolah di {v}"},
 "{n} school":{id:"{n} sekolah"},
@@ -3752,7 +3765,7 @@ id:{
 /* ============ SECTION 4 · DEV (?dev=1) ============ */
 const DEV=typeof location!=='undefined'&&/dev=1/.test(location.search);
 /* Trap scenarios for autoplay. Each is a full decision vector plus a fixed event policy. */
-const BASE_DEC={regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet,menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}],delivery:{batch:'single',lastRun:'nearest'}};
+const BASE_DEC={regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet,menu:SUGGESTED_WEEK,delivery:{batch:'single',lastRun:'nearest'}};
 const FRAGILE=[{m:'M2',a:'cutFruit'},{m:'M2',a:'none'},{m:'M5',a:'none'},{m:'M5',a:'none'},{m:'M2',a:'none'}];  // gravy, cut fruit, tempeh: short safe windows
 const SCENARIOS={
   // The "who eats" request (a neighbour suspended in the sweep): take everyone, fill to cap, or hold. Same plan otherwise;
