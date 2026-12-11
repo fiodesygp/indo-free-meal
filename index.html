@@ -588,6 +588,7 @@ details.why2>summary{cursor:pointer;font:var(--t-body-s);color:var(--green-ink);
 .card.mission .teaser>div{background:#fff;border-left-color:#F3D27A;border-right-color:#F3D27A;border-bottom-color:#F3D27A}
 .card.mission .musts li{background:rgba(255,255,255,.7);border-radius:10px;padding:6px 8px}
 .card.mission .mute{color:#6B5A2E}
+.card.mission>summary{cursor:pointer;list-style:none}.card.mission>summary::-webkit-details-marker{display:none}.card.mission>summary h3{margin-bottom:var(--sp-2)}
 .fbbox{border:2px solid var(--green-brand);background:linear-gradient(180deg,var(--green-soft),#fff 70%);margin-top:var(--sp-5)}
 .fbbox h3{margin-top:0}
 .fbscale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-2);margin:var(--sp-3) 0 var(--sp-4)}
@@ -1680,7 +1681,7 @@ const NAV_CAT_ICON={brief:NAV_ICONS.brief,plan:'<rect x="5" y="4" width="14" hei
    players see Stage 1–3 of the MBG Project. Chapter 0 is the entry: the intro (the "What is MBG?" explainer), the
    calibration and the level it assigns. */
 const CHAPTER_PAGES={
-  0:{title:'Introduction',short:'Intro',phases:[['intro','Introduction'],['calib','Calibration'],['level','Your level']],cats:[['brief',[0,1,2]]],y0:0},
+  0:{title:'Introduction',short:'Intro',phases:[['intro','Introduction'],['calib','Calibration'],['level','Your level'],['mission','Your mission']],cats:[['brief',[0,1,2,3]]],y0:0},
   3:{title:'One Kitchen, One Morning',short:'One kitchen',phases:[['c3brief','Brief'],['c3plan','Menu and runs'],['c3run','The morning'],['bridge','What comes next']],cats:[['brief',[0]],['plan',[1]],['run',[2]],['results',[3]]],y0:0},
   5:{title:'Two Years',short:'Two years',phases:PHASES,cats:NAV_CATS,y0:YEAR_PHASE0},
 };
@@ -1912,13 +1913,18 @@ function briefBackground(){
 <p>${T('MBG launched in January 2025 as a presidential "quick-win" flagship. A National Centre of Excellence, set up by Bappenas, BGN, UNICEF and IPB University, opened in Bogor on 11 February 2025 to run training, research, knowledge management and the programme\'s monitoring and certification framework.')}</p>
 <p class="mute hint">${T('Source: UNICEF Indonesia fact sheet, July 2025 (prevalence data from SSGI 2024 and SKI 2023).')}</p></div>`;
 }
-function missionCard(){
-  const must=[['clock','Every meal is eaten within 4 hours of the end of cooking, on every run, every day.'],['kitchen','Every school is reached within 6 km and 30 minutes, and your kitchen is not pushed past what it can cook.'],['fed','Children are fed on as many school days as possible, with meals they will actually eat.']];
-  return`<div class="card mission fade"><p class="eyebrow">${T('Your mission')}</p><h3>${T('Feed your children well and safely for four semesters.')}</h3>
-<p>${T('You decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe. Then you live with the consequences, one semester at a time.')}</p>
-<h4>${T('You are responsible for making sure that:')}</h4><ul class="musts">${must.map(([ic,t])=>`<li>${ICONS[ic]('')}<span>${T(t)}</span></li>`).join('')}</ul>
+/* The mission. Every number comes from a constant: the hold limit (HOLD_LIMIT_MIN) and the semesters (PERIODS).
+   short: Stage 2's brief, collapsed to its headline; opening it shows the whole box again. */
+function missionCard(short){
+  const n=P('PERIODS'),h=P('HOLD_LIMIT_MIN')/60;
+  const must=[['clock',T('Every meal is eaten within {h} hours of the end of cooking, on every run, every day.',{h:num(h)})],['kitchen',T('No meal is held past its safe window: you choose how many runs go out and what each run carries. And your kitchen is not pushed past what it can cook.')],['fed',T('Children are fed on as many school days as possible, with meals they will actually eat.')]];
+  const head=`<p class="eyebrow">${T('Your mission')}</p><h3>${T('Feed your children well and safely for {n} semesters.',{n:num(n)})}</h3>`;
+  const body=`<p>${T('First comes one morning in your kitchen ({s1}). Then {n} semesters ({s2}): you decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe, and you live with the consequences, one semester at a time.',{s1:chLabel(3),s2:chLabel(5),n:num(n)})}</p>
+<h4>${T('You are responsible for making sure that:')}</h4><ul class="musts">${must.map(([ic,t])=>`<li>${ICONS[ic]('')}<span>${t}</span></li>`).join('')}</ul>
+<p>${T('When a neighbouring kitchen goes down, you decide how many of its children you take.')}</p>
 <h4>${T('What the ledger tracks')}</h4><div class="teaser"><div><b>${T(PAIRS.delivered.label)}</b><span>${T('Did the food arrive, and was it eaten?')}</span></div><div><b>${T(PAIRS.exposure.label)}</b><span>${T('Who got hurt?')}</span></div><div><b>${T('Kitchen finances')}</b><span>${T('What your kitchen earned and spent, shown beside the ledger. It is not scored.')}</span></div></div>
-<p class="mute">${T('Each score is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.')}</p></div>`;
+<p class="mute">${T('Each ledger reading is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.')}</p>`;
+  return short?`<details class="card mission fade"><summary>${head}<span class="mute">${T('Show the mission again')}</span></summary>${body}</details>`:`<div class="card mission fade">${head}${body}</div>`;
 }
 function clockSvg(){
   const W=560,L=10,sc=(W-30)/270,y=34;const bar=(a,b,c,t)=>`<rect x="${L+a*sc}" y="${y}" width="${(b-a)*sc}" height="18" fill="${c}"><title>${T(t)}</title></rect>`;
@@ -1935,7 +1941,7 @@ const BRIEF_ITEMS={
 /* Stage 2's brief (chapter 5): the mission and the scale. The rules and the clock were met in the intro and Stage 1. */
 VIEWS.brief=()=>`<div class="card hero fade"><div class="herotitle">${logoSvg('big')}<div><p class="eyebrow">${chPos(5)} · ${T('Briefing · about two minutes')}</p><p class="kicker">Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</p><h2>${gameTitle()}</h2></div></div><p class="tagline">${T('Every meal has four hours to reach a child. Your kitchen runs that race every school day, for two years.')}</p>
 <p class="lead">${T('{who}, you run {kitchen}, one kitchen of {mbg} in {kab}, {province}, for two school years, played as four semesters. Your job is physical flow: food from your kitchen to {n} children before it can harm them, against the clock.',{who:youName(),kitchen:PLAYER_KITCHEN,mbg:g('MBG',T('Makan Bergizi Gratis (Free Nutritious Meals)')),kab:KAB(region(PLAYER_RID)),province:PROV(REGIONS.rows.find(r=>r.id===PLAYER_RID)),n:num(personaLoad())})}</p></div>
-${missionCard()}<div class="bgrid fade">${BRIEF_ITEMS.scale()}</div>`+navRow(nextLbl(shownPhase()+1));
+${missionCard(true)}<div class="bgrid fade">${BRIEF_ITEMS.scale()}</div>`+navRow(nextLbl(shownPhase()+1));
 
 /* ---------- Chapters: briefs, bridge cards ---------- */
 const chapterHero=(n,tag)=>`<div class="card hero fade"><div class="herotitle">${logoSvg('big')}<div><p class="eyebrow">${chPos(n)}</p><h2>${chTitle(n)}</h2></div></div>${tag?`<p class="tagline">${tag}</p>`:''}</div>`;
@@ -1993,7 +1999,9 @@ VIEWS.calib=()=>{
 <div class="card calib"><div class="calibhead"><p class="eyebrow">${T('Calibration')} · ${T('Question {i} of {n}',{i:c.i+1,n:CALIB.length})}</p><span class="cdots" aria-hidden="true">${dots}</span></div>
 <h2 class="calibq">${T(it.q)}</h2><div class="calibopts" role="group" aria-label="${esc(T(it.q))}">${c.order[c.i].map(k=>`<button class="calibopt ${c.ans[c.i]===k?'on':''}" onclick="A.calibAnswer(${k})">${T(it.opts[k])}</button>`).join('')}</div></div></div>`+(canBack()?`<div class="row nav">${backBtn()}</div>`:'');};
 VIEWS.level=()=>{const L=LEVELS[G.carry.level||'advanced'];
-  return`<div class="card levelcard fade"><p class="eyebrow">${T('Calibration complete')} · ${T('Your level')}</p><h2>${T(L.name)}</h2><p class="lead">${T(L.desc)}</p></div>`+navRow(T('Start MBG'),true,'A.startMbg()');};
+  return`<div class="card levelcard fade"><p class="eyebrow">${T('Calibration complete')} · ${T('Your level')}</p><h2>${T(L.name)}</h2><p class="lead">${T(L.desc)}</p></div>`+navRow(nextLbl(shownPhase()+1));};
+/* The mission, once, between the level result and Stage 1, at every level. Stage 2's brief keeps it collapsed. */
+VIEWS.mission=()=>missionCard()+navRow(T('Start MBG'),true,'A.startMbg()');
 
 /* ---------- Display level: presentation only ----------
    The level is read here, in Section 3, and nowhere in the engine (Section 2): it gates which controls are open,
@@ -2659,7 +2667,7 @@ const A={
   calibAnswer(k){if(viewing()||G.chapter!==0||G.carry.level)return;const c=calibState();c.ans[c.i]=k;
     if(c.i<CALIB.length-1){c.i++;render();return;}
     const score=c.ans.filter((a,n)=>a===CALIB[n].ok).length;G.carry.calibScore=score;G.carry.level=calibLevel(score);G.phase=2;render();},
-  startMbg(){if(viewing()||G.chapter!==0||!G.carry.level)return;startChapter(3);},
+  startMbg(){if(viewing()||G.chapter!==0||!G.carry.level||PHASES[G.phase][0]!=='mission')return;startChapter(3);},
   go(){if(viewing())return;G.phase+=G.chapter===0&&G.phase===0&&G.carry.level?2:1;render();},  // with a level assigned, the intro skips the calibration
   view(i){if(simRunning())return;G.viewing=(i==null||i>=G.phase)?null:i;hideInfo();render();},
   forward(){if(!viewing())return;A.view(G.viewing+1);},
@@ -3000,6 +3008,13 @@ const I18N={
 "In a warehouse, a buffer of extra stock absorbs surprises. Cooked food cannot be buffered: every portion's four-hour clock starts when cooking ends.":{id:"Di gudang, stok penyangga menyerap kejutan. Makanan matang tidak bisa disangga: waktu empat jam setiap porsi mulai berjalan saat memasak selesai."},
 "Meal on run {n}":{id:"Menu pada pengantaran {n}"},
 "Choose a meal":{id:"Pilih menu"},
+"Feed your children well and safely for {n} semesters.":{id:"Beri makan anak-anak Anda dengan baik dan aman selama {n} semester."},
+"Every meal is eaten within {h} hours of the end of cooking, on every run, every day.":{id:"Setiap porsi dimakan dalam {h} jam setelah memasak selesai, di setiap putaran, setiap hari."},
+"No meal is held past its safe window: you choose how many runs go out and what each run carries. And your kitchen is not pushed past what it can cook.":{id:"Tidak ada makanan yang ditahan melewati batas amannya: Anda memilih berapa pengantaran yang berangkat dan apa yang dibawa setiap pengantaran. Dan dapur Anda tidak dipaksa melampaui kemampuan memasaknya."},
+"First comes one morning in your kitchen ({s1}). Then {n} semesters ({s2}): you decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe, and you live with the consequences, one semester at a time.":{id:"Pertama, satu pagi di dapur Anda ({s1}). Lalu {n} semester ({s2}): Anda menentukan apa yang dimakan anak setiap hari dalam seminggu, bagaimana makanan diantar, dan bagaimana dapur Anda menjaga keamanannya, lalu Anda menanggung akibatnya, satu semester demi satu semester."},
+"When a neighbouring kitchen goes down, you decide how many of its children you take.":{id:"Ketika dapur tetangga berhenti beroperasi, Anda yang memutuskan berapa banyak anaknya yang Anda ambil."},
+"Each ledger reading is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.":{id:"Setiap angka di buku besar disusun dari ukuran di bawahnya. Sebagian terbaca jelas sejak semester pertama; yang lain baru terlihat saat terjadi masalah."},
+"Show the mission again":{id:"Tampilkan misi lagi"},
 "Tick at least one school below first.":{id:"Centang dulu setidaknya satu sekolah di bawah."},
 "No school fits in the {n} places left under your cap.":{id:"Tidak ada sekolah yang muat dalam {n} tempat yang tersisa di bawah kapasitas Anda."},
 "Tick schools below to see this option.":{id:"Centang sekolah di bawah untuk melihat pilihan ini."},
@@ -3586,7 +3601,6 @@ const I18N={
 "Delivery timing: cooking batches, who eats last.":{id:"Waktu pengantaran: gelombang memasak, siapa yang makan terakhir."},
 "Every meal has four hours to reach a child. Your kitchen runs that race every school day, for two years.":{id:"Setiap makanan punya empat jam untuk sampai ke anak. Dapur Anda menjalani perlombaan itu setiap hari sekolah, selama dua tahun."},
 "Everything carries over from last semester. Change what you want, then run it.":{id:"Semua terbawa dari semester lalu. Ubah apa yang Anda mau, lalu jalankan."},
-"Feed your children well and safely for four semesters.":{id:"Beri makan anak-anak Anda dengan baik dan aman selama empat semester."},
 "Head":{id:"Kepala"},
 "Holding time is where food goes bad. You can now cook again before each run and change who eats last.":{id:"Waktu tunggu adalah saat makanan rusak. Kini Anda bisa memasak lagi sebelum setiap putaran dan mengubah siapa yang makan terakhir."},
 "SLHS":{id:"SLHS"},
@@ -3594,7 +3608,6 @@ const I18N={
 "Three kitchens feed the children around you. If one is suspended, its children have to go somewhere.":{id:"Tiga dapur memberi makan anak-anak di sekitar Anda. Jika satu dihentikan, anak-anaknya harus pergi ke suatu tempat."},
 "Vehicles":{id:"Kendaraan"},
 "Vehicles in your fleet":{id:"Kendaraan dalam armada Anda"},
-"You decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe. Then you live with the consequences, one semester at a time.":{id:"Anda menentukan apa yang dimakan anak setiap hari dalam seminggu, bagaimana makanan diantar, dan bagaimana dapur Anda menjaga keamanannya. Lalu Anda menanggung akibatnya, satu semester demi satu semester."},
 "You start with {n} vehicles. Each one beyond them costs {x} a year.":{id:"Anda mulai dengan {n} kendaraan. Setiap kendaraan tambahan berbiaya {x} per tahun."},
 "Your kitchen":{id:"Dapur Anda"},
 "Your kitchen and its neighbours at the end of Year 2":{id:"Dapur Anda dan dapur tetangganya di akhir Tahun 2"},
@@ -3604,8 +3617,6 @@ const I18N={
 "{who}, you run {kitchen}, one kitchen of {mbg} in {kab}, {province}, for two school years, played as four semesters. Your job is physical flow: food from your kitchen to {n} children before it can harm them, against the clock.":{id:"{who}, Anda mengelola {kitchen}, satu dapur {mbg} di {kab}, {province}, selama dua tahun ajaran, dimainkan sebagai empat semester. Tugas Anda adalah alur fisik: makanan dari dapur Anda sampai ke {n} anak sebelum bisa membahayakan mereka, berpacu dengan waktu."},
 "{n} run a day":{id:"{n} putaran sehari"},
 "{n} runs a day":{id:"{n} putaran sehari"},
-"Every school is reached within 6 km and 30 minutes, and your kitchen is not pushed past what it can cook.":{id:"Setiap sekolah terjangkau dalam 6 km dan 30 menit, dan dapur Anda tidak dipaksa melampaui kemampuan memasaknya."},
-"Each score is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.":{id:"Setiap skor disusun dari ukuran di bawahnya. Sebagian terbaca jelas sejak semester pertama; yang lain baru terlihat saat terjadi masalah."},
 "Show each dimension":{id:"Tampilkan setiap dimensi"},
 "Next, two years in your kitchen: four semesters, and the decisions that come with them.":{id:"Berikutnya, dua tahun di dapur Anda: empat semester, dan keputusan-keputusan yang menyertainya."},
 "{who}, cooking ends at {t}. {d} of your {n} vehicles are in the workshop this morning, so one vehicle carries {v} portions a run, and each run leaves when it is back. Choose how many runs go out and which meal each one carries.":{id:"{who}, memasak selesai pukul {t}. {d} dari {n} kendaraan Anda sedang di bengkel pagi ini, jadi satu kendaraan membawa {v} porsi per pengantaran, dan setiap pengantaran berangkat saat kendaraan kembali. Pilih berapa kali pengantaran dan menu apa yang dibawa masing-masing."},
@@ -3754,7 +3765,6 @@ const I18N={
 "The voice-over is read by your browser's own speech engine, so it sounds different on each device. Captions are always on.":{id:"Narasi dibacakan oleh mesin suara peramban Anda sendiri, jadi suaranya berbeda di tiap perangkat. Teks selalu tampil."},
 "Your mission":{id:"Misi Anda"},
 "You are responsible for making sure that:":{id:"Anda bertanggung jawab memastikan bahwa:"},
-"Every meal is eaten within 4 hours of the end of cooking, on every run, every day.":{id:"Setiap porsi dimakan dalam 4 jam setelah memasak selesai, di setiap putaran, setiap hari."},
 "Children are fed on as many school days as possible, with meals they will actually eat.":{id:"Anak-anak diberi makan pada sebanyak mungkin hari sekolah, dengan makanan yang benar-benar mereka makan."},
 "Did the food arrive, and was it eaten?":{id:"Apakah makanan sampai, dan dimakan?"},
 "Next: budget →":{id:"Berikutnya: anggaran →"},
