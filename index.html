@@ -149,13 +149,26 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .opt:hover .tray{transform:rotate(-1.5deg) scale(1.02)}
 .tray.sm{width:72px;margin:0;flex:none}.thumbcell{display:flex;gap:10px;align-items:center}
 .opts.menus{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
-.mpal{display:flex;gap:var(--sp-2);overflow-x:auto;padding:var(--sp-1) var(--sp-1) var(--sp-2);margin:0 calc(-1 * var(--sp-1));scroll-snap-type:x proximity}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--sp-4);align-items:start;margin:var(--sp-2) 0}
+.mweek{display:flex;flex-direction:column;gap:var(--sp-2)}
+.dayslot{padding:var(--sp-2) var(--sp-3);border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--panel);cursor:pointer;transition:background var(--dur-fast),border-color var(--dur-fast)}
+.dayslot.active{background:var(--green-soft)}.dayslot.armed{cursor:copy;border-style:dashed}.dayslot.over{background:var(--green-soft-2);border-color:var(--accent);border-style:solid}
+.dhead{display:flex;justify-content:space-between;align-items:baseline;font:var(--t-body-s)}.dcost{color:var(--mute)}
+.dmeal{display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-1);font:var(--t-body-s)}.dmeal .mphoto.sm{width:64px}.dname{flex:1;min-width:0}
+.dadd{display:flex;flex-wrap:wrap;gap:2px;margin-top:var(--sp-1)}.dadd .chip{margin:0}
+.mtiles{display:grid;gap:var(--sp-2)}.mtiles .mcard{max-width:none}
+.mtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.mtiles .mcard{padding:var(--sp-1) var(--sp-2)}.mtiles .mcard .local{display:none}  /* three compact tiles a row: the seven menus sit beside the whole week */
+@media(max-width:640px){.mgrid{display:block}.mweek{margin-bottom:var(--sp-2)}
+  .mtiles{display:flex;overflow-x:auto;gap:var(--sp-2);position:sticky;bottom:0;z-index:5;background:var(--panel);padding:var(--sp-2) var(--sp-1);margin:0 calc(-1 * var(--sp-1));box-shadow:0 -6px 12px rgba(28,28,28,.08);scroll-snap-type:x proximity}
+  .mtiles .mcard{flex:0 0 132px}}
+.mpal{scroll-snap-type:x proximity}
 .mcard{flex:1 0 124px;max-width:170px;display:flex;flex-direction:column;gap:2px;padding:var(--sp-2);border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--panel);cursor:grab;font:var(--t-caption);scroll-snap-align:start;transition:border-color var(--dur-fast),background var(--dur-fast)}
 .mcard b{font:var(--t-caption);font-weight:var(--w-demi)}.mcard .mphoto.sm{width:100%;margin-bottom:var(--sp-1)}.mcard details summary{cursor:pointer;color:var(--accent);font:var(--t-caption);font-weight:var(--w-demi)}.mcard details p{margin:2px 0}
 .mcard:hover{border-color:var(--accent)}.mcard.sel{border-color:var(--accent);background:var(--green-soft);box-shadow:0 0 0 2px var(--green-soft-2)}
 .mcard:focus-visible,.dayslot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dayslot.armed td{cursor:copy}.dayslot.over td{background:var(--green-soft-2)}
 .wvill{margin:var(--sp-2) 0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-m)}.wvh{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);font:var(--t-body-s);cursor:pointer}.wvh input{width:18px;height:18px;margin:0}.wvill .row{margin-top:var(--sp-1)}
+.suggrow{align-items:center;margin:0 0 var(--sp-2)}.sugg{margin:0;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);background:var(--yellow-soft);border:1px solid var(--yellow-line)}
 .mx{margin-left:auto;flex:none;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--panel);color:var(--mute);font:var(--t-body-m);line-height:1;cursor:pointer}.mx:hover{color:var(--bad);border-color:var(--bad)}
 
 .grow-x{transform-box:fill-box;transform-origin:left;animation:growx .6s ease}@keyframes growx{from{transform:scaleX(0)}}
@@ -470,6 +483,8 @@ h2 .info{vertical-align:6px}.pair .t .info{width:16px;height:16px;font-size:12px
 .slidemk,.floodmk{animation:mkpop .5s var(--ease)}
 .toast .wxi{vertical-align:-5px;margin-right:6px}
 .toast.t-wx{border-left-color:#7cc4f0}
+.toast.sticky{pointer-events:auto;display:flex;flex-direction:column;gap:var(--sp-2);font:var(--t-body-s)}.toast.sticky .ack{align-self:flex-end;background:var(--panel);color:var(--ink);border:0;border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-4);font:var(--t-body-s);font-weight:var(--w-demi);cursor:pointer}.toast.sticky .ack:focus-visible{outline:2px solid var(--green-brand);outline-offset:2px}
+.semlog{margin:var(--sp-2) 0}.semlog summary{cursor:pointer;color:var(--accent);font-weight:var(--w-demi)}.semlog ul{margin:var(--sp-2) 0 0;padding-left:var(--sp-5)}.semlog li{margin:var(--sp-1) 0;font:var(--t-body-s)}.semlog li svg{vertical-align:-4px}
 .evitem.wx-flood,.evitem.wx-slide{border-color:#C9DDF0;background:#F4F9FD}
 @media (prefers-reduced-motion:reduce){.rainfx,.floodfx{animation:none}}
 /* Ledger header: same display face as the titles */
@@ -920,6 +935,10 @@ const MENUS = {
   M7:{name:'Dry sweet tempeh · crackers · orange (standard dry pack)',local:'Tempe orek kering · kerupuk · jeruk',comps:['nasi','tempeOrek','kerupuk','jeruk'],cost:6300,kcal:470,protein:12,fit:0.62,psrc:'plant',added:true},
 };
 const MENU_IDS = ['M1','M2','M3','M4','M5','M6','M7'];
+/* The suggested week (design choice, not data): the scenario base week, varied, with one fragile day (Friday's sweet
+   tempeh). It pre-fills the Menu page the first time the player opens it, and the trap scenarios start from it
+   (BASE_DEC). Not the safest week: neither the dry pack nor fried chicken every day. */
+const SUGGESTED_WEEK=[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}];
 const ADDONS = {
   _src:{cost:'sourced via record (estimate splits)',kcal:'estimate',protein:'estimate',fit:'estimate'},
   none:{short:'None',hint:'No add-on',name:'No add-on',cost:0,kcal:0,protein:0,fit:0,comp:null},
@@ -1894,16 +1913,14 @@ function missionCard(){
 }
 /* Entry (chapter 0). The intro carries the "What is MBG?" explainer; then the calibration and the level page. */
 VIEWS.intro=()=>`<div class="card hero fade"><div class="herotitle">${logoSvg('big')}<div><p class="kicker">Makan Bergizi Gratis${LANG==='id'?'':` · ${T('Free Nutritious Meals')}`}</p><h2>${gameTitle()}</h2></div></div></div>${explainerHtml()}`+navRow(nextLbl(shownPhase()+1));
-/* Calibration: five items, one per screen, one point each, one concept each, in this fixed order: perishability,
-   the weakest link, batching and timing, capacity vs slack, substituting levers. It sets the display level and nothing else. Correct answers
+/* Calibration: four items, one per screen, one point each, one concept each, in this fixed order: perishability,
+   batching and timing, capacity vs slack, substituting levers (the weakest-link item was removed). It sets the display level and nothing else. Correct answers
    (ok) are never rendered, and the player sees no score or per-item feedback, only the level. Option order is
    shuffled per item with Math.random (it never touches the model); item order is fixed. pin = how many trailing
    options stay in place because they refer to the ones above them. */
 const CALIB=[
   {q:'Cooked rice is left at room temperature. It looked and smelled fine at 1 hour and at 2 hours. What typically happens to food-safety risk after that?',
     opts:['It keeps rising at the same steady rate','It stays low for a while, then rises sharply','It falls as the rice cools','It does not change if the container is closed'],ok:1},
-  {q:'A lunch box holds a sandwich that stays safe for 4 hours and a cut-fruit cup that stays safe for 90 minutes. How long is the whole box safe?',
-    opts:['90 minutes','About 2 h 45 min (the average)','4 hours','5 h 30 min (combined)'],ok:0},
   {q:'A bakery bakes one batch at 05:00 and its single van delivers it in 3 trips. Whose bread has been waiting longest when it arrives?',
     opts:['Trip 1','Trip 2','Trip 3','All the same, it is one batch'],ok:2},
   {q:'A warehouse rated for 1,000 orders/day handles 850. A nearby warehouse closes and exactly 150 of its orders are moved over. What is the most accurate description afterward?',
@@ -1911,7 +1928,7 @@ const CALIB=[
   {q:'Ice cream keeps arriving melted at the last stops on a route. Which of these can fix it?',
     opts:['Adding trucks so each makes fewer stops','Switching to a product that holds its form longer','Either of the above','Neither, only price matters'],ok:2,pin:2}
 ];
-/* Display levels. 0–1 points → beginner, 2–3 → intermediate, 4–5 → advanced. Assigned once, with no override; it
+/* Display levels. 0–1 points → beginner, 2–3 → intermediate, 4 → advanced. Assigned once, with no override; it
    survives Restart and chapter changes (G.carry.level). */
 const LEVELS={
   beginner:{name:'Beginner',desc:'Decisions open a few at a time and start pre-filled. Each change comes with a one-line explanation, and hints appear when a run gets close to spoiling.'},
@@ -1928,7 +1945,7 @@ VIEWS.calib=()=>{
   if(viewing()||G.carry.level)return card(`<p class="eyebrow">${T('Calibration')}</p><h2>${T('Calibration complete')}</h2><p class="mute">${T('Your answers are not shown. The calibration sets how much help the simulation gives you.')}</p>`)+navRow(nextLbl(shownPhase()+1));
   const c=calibState(),it=CALIB[c.i];
   const dots=CALIB.map((_,k)=>`<i class="${k===c.i?'on':c.ans[k]!=null?'done':''}"></i>`).join('');
-  return`<div class="fade">${c.i===0?`<p class="lead pagelead">${T('Five quick questions, about two minutes. They set how much help the simulation shows you. There is no score, and your answers are not shown.')}</p>`:''}
+  return`<div class="fade">${c.i===0?`<p class="lead pagelead">${T('Four quick questions, about two minutes. They set how much help the simulation shows you. There is no score, and your answers are not shown.')}</p>`:''}
 <div class="card calib"><div class="calibhead"><p class="eyebrow">${T('Calibration')} · ${T('Question {i} of {n}',{i:c.i+1,n:CALIB.length})}</p><span class="cdots" aria-hidden="true">${dots}</span></div>
 <h2 class="calibq">${T(it.q)}</h2><div class="calibopts" role="group" aria-label="${esc(T(it.q))}">${c.order[c.i].map(k=>`<button class="calibopt ${c.ans[c.i]===k?'on':''}" onclick="A.calibAnswer(${k})">${T(it.opts[k])}</button>`).join('')}</div></div></div>`+(canBack()?`<div class="row nav">${backBtn()}</div>`:'');};
 VIEWS.level=()=>{const L=LEVELS[G.carry.level||'advanced'];
@@ -2049,16 +2066,22 @@ function timelineRows(menu,pl){
   return kitchenOps(k,plan,null).runs.map(r=>({rid:k.rid,i:r.i,hold:r.hold,leg:r.leg}));}
 function timelineSvg(menu,pl){
   const rows=timelineRows(menu,pl);
-  const W=660,L=170,R=16,sc=(W-L-R)/300,rh=20,H=rows.length*rh+44,base=P('COOL_MIN')+P('PACK_MIN');
+  const W=660,L=84,R=28,sc=(W-L-R)/300,base=P('COOL_MIN')+P('PACK_MIN');
+  const k=typeof innerWidth!=='undefined'&&innerWidth<640?1.6:1,rh=Math.round(32*k),H=rows.length*rh+44;  // phones: the icons drawn larger so they stay legible
+  /* The MBG van (the intro's and the map's yellow van) at the start of each run's road segment, and a school at its end:
+     the green segment reads as the van's journey. */
+  const van=(x,y)=>`<g class="tlvan" transform="translate(${x} ${y}) scale(${k})"><rect x="0" y="-11" width="17" height="11" rx="2.5" fill="#f2b705" stroke="#1C1C1C" stroke-width="1.2"/><path d="M17 -8h4.5l3.5 4.5v4.5h-8z" fill="#f2b705" stroke="#1C1C1C" stroke-width="1.2"/><path d="M18.5 -6.5h2.6l2 2.6h-4.6z" fill="#fff7d6"/><circle cx="5" cy="1" r="2.6" fill="#1C1C1C"/><circle cx="20" cy="1" r="2.6" fill="#1C1C1C"/></g>`;
+  const school=(x,y)=>`<g class="tlschool" transform="translate(${x} ${y}) scale(${k})"><path d="M-7 0v-9l7-5.5 7 5.5v9z" fill="#FDE7C8" stroke="#1C1C1C" stroke-width="1.2"/><rect x="-2" y="-5.5" width="4" height="5.5" fill="#9b7a55"/><path d="M0 -14.5v-6" stroke="#1C1C1C" stroke-width="1"/><rect x="0" y="-20.5" width="6" height="2.5" fill="#E70011"/><rect x="0" y="-18" width="6" height="2.5" fill="#fff" stroke="#5E6368" stroke-width=".4"/></g>`;
   let s=`<svg viewBox="0 0 ${W} ${H}" class="tl">`;
   for(const t of[0,60,120,180,240,300]){const x=L+t*sc;s+=`<line x1="${x}" x2="${x}" y1="18" y2="${H-18}" stroke="#ebe6dc"/><text x="${x}" y="${H-5}" font-size="12" text-anchor="middle" fill="#5E6368">${t}</text>`;}
-  rows.forEach((r,j)=>{const y=20+j*rh,t0=Math.min(300,r.hold-r.leg),t1=Math.min(300,r.hold);
-    s+=`<text x="${L-8}" y="${y+12}" font-size="12" text-anchor="end">${T('run {n}',{n:r.i+1})}</text><rect class="grow-x" x="${L}" y="${y+3}" width="${base*sc}" height="12" fill="#c9c2b3"><title>${T('Cooling and packing')}</title></rect>`;
-    if(t0>base)s+=`<rect class="grow-x" x="${L+base*sc}" y="${y+3}" width="${(t0-base)*sc}" height="12" fill="#e6dfcf"><title>${T('Waiting for a vehicle')}</title></rect>`;
-    s+=`<rect class="grow-x" x="${L+t0*sc}" y="${y+3}" width="${Math.max(1,(t1-t0)*sc)}" height="12" fill="${r.hold>P('HOLD_LIMIT_MIN')?'#D3302F':'#007D0E'}"><title>${T('On the road')}</title></rect>`;});
+  rows.forEach((r,j)=>{const y=20+j*rh,by=y+Math.round(14*k),t0=Math.min(300,r.hold-r.leg),t1=Math.min(300,r.hold);
+    s+=`<text x="${L-8}" y="${by+10}" font-size="12" text-anchor="end">${T('run {n}',{n:r.i+1})}</text><rect class="grow-x" x="${L}" y="${by}" width="${base*sc}" height="12" fill="#c9c2b3"><title>${T('Cooling and packing')}</title></rect>`;
+    if(t0>base)s+=`<rect class="grow-x" x="${L+base*sc}" y="${by}" width="${(t0-base)*sc}" height="12" fill="#e6dfcf"><title>${T('Waiting for a vehicle')}</title></rect>`;
+    s+=`<rect class="grow-x" x="${L+t0*sc}" y="${by}" width="${Math.max(1,(t1-t0)*sc)}" height="12" fill="${r.hold>P('HOLD_LIMIT_MIN')?'#D3302F':'#007D0E'}"><title>${T('On the road')}</title></rect>`;
+    s+=van(L+t0*sc,by-2)+school(L+t1*sc+9*k,by+12);});
   const lx=L+P('HOLD_LIMIT_MIN')*sc;
   s+=`<line x1="${lx}" x2="${lx}" y1="12" y2="${H-18}" stroke="#D3302F" stroke-dasharray="4 3" stroke-width="1.5"/><text x="${lx}" y="11" font-size="12" text-anchor="middle" fill="#D3302F">${T('4-hour limit')}</text>`;
-  return s+`</svg><div class="legend"><span><i class="lg" style="background:#c9c2b3"></i>${T('cooling + packing')}</span><span><i class="lg" style="background:#e6dfcf"></i>${T('waiting for a vehicle')}</span><span><i class="lg" style="background:#007D0E"></i>${T('on the road')}</span><span class="mute">${T('Minutes after cooking ends, for a typical kitchen in each regency.')}</span></div>`;
+  return s+`</svg><div class="legend"><span><i class="lg" style="background:#c9c2b3"></i>${T('cooling + packing')}</span><span><i class="lg" style="background:#e6dfcf"></i>${T('waiting for a vehicle')}</span><span><i class="lg" style="background:#007D0E"></i>${T('on the road')}: ${T('van')} → ${T('school')}</span><span class="mute">${T('Minutes after cooking ends, for a typical kitchen in each regency.')}</span></div>`;
 }
 const lockIcon=()=>`<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></g></svg>`;
 /* Ratna's kitchen at the start: the facts, the one set-up decision (vehicles), and the neighbours around her. */
@@ -2076,7 +2099,8 @@ ${mapsRow(rid=>regencyMap(rid),false)}`)+`</div>`+navRow(nextLbl(shownPhase()+1)
 
 /* ---------- Set-up page 3: menu ---------- */
 /* Weekly menu: one meal per school day, Monday to Friday; the week repeats all semester. */
-/* The weekly menu: a palette of every menu above the week's day slots. Drag a card onto a day, or select a card
+/* The weekly menu, side by side: the week's day rows on the left, the menus as a grid of compact tiles on the right (on
+   phones the week first, then the tiles in a strip pinned to the bottom of the screen). Drag a tile onto a day, or select a tile
    (click, tap, Enter or Space) and then a day; a day that has a meal is replaced, and its × returns it to "Choose a
    meal". Cards and days are focusable and labelled with the menu and the day. Each card shows what the menu cards
    showed before, at every level: photo, name, cost, kcal and protein, the ceiling warning and what's in it. */
@@ -2084,22 +2108,30 @@ const mKey=(ev,fn)=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();fn()
 function mDrag(ev,id){ev.dataTransfer.setData('text/plain',id);ev.dataTransfer.effectAllowed='copy';}
 function mDrop(ev,t,i){ev.preventDefault();ev.currentTarget.classList.remove('over');const id=ev.dataTransfer.getData('text/plain');if(MENUS[id])A.placeMenu(t,i,id);}
 function menuPalette(target){const sel=G.ui.palSel;
-  return`<div class="mpal" role="group" aria-label="${esc(T('Menus'))}">${MENU_IDS.map(id=>{const m=MENUS[id],on=sel===id;
+  return`<div class="mtiles mpal" role="group" aria-label="${esc(T('Menus'))}">${MENU_IDS.map(id=>{const m=MENUS[id],on=sel===id;
     return`<div class="mcard ${on?'sel':''}" role="button" tabindex="0" draggable="true" data-fk="card-${id}" aria-pressed="${on}" aria-label="${esc(T('{menu}, {cost} a portion',{menu:menuName(id),cost:'Rp'+num(m.cost)}))}"
  onclick="A.palPick('${id}')" onkeydown="mKey(event,()=>{G.ui.focusKey='card-${id}';A.palPick('${id}')})" ondragstart="mDrag(event,'${id}')">${menuPhoto(id,'none','sm')}<b>${menuName(id)}</b>${menuLocal(id)?`<span class="local">${menuLocal(id)}</span>`:''}<span>Rp${num(m.cost)}${m.cost>P('FOOD_CEILING')?` · <span class="warn">${T('above ceiling')}</span>`:''}</span><span class="mute">${m.kcal} ${T('kcal')} · ${T('{n} g protein',{n:m.protein})}</span><details onclick="event.stopPropagation()" onkeydown="event.stopPropagation()"><summary>${T('What\'s in it')}</summary>${m.comps.map(c=>`<p>· ${compName(COMPONENTS[c])}: ${T(COMPONENTS[c].tex)}</p>`).join('')}</details></div>`;}).join('')}</div>`;}
 function weekRows(target,menu){const sel=G.ui.palSel;
-  let h=`${menuPalette(target)}<p class="mute hint">${T('Drag a menu onto a day, or select a menu and then a day. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>
-<table class="runs week stack"><tr><th>${T('Day')}</th><th>${T('Menu')}</th><th>${T('Add-on')}</th><th>${T('Food cost')}</th></tr>`;
-  WEEK().forEach(i=>{const s=menu[i],mp=s.m?mealProps(s.m,s.a):null,day=dayName(i);
-    h+=`<tr class="runrow dayslot ${G.ui.activeRun===i?'active':''} ${s.m?'filled':''} ${sel?'armed':''}" tabindex="0" data-fk="day-${i}" aria-label="${esc(T('{day}: {menu}',{day,menu:s.m?menuName(s.m):T('Choose a meal')}))}"
- onclick="A.placeMenu('${target}',${i})" onkeydown="mKey(event,()=>{G.ui.focusKey='day-${i}';A.placeMenu('${target}',${i})})" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="mDrop(event,'${target}',${i})"><td><b>${day}</b></td><td data-l="${esc(T('Menu'))}">${s.m?`<span class="thumbcell">${menuPhoto(s.m,s.a,'sm')}<span>${menuName(s.m)}${menuLocal(s.m)?`<br><span class="local">${menuLocal(s.m)}</span>`:''}</span><button class="mx" aria-label="${esc(T('Remove the meal on {day}',{day}))}" onclick="event.stopPropagation();A.clearMenu('${target}',${i})" onkeydown="event.stopPropagation()">×</button></span>`:`<span class="mute">${T('Choose a meal')}</span>`}</td><td ${s.m?`data-l="${esc(T('Add-on'))}"`:''} onclick="event.stopPropagation()">${s.m?ADDON_IDS.map(a=>`<span class="chip ${s.a===a?'on':''}" title="${esc(T(ADDONS[a].hint))}" onclick="A.setAddon('${target}',${i},'${a}')">${T(ADDONS[a].short)}</span>`).join(''):''}</td><td data-l="${esc(T('Food cost'))}">${mp?`Rp${num(mp.cost)}${mp.cost>P('FOOD_CEILING')?` <span class="warn">${T('over ceiling')}</span>`:''}`:'–'}</td></tr>`;});
-  h+=`</table><p class="mute hint">${T('Photos: real MBG trays cooked by Polri kitchens, from the book Rasa Bhayangkara Nusantara. Each is the closest real tray to the menu, not an exact match.')}</p>`;
+  const sugg=target==='dec'&&!viewing()?`<div class="row suggrow">${G.menuSugg==='kept'?`<p class="sugg"><b>${T('Suggested week: change any day')}</b></p>`:''}${menu.some(d=>d.m)?`<button class="ghost right" onclick="A.clearWeek()">${T('Clear the week')}</button>`:''}</div>`:'';
+  const days=WEEK().map(i=>{const s=menu[i],mp=s.m?mealProps(s.m,s.a):null,day=dayName(i);
+    return`<div class="dayslot ${G.ui.activeRun===i?'active':''} ${s.m?'filled':''} ${sel?'armed':''}" role="button" tabindex="0" data-fk="day-${i}" aria-label="${esc(T('{day}: {menu}',{day,menu:s.m?menuName(s.m):T('Choose a meal')}))}"
+ onclick="A.placeMenu('${target}',${i})" onkeydown="mKey(event,()=>{G.ui.focusKey='day-${i}';A.placeMenu('${target}',${i})})" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="mDrop(event,'${target}',${i})">
+<div class="dhead"><b>${day}</b><span class="dcost">${mp?`Rp${num(mp.cost)}${mp.cost>P('FOOD_CEILING')?` <span class="warn">${T('over ceiling')}</span>`:''}`:'–'}</span></div>
+<div class="dmeal">${s.m?`${menuPhoto(s.m,s.a,'sm')}<span class="dname">${menuName(s.m)}${menuLocal(s.m)?`<br><span class="local">${menuLocal(s.m)}</span>`:''}</span><button class="mx" aria-label="${esc(T('Remove the meal on {day}',{day}))}" onclick="event.stopPropagation();A.clearMenu('${target}',${i})" onkeydown="event.stopPropagation()">×</button>`:`<span class="mute">${T('Choose a meal')}</span>`}</div>
+${s.m?`<div class="dadd" onclick="event.stopPropagation()">${ADDON_IDS.map(a=>`<span class="chip ${s.a===a?'on':''}" title="${esc(T(ADDONS[a].hint))}" onclick="A.setAddon('${target}',${i},'${a}')">${T(ADDONS[a].short)}</span>`).join('')}</div>`:''}</div>`;}).join('');
+  let h=`${sugg}<p class="mute hint">${T('Drag a menu onto a day, or select a menu and then a day. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>
+<div class="mgrid"><div class="mweek" role="group" aria-label="${esc(T('Your week'))}">${days}</div>${menuPalette(target)}</div>
+<p class="mute hint">${T('Photos: real MBG trays cooked by Polri kitchens, from the book Rasa Bhayangkara Nusantara. Each is the closest real tray to the menu, not an exact match.')}</p>`;
   if(!weekReady(menu))return h+`<p class="mute hint">${T('Choose a meal for every school day: the semester cannot start until each day has one.')}</p>`;
   const ids=new Set(menu.map(d=>d.m)),vm=varietyMult(menu),props=menu.map(d=>mealProps(d.m,d.a)),avg=k=>sum(props.map(x=>x[k]))/5;
   const chicken=menu.filter(d=>['chicken','egg'].includes(MENUS[d.m].psrc)).length;
   return h+`<div class="weeksum"><div class="vmeter"><span>${T('Variety')}</span><span class="dots">${[1,2,3,4,5].map(n=>`<i class="${n<=ids.size?'on':''}"></i>`).join('')}</span><b>${plural(ids.size,'{n} different meal','{n} different meals')}</b></div><span>${T('Children eat {p} of what they would eat of a fully varied week.',{p:pct(vm)})}</span><span>${T('Average {c} · {k} kcal · {g} g protein a day',{c:'Rp'+num(avg('cost')),k:num(avg('kcal')),g:num(avg('protein'))})}</span>${chicken>=2?`<span class="mute">${T('{n} days use chicken or eggs: exposed to a price spike.',{n:chicken})}</span>`:''}</div>`;
 }
+/* The suggested week: filled the first time the player opens the Menu page (G.menuSugg: 'kept' while unchanged,
+   'edited' after any change, 'cleared' once the week is emptied; it goes into the feedback record and the run log). */
+const suggTouch=t=>{if(t==='dec'&&G.menuSugg==='kept')G.menuSugg='edited';};
 VIEWS.setup3=()=>{const d=G.dec.delivery;if(G.ui.activeRun>4)G.ui.activeRun=0;
+  if(!viewing()&&G.menuSugg==null){G.menuSugg='kept';G.dec.menu=clone(SUGGESTED_WEEK);}
   return`<div class="fade">`+card(`${head(1,T('Weekly menu')+' '+info('decay'))}<p class="lead">${T('Plan one meal for each school day, Monday to Friday. The same week repeats for the whole semester. The ingredient ceiling is Rp10,000 a portion; anything above it comes out of your headroom.')}</p>
 ${timelineSvg(G.dec.menu,{batch:Object.fromEntries(G.dec.regions.map(r=>[r,d.batch])),lastRun:d.lastRun,extraFleet:{}})}
 <h3>${T('Your week')}</h3>${unlockAt('menu')>1?`<div class="lockedsec">${weekRows('dec',G.dec.menu)}</div>${lockNote('menu')}`:`${weekRows('dec',G.dec.menu)}`}`)+`</div>`+navRow('▶ '+nextLbl(shownPhase()+1),weekReady(G.dec.menu),'A.launch()');};
@@ -2171,13 +2203,16 @@ function menuPhoto(mid,aid,cls){const p=MENU_PHOTOS[mid];
    Display-only layer over the engine. Mid-year decisions pause the clock at a display day; once they are
    resolved the engine has the whole year, and its incidents are shown on display days drawn after that point.
    The engine itself is annual: display days are cosmetic, and the debrief numbers do not depend on them. */
-const SIM={DAYS_PER_SEC:8,VAN_PERIOD:1700,TOAST_MS:7000,MAX_TOASTS:5};
+const SIM={DAYS_PER_SEC:8,VAN_PERIOD:1700};
+/* What Ratna's kitchen has spent this semester: the same cost lines as the Kitchen finances panel (her kitchen's
+   costs, the batch-per-run cost and a price spike she absorbs), so the run's readout and the panel always agree. */
+const kitchenSpend=c=>sum(Object.values(c.kcost||{}))+(c.batchCost||0)+(c.eventCost||0);
 /* Indonesian school year: semester 1 runs July to December, semester 2 January to June. */
 function monthsFor(p){const s=semOf(p),f=new Intl.DateTimeFormat(LOCALE[LANG],{month:'short'});return[0,1,2,3,4,5].map(i=>f.format(new Date(2026,(s===1?6:0)+i,1)));}
 function newAnim(c){
   const r=rngFrom(fnv(decisionVector('anim'+c.y)));
   const n=c.stage==='pre'?c.queue.length:0,pre=[];const PD=P('PERIOD_DAYS');for(let i=0;i<n;i++)pre.push(c.queue[i].type==='whoeats'?1:Math.round(PD*(.12+i*.22+r()*.11)));  // a request comes on the first day
-  return{y:c.y,day:0,t:0,speed:1,playing:true,blocked:false,preDays:pre,preIdx:0,incs:null,incIdx:0,served:0,spent:0,ill:0,nInc:0,done:false,finished:false,effects:[],last:0,loop:false,started:false,vans:[],dom:null,hold:0,term2:false,bumpN:0,pops:0};
+  return{y:c.y,day:0,t:0,speed:1,playing:true,blocked:false,preDays:pre,preIdx:0,notes:null,pending:[],incs:null,incIdx:0,served:0,spent:0,ill:0,nInc:0,done:false,finished:false,effects:[],last:0,loop:false,started:false,vans:[],dom:null,hold:0,term2:false,bumpN:0,pops:0};
 }
 const playLabel=on=>on?'❚❚ '+T('Pause'):'▶ '+T('Play');
 function simView(c){
@@ -2190,7 +2225,7 @@ function simView(c){
 <div class="hud">
 <div class="hday"><small>${T('School day')}</small><span class="dayrow"><b id="h-day">0</b><svg viewBox="0 0 40 40" width="34" height="34" class="dial" aria-hidden="true"><circle cx="20" cy="20" r="17"/><line id="h-hand" x1="20" y1="20" x2="20" y2="7"/><circle cx="20" cy="20" r="2.4" class="hub"/></svg></span><small><span id="h-time">${hhmm(P('COOK_START_MIN'))}</span> · ${T('of {n}',{n:P('PERIOD_DAYS')})}</small></div>
 <div id="h-servedbox"><small>${T('Meals served')}</small><b id="h-served">0</b><small>${T('to schoolchildren')}</small></div>
-<div><small>${T('Spent')}</small><b id="h-spent">Rp0</b><div class="minibar"><i id="h-spentbar"></i></div><small>${T('of {n}',{n:fmtRp(c.A)})}</small></div>
+<div><small>${T('Spent so far')}</small><b id="h-spent">Rp0</b><small>${T('your kitchen\'s costs')}</small></div>
 <div id="h-illbox"><small>${T('Children ill')}</small><b id="h-ill">0</b><small id="h-inc">${T('no incidents')}</small></div>
 <div><small>${T('Kitchens open')}</small><b>${open}</b><small>${T('of {n} planned',{n:w.kitchens.length})}</small></div>
 </div>
@@ -2209,42 +2244,62 @@ function mountSim(){
       for(let v=0;v<nv;v++){html+='<g class="van"><rect class="b" x="-5" y="-3" width="7" height="6" rx="1"/><rect class="c" x="2" y="-2.4" width="3.4" height="4.8" rx="1"/><circle class="w" cx="-3" cy="3.2" r="1.3"/><circle class="w" cx="2.6" cy="3.2" r="1.3"/></g>';list.push({rid,kid:k.id,kx:X(site.x),ky:X(site.y),tg,v,nv,phase:v/nv,lastCyc:-1});}});
     gEl.innerHTML=html;const els=gEl.querySelectorAll('.van');list.forEach((o,i)=>{o.el=els[i];o.fx=gEl;a.vans.push(o);});
   }
-  a.dom={banner:$('sim-banner'),hand:$('h-hand'),time:$('h-time'),servedbox:$('h-servedbox'),bar:$('sim-bar'),day:$('h-day'),served:$('h-served'),spent:$('h-spent'),spentbar:$('h-spentbar'),ill:$('h-ill'),inc:$('h-inc'),illbox:$('h-illbox'),toasts:$('toasts'),ovl:$('ovl'),play:$('sim-play')};
+  a.dom={banner:$('sim-banner'),hand:$('h-hand'),time:$('h-time'),servedbox:$('h-servedbox'),bar:$('sim-bar'),day:$('h-day'),served:$('h-served'),spent:$('h-spent'),ill:$('h-ill'),inc:$('h-inc'),illbox:$('h-illbox'),toasts:$('toasts'),ovl:$('ovl'),play:$('sim-play')};
   if(a.incs)a.incs.slice(0,a.incIdx).forEach(i=>markIncident(i,false));
   if(a.wx){a.wx.filter(e=>e.on).forEach(e=>e.kids.forEach(k=>markBlocked(k,e.type)));drawWeatherLayers();}
-  if(!a.started){a.started=true;startToasts();banner(periodLabel(c.y),T('Ready… go!'),1700);a.hold=performance.now()+1500;}
+  if(!a.started){a.started=true;banner(periodLabel(c.y),T('Ready… go!'),1700);a.hold=performance.now()+1500;}
+  renderNotes();
   drawSim();
   if(a.blocked)showOverlay();
   if(!a.loop){a.loop=true;a.last=0;requestAnimationFrame(simTick);}
 }
-function startToasts(){
-  const c=G.ctx,w=G.world;
-  for(const rid of G.dec.regions){const ks=w.kitchens.filter(k=>k.rid===rid),open=ks.filter(k=>k.active&&!k.suspended).length,nw=ks.filter(k=>k.activatedYear===c.y).length;
-    toast(`${T('Day {d}',{d:1})} · <b>${KAB(region(rid))}</b>: ${T(ks.length===1?'{a} of {b} kitchen open':'{a} of {b} kitchens open',{a:open,b:ks.length})}${nw?` (${T('{n} new this semester',{n:nw})})`:''}.`,'info');}
-  for(const ch of w.chains.filter(ch=>ch.year===c.y))toast(`<b>${ch.origin}</b> ${T('is suspended')} (${T(ch.cause)}). ${ch.redirects.length?T('Its children now go to {list}.',{list:ch.redirects.map(r=>`<b>${r.to}</b>`).join(' '+T('and')+' ')}):T('No open kitchen nearby: its children go unfed.')}`,'warn');
-}
-function toast(html,kind){const box=G.anim&&G.anim.dom&&G.anim.dom.toasts;if(!box)return;const d=document.createElement('div');d.className='toast t-'+(kind||'info');d.innerHTML=html;box.prepend(d);
-  while(box.children.length>SIM.MAX_TOASTS)box.lastChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),700);},SIM.TOAST_MS);}
+/* Notifications during a run: at most NOTE_MAX a semester, counting the decision popups (requests and other day-one
+   decisions, which keep their own popup). Once the semester's events are known (after its day-one decisions), they
+   are ranked: (1) Ratna's own kitchen (an incident, or its suspension), (2) anything tied to a request (shown by the
+   request popup itself), (3) neighbours' suspensions and incidents, (4) weather; ties by day. The top ones are shown
+   as sticky notes that pause the run until "Got it"; every other event goes to the semester log on the results page
+   (c.simLog). Display only: every event still happens in the engine and on the map. */
+const NOTE_MAX=3;
+function planNotes(){const a=G.anim,c=G.ctx,w=G.world,pk=playerKitchen().id,tied=c.request&&c.request.from;
+  const out=[];
+  w.chains.filter(ch=>ch.year===c.y).forEach(ch=>{if(ch.origin===tied)return;  // the request popup already told this
+    out.push({key:'chain:'+ch.id,src:'chain',day:Math.max(1,a.day),pri:ch.origin===pk?1:3,kind:'warn',
+      html:`${T('Day {d}',{d:Math.max(1,Math.round(a.day))})} · <b>${ch.origin}</b> ${T('is suspended')} (${T(ch.cause)}). ${ch.redirects.length?T('Its children now go to {list}.',{list:ch.redirects.map(r=>`<b>${r.to}</b>`).join(' '+T('and')+' ')}):T('No open kitchen nearby: its children go unfed.')}`});});
+  (a.incs||[]).forEach((inc,i)=>out.push({key:'inc:'+i,day:inc.day,pri:inc.npc?3:1}));
+  (c.weather||[]).forEach((e,i)=>out.push({key:'wx:'+i,day:e.day,pri:4}));
+  const slots=Math.max(0,NOTE_MAX-a.preDays.length);
+  out.slice().sort((p,q)=>p.pri-q.pri||p.day-q.day).forEach((n,k)=>{n.show=k<slots;});
+  a.notes=out;}
+/* An event reaches the player: a sticky note if it was picked, otherwise a line in the semester log. */
+function notify(key,html,kind){const a=G.anim,c=G.ctx,n=a.notes&&a.notes.find(x=>x.key===key);if(n)n.fired=true;
+  if(n&&n.show){a.pending.push({id:key,html,kind:kind||'info'});renderNotes();}
+  else(c.simLog=c.simLog||[]).push({day:Math.round(a.day),html});}
+function renderNotes(){const a=G.anim,box=a&&a.dom&&a.dom.toasts;if(!box)return;
+  box.innerHTML=a.pending.map(p=>`<div class="toast sticky t-${p.kind}" role="alert"><div>${p.html}</div><button class="ack" onclick="A.simAck('${p.id}')">${T('Got it')}</button></div>`).join('');
+  const b=box.querySelector('.ack');if(b)b.focus({preventScroll:true});}
 function simTick(ts){
   const a=G.anim;if(!a||!a.loop)return;
   if(!$('simroot')){a.loop=false;return;}
   const dt=a.last?Math.min(80,ts-a.last):0;a.last=ts;
-  if(a.playing&&!a.blocked&&!a.done&&ts>=a.hold){const slow=a.slowTo&&a.day<a.slowTo?0.2:1;a.t+=dt*a.speed;advanceDays(dt/1000*SIM.DAYS_PER_SEC*a.speed*slow);}  // weather plays in slow motion
+  if(a.playing&&!a.blocked&&!a.pending.length&&!a.done&&ts>=a.hold){const slow=a.slowTo&&a.day<a.slowTo?0.2:1;a.t+=dt*a.speed;advanceDays(dt/1000*SIM.DAYS_PER_SEC*a.speed*slow);}  // weather plays in slow motion
   drawSim();requestAnimationFrame(simTick);
 }
 function advanceDays(dd){
   const a=G.anim,c=G.ctx,D=P('PERIOD_DAYS');
+  if(c.stage!=='pre'&&!a.incs)assignIncidentDays();
   let target=Math.min(D,a.day+dd);
   if(c.stage==='pre'&&a.preIdx<a.preDays.length)target=Math.min(target,a.preDays[a.preIdx]);
+  if(a.notes)target=Math.min(target,...a.notes.filter(n=>n.show&&!n.fired).map(n=>Math.max(n.day,a.day)));  // stop at the next note
   const step=Math.max(0,target-a.day);
   const servedRate=c.served!=null?c.served/D:c.plannedServed;
-  const spendRate=(c.foodSpend!=null?c.foodSpend+c.opsSpend+c.eventCost:c.plannedCost)/D+c.oversight/D;
+  const spendRate=kitchenSpend(c)/D;  // Ratna's own costs, as in the Kitchen finances panel
   a.served+=servedRate*step;a.spent+=spendRate*step;a.day=target;
-  if(c.stage!=='pre'&&!a.incs)assignIncidentDays();
-  if(a.incs)while(a.incIdx<a.incs.length&&a.incs[a.incIdx].day<=a.day){fireIncident(a.incs[a.incIdx]);a.incIdx++;}
+  if(a.notes)for(const n of a.notes)if(n.src==='chain'&&!n.fired&&a.day>=n.day)notify(n.key,n.html,n.kind);
+  if(a.incs)while(a.incIdx<a.incs.length&&a.incs[a.incIdx].day<=a.day){fireIncident(a.incs[a.incIdx],a.incIdx);a.incIdx++;}
   stepWeather();
+  if(a.notes)for(const n of a.notes)if(n.show&&!n.fired&&n.day<a.day-1)n.fired=true;  // guard: a note that cannot fire never stalls the run
   if(c.stage==='pre'&&a.preIdx<a.preDays.length&&a.day>=a.preDays[a.preIdx]){a.blocked=true;showOverlay();return;}
-  if(a.day>=D&&!a.done){a.done=true;a.blocked=true;a.served=c.served;a.spent=c.foodSpend+c.opsSpend+c.oversight+c.eventCost;showOverlay();}
+  if(a.day>=D&&!a.done){a.done=true;a.blocked=true;a.served=c.served;a.spent=kitchenSpend(c);showOverlay();}
 }
 /* Weather plays out on the map on its engine day: rain streaks, a flood wash, a landslide on one kitchen's route.
    The engine has already counted its effect on the semester; this shows when and where it happened. */
@@ -2262,9 +2317,10 @@ function startWeather(e){
   banner(`${wxIcon(e.type).replace('width="20" height="20"','width="44" height="44"')} ${T(WX_LABEL[e.type])}`,KAB(region(e.rid)),1600);
   if(e.type!=='slide')a.effects.push({rid:e.rid,type:'detour',from:e.day,to:e.day+e.dur});
   for(const kid of e.kids)a.effects.push({rid:e.rid,kid,type:'skip',from:e.day,to:e.day+e.dur});
-  if(e.type==='rain')toast(`${wxIcon('rain')}${day} · ${T('Heavy rain in {kab}: roads are slow and deliveries run late for {n} days.',{kab,n:e.dur})}`,'wx');
-  if(e.type==='flood')toast(`${wxIcon('flood')}${day} · ${T(e.kids.length===1?'Flooding in {kab}: {k} kitchen cannot reach its schools for {n} days; the rest drive slowly.':'Flooding in {kab}: {k} kitchens cannot reach their schools for {n} days; the rest drive slowly.',{kab,k:e.kids.length,n:e.dur})}`,'warn');
-  if(e.type==='slide')toast(`${wxIcon('slide')}${day} · ${T('Landslide in {kab}: the route from {kid} is blocked for {n} days. Its children go without a meal.',{kab,kid:`<b>${e.kids[0]}</b>`,n:e.dur})}`,'bad');
+  const wk='wx:'+a.wx.indexOf(e);  // by position: two events can share a type, a regency and a day
+  if(e.type==='rain')notify(wk,`${wxIcon('rain')}${day} · ${T('Heavy rain in {kab}: roads are slow and deliveries run late for {n} days.',{kab,n:e.dur})}`,'wx');
+  if(e.type==='flood')notify(wk,`${wxIcon('flood')}${day} · ${T(e.kids.length===1?'Flooding in {kab}: {k} kitchen cannot reach its schools for {n} days; the rest drive slowly.':'Flooding in {kab}: {k} kitchens cannot reach their schools for {n} days; the rest drive slowly.',{kab,k:e.kids.length,n:e.dur})}`,'warn');
+  if(e.type==='slide')notify(wk,`${wxIcon('slide')}${day} · ${T('Landslide in {kab}: the route from {kid} is blocked for {n} days. Its children go without a meal.',{kab,kid:`<b>${e.kids[0]}</b>`,n:e.dur})}`,'bad');
   for(const kid of e.kids)markBlocked(kid,e.type);
   const sm=$('sm-'+e.rid);if(sm){sm.classList.remove('jolt');void sm.offsetWidth;sm.classList.add('jolt');}
 }
@@ -2275,7 +2331,7 @@ function drawWeatherLayers(){const a=G.anim;if(!a.wx)return;
     L.classList.toggle('rain',act.some(e=>e.type==='rain'||e.type==='flood'));L.classList.toggle('flood',act.some(e=>e.type==='flood'));
     const b=$('wxb-'+rid),h=act.map(e=>`<span class="wxchip ${e.type}">${wxIcon(e.type)}${T(WX_LABEL[e.type])}</span>`).join('');if(b&&b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h;}}}
 function assignIncidentDays(){const a=G.anim,c=G.ctx,r=rngFrom(fnv(decisionVector('incdays'+c.y)));const D=P('PERIOD_DAYS'),from=Math.min(D*.92,Math.max(a.day+3,4));
-  a.incs=c.incidents.map(i=>Object.assign({},i,{day:from+r()*(D*.98-from)})).sort((p,q)=>p.day-q.day);a.incIdx=0;}
+  a.incs=c.incidents.map(i=>Object.assign({},i,{day:from+r()*(D*.98-from)})).sort((p,q)=>p.day-q.day);a.incIdx=0;planNotes();}
 function markIncident(inc,boom){const gEl=document.querySelector(`.simmap [data-kid="${inc.kid}"]`);if(!gEl)return;const cx=gEl.dataset.cx,cy=gEl.dataset.cy;
   gEl.insertAdjacentHTML('beforeend',`<circle class="inc" cx="${cx}" cy="${cy}" r="9.5"/>`+(boom?`<circle class="boom" cx="${cx}" cy="${cy}" r="6"/>`:''));}
 /* Why an incident happened, from the values the engine used. hazard() is HAZARD_BASE + HAZARD_K × riskShare ×
@@ -2330,14 +2386,13 @@ function semesterMsgs(c){const L=c.ledger,out=[],w=G.world;
 function incSchools(inc,c){if(inc.npc||!c||!c.plan)return'';const pk=playerKitchen(),ops=kitchenOps(pk,c.plan,null,inc.dow||0),rs=runSchools(ops.runs,c.plan.lastRun,takenSchools(c))[inc.run-1]||[];
   return rs.length?' '+T('Run {r}: {list}, eaten at {t}.',{r:inc.run,list:rs.map(x=>x.name).join(', '),t:hhmm(COOK_END()+inc.hold)}):'';}
 const incExplain=(inc,c)=>`<div class="incwhy"><b>${inc.kid}</b> · ${placeOf(inc.rid)}: <b>${incWindow(inc,c)}.</b>${incSchools(inc,c||G.ctx)} ${incDriver(inc,c)}</div>`;
-function fireIncident(inc){const a=G.anim;a.ill+=inc.victims;a.nInc++;markIncident(inc,true);
+function fireIncident(inc,i){const a=G.anim;a.ill+=inc.victims;a.nInc++;markIncident(inc,true);
   const box=a.dom&&a.dom.illbox;if(box){box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');}
-  toast(`${T('Day {d}',{d:Math.round(inc.day)})} · <b>${inc.kid}</b>, ${placeOf(inc.rid)}: <b>${T('{n} children ill',{n:num(inc.victims)})}</b>. ${T('{dow}, run {a} of {b} ({menu}).',{dow:dayName(inc.dow||0),a:inc.run,b:inc.nRuns,menu:menuName(inc.menu)})} ${incWindow(inc)}.${inc.chainIds.length?' '+T('This kitchen had taken redirected children.'):''}`,'bad');}
+  notify('inc:'+i,`${T('Day {d}',{d:Math.round(inc.day)})} · <b>${inc.kid}</b>, ${placeOf(inc.rid)}: <b>${T('{n} children ill',{n:num(inc.victims)})}</b>. ${T('{dow}, run {a} of {b} ({menu}).',{dow:dayName(inc.dow||0),a:inc.run,b:inc.nRuns,menu:menuName(inc.menu)})} ${incWindow(inc)}.${inc.chainIds.length?' '+T('This kitchen had taken redirected children.'):''}`,'bad');}
 function effectFor(rid,day,kid){const r={};for(const e of G.anim.effects)if(e.rid===rid&&(!e.kid||e.kid===kid)&&day>=e.from&&day<e.to)r[e.type]=true;return r;}
 function drawSim(){
-  const a=G.anim,d=a&&a.dom;if(!d||!d.bar)return;const D=P('PERIOD_DAYS'),A0=G.ctx.A;
+  const a=G.anim,d=a&&a.dom;if(!d||!d.bar)return;const D=P('PERIOD_DAYS');
   d.bar.style.width=(a.day/D*100)+'%';d.day.textContent=Math.min(D,Math.floor(a.day)+1);d.served.textContent=num(a.served);d.spent.textContent=fmtRp(a.spent);
-  d.spentbar.style.width=Math.min(100,a.spent/A0*100)+'%';d.spentbar.classList.toggle('over',a.spent>A0);
   d.ill.textContent=num(a.ill);d.inc.textContent=a.nInc?plural(a.nInc,'{n} incident','{n} incidents'):T('no incidents');
   const fr=a.day%1,mins=120+fr*720;if(d.hand){d.hand.setAttribute('transform',`rotate(${(mins/720*360).toFixed(1)} 20 20)`);d.time.textContent=hhmm(mins);}
   const bn=Math.floor(a.served/20000);if(bn!==a.bumpN){a.bumpN=bn;if(d.servedbox){d.servedbox.classList.remove('bump');void d.servedbox.offsetWidth;d.servedbox.classList.add('bump');}}
@@ -2462,8 +2517,9 @@ function resultsView(c,review){
   const L=c.ledger,y=c.y,cu=(v,f)=>`data-cu="${v}" data-f="${f}"`;
   const rows=c.rows.map(r=>`<tr><td>${r.id}</td><td>${T(r.status)}${r.corrective?' · '+T('corrective'):''}</td><td>${r.certified?'✓':''}</td><td>${r.status==='active'?num(r.load)+' / '+num(r.cap):''}</td><td>${r.nRuns||''}</td><td>${r.lastHold?Math.round(r.lastHold)+' min':''}</td><td>${r.lastMenu?menuName(r.lastMenu).split(' · ')[0]:''}</td><td>${r.lastS!=null?pct(r.lastS):''}</td><td>${r.incident?`<b class="bad">${T('{n} ill',{n:num(r.incident)})}</b>`:''}${r.chainIds&&r.chainIds.length?' <span class="tag r">'+r.chainIds.join(',')+'</span>':''}</td></tr>`).join('');
   const chains=G.world.chains.filter(ch=>ch.year===y||ch.second.some(s=>s.y===y));
-  return card(`<h2>${T('{p}: results',{p:periodLabel(y)})}</h2>${semesterMsgs(c)}${pairChart()}
-<div class="kv" style="margin-top:10px"><div>${T('Children fed')} ${info('ledger')}<br><b ${cu(L.reach/100,'pct')}>${pct(L.reach/100)}</b> ${T('of target child-days')}</div><div>${T('Spent')}<br><b ${cu(L.spend,'rp')}>${fmtRp(L.spend)}</b></div><div>${T('Children ill')} ${info('hazard')}<br><b ${cu(L.victims,'int')}>${num(L.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div></div>
+  const log=c.simLog&&c.simLog.length?`<details class="semlog"><summary>${plural(c.simLog.length,'{n} more event this semester: see the log','{n} more events this semester: see the log')}</summary><ul>${c.simLog.map(e=>`<li>${e.html}</li>`).join('')}</ul></details>`:'';
+  return card(`<h2>${T('{p}: results',{p:periodLabel(y)})}</h2>${semesterMsgs(c)}${log}${pairChart()}
+<div class="kv" style="margin-top:10px"><div>${T('Children fed')} ${info('ledger')}<br><b ${cu(L.reach/100,'pct')}>${pct(L.reach/100)}</b> ${T('of target child-days')}</div><div>${T('Spent')}<br><b ${cu(L.costTotal,'rp')}>${fmtRp(L.costTotal)}</b> ${T('your kitchen\'s costs')}</div><div>${T('Children ill')} ${info('hazard')}<br><b ${cu(L.victims,'int')}>${num(L.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div></div>
 <h3>${T('Kitchen finances')}</h3>${financeTable({income:L.income,costs:L.costs,net:L.net,potential:L.potential})}<p class="mute hint">${T('In the area this semester: {m} meals missed, {i} children ill.',{m:num(L.missed),i:num(L.regionIll)})}</p>${c.request?`<p>${T(c.request.rest?'{from} was suspended: you took {t} of its {n} children; {r} went to {to}.':'{from} was suspended: you took all {n} of its children.',{from:c.request.from,t:num(c.request.taken),n:num(c.request.total),r:num(c.request.rest),to:c.request.to||T('no open kitchen')})}</p>`:''}${weatherSummary(c)}${c.events.length?`<h3>${T('Events this semester')}</h3><div class="evlist">${c.events.map(e=>`<div class="evitem ${e.type}">${eventArt(e,'sm')}<div><b>${EVENT_TEXT[e.type](e).title}</b><br><span class="mute">${T('You chose')}: ${choiceLabel(e,e.choice)}</span></div></div>`).join('')}</div>`:''}
 ${c.incidents.length?`<h3>${T('Incidents this semester')} ${info('hazard')}</h3>${c.incidents.map(i=>incExplain(i,c)).join('')}`:''}
 ${chains.length?`<h3>${T('Redirect chains')} ${info('pooling')}</h3><p class="mute hint">${T('Trace each suspension to the kitchens that took its children.')}</p>${chains.map(chainHtml).join('')}`:''}
@@ -2582,18 +2638,20 @@ const A={
   /* Weekly menu palette: select a card (again to unselect), place it on a day (a drop places the dragged card), or
      clear a day. The edited day becomes the meter's day. */
   palPick(id){if(viewing())return;G.ui.palSel=G.ui.palSel===id?null:id;render();},
-  placeMenu(t,i,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,m=id||G.ui.palSel;G.ui.activeRun=i;if(m&&MENUS[m])o.menu[i].m=m;render();},
-  clearMenu(t,i){if(viewing())return;const o=t==='dec'?G.dec:G.draft;o.menu[i]={m:null,a:'none'};G.ui.activeRun=i;G.ui.focusKey='day-'+i;render();},
-  setAddon(t,i,a){if(viewing())return;const o=t==='dec'?G.dec:G.draft;o.menu[i].a=a;render();},
+  placeMenu(t,i,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,m=id||G.ui.palSel;G.ui.activeRun=i;if(m&&MENUS[m]){if(o.menu[i].m!==m)suggTouch(t);o.menu[i].m=m;}render();},
+  clearMenu(t,i){if(viewing())return;const o=t==='dec'?G.dec:G.draft;suggTouch(t);o.menu[i]={m:null,a:'none'};G.ui.activeRun=i;G.ui.focusKey='day-'+i;render();},
+  setAddon(t,i,a){if(viewing())return;const o=t==='dec'?G.dec:G.draft;if(o.menu[i].a!==a)suggTouch(t);o.menu[i].a=a;render();},
+  clearWeek(){if(viewing())return;G.dec.menu=WEEK().map(()=>({m:null,a:'none'}));G.menuSugg='cleared';G.ui.activeRun=0;render();},
   launch(){if(viewing()||!weekReady(G.dec.menu))return;initWorld();G.ui.activeRun=0;G.phase++;render();},
   commitPlan(){if(viewing()||!weekReady(G.draft.menu))return;const y=G.phase-YEAR_PHASE0;G.plans[y-1]=clone(G.draft);G.draft=null;G.ui.activeRun=0;beginYear(y,G.plans[y-1]);G.anim=newAnim(G.ctx);render();},
   /* Animated year controls */
   simToggle(){const a=G.anim;if(!a)return;a.playing=!a.playing;if(a.dom&&a.dom.play)a.dom.play.textContent=playLabel(a.playing);},
   simSpeed(v){if(!G.anim)return;G.anim.speed=v;document.querySelectorAll('.simctl .seg button').forEach(b=>b.classList.toggle('on',b.textContent===v+'×'));},
-  simSkip(){const a=G.anim;if(!a||a.blocked)return;advanceDays(P('PERIOD_DAYS'));drawSim();},
+  simSkip(){const a=G.anim;if(!a||a.blocked||a.pending.length)return;advanceDays(P('PERIOD_DAYS'));drawSim();},
+  simAck(id){const a=G.anim;if(!a)return;a.pending=a.pending.filter(p=>p.id!==id);renderNotes();},
   simChoose(id){const a=G.anim,c=G.ctx,wasPre=c.stage==='pre',ev=c.queue[0];if(whoUnticked(ev,id))return;
     resolveEvent(id);
-    if(wasPre){a.preIdx++;applySimEffect(ev,id);toast(`${T('Day {d}',{d:Math.round(a.day)})} · ${EVENT_TEXT[ev.type](ev).title}: ${choiceLabel(ev,id)}.`,'info');
+    if(wasPre){a.preIdx++;applySimEffect(ev,id);
       a.blocked=false;a.dom.ovl.hidden=true;if(c.stage!=='pre'&&!a.incs)assignIncidentDays();}
     else showOverlay();},
   simDone(){const a=G.anim;a.finished=true;a.loop=false;G.cuPending=true;render();},
@@ -2797,10 +2855,10 @@ const FB_SCALE=[['😞','Not at all'],['🙁','Not much'],['😐','It was OK'],[
 function fbRecord(){const L=G.results.length?finalLedger():null;
   return{rating:FB.rating,ratingLabel:FB.rating?FB_SCALE[FB.rating-1][1]:'',feedback:FB.text.trim(),lang:LANG,chapter:G.chapter,...calibRecord(),chapterMinutes:chapterMinutes(),
     submittedAt:new Date().toISOString(),seed:G.results.length?seedHex('final'):null,
-    scores:L?Object.assign(Object.fromEntries(Object.keys(PAIRS).map(k=>[k,L[k]])),{score:L.score}):null,reflection:reflectRecord()};}
+    scores:L?Object.assign(Object.fromEntries(Object.keys(PAIRS).map(k=>[k,L[k]])),{score:L.score}):null,reflection:reflectRecord(),suggestedWeek:G.menuSugg||null};}
 /* The debrief's two reflection questions, free text, saved with the level (calibRecord) in the record and the run log. */
 const reflectRecord=()=>({sentTo:FB.reflect.sentTo.trim(),whoseName:FB.reflect.whoseName.trim()});
-/* The calibration, for the record and the run log only (never shown to the player): the level, the score (0–5) and
+/* The calibration, for the record and the run log only (never shown to the player): the level, the score (0–4) and
    the raw answers, each an index into that item's options as listed in CALIB (null if unanswered). */
 function calibRecord(){const c=G.carry;return{level:c.level||null,calibScore:c.calibScore??null,calibAnswers:c.calib?c.calib.ans.slice():null};}
 /* Minutes spent in each stage (chapters 3 and 5), accumulated across attempts (acc = closed attempts, start/end = the open
@@ -2836,7 +2894,7 @@ Object.assign(A,{
 function fbRefresh(){const b=$('fbbox');if(b)b.outerHTML=feedbackBox();}
 /* Feedback goes into the run log too, and is cleared when a new game starts. */
 (function(){const rs=A.restart;
-  A.downloadLog=function(){const log={chapter:G.chapter,...calibRecord(),reflection:reflectRecord(),chapterMinutes:chapterMinutes(),decisions:G.dec,plans:G.plans,events:G.eventLog,ledger:G.results.map(c=>({y:c.y,seed:c.seed,...c.ledger,incidents:c.incidents})),chains:G.world.chains};
+  A.downloadLog=function(){const log={chapter:G.chapter,...calibRecord(),reflection:reflectRecord(),suggestedWeek:G.menuSugg||null,chapterMinutes:chapterMinutes(),decisions:G.dec,plans:G.plans,events:G.eventLog,ledger:G.results.map(c=>({y:c.y,seed:c.seed,...c.ledger,incidents:c.incidents})),chains:G.world.chains};
     if(FB.sent)log.feedback=fbRecord();
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='mbg-run-'+seedHex('final')+'.json';a.click();};
   A.restart=function(force){const before=G;rs.apply(this,arguments);if(G!==before||G.phase===0)Object.assign(FB,{rating:0,text:'',sent:false,status:''});};
@@ -2852,7 +2910,7 @@ const I18N={
 "Calibration complete":{id:"Kalibrasi selesai"},
 "Your level":{id:"Levelmu"},
 "Question {i} of {n}":{id:"Pertanyaan {i} dari {n}"},
-"Five quick questions, about two minutes. They set how much help the simulation shows you. There is no score, and your answers are not shown.":{id:"Lima pertanyaan singkat, sekitar dua menit. Jawaban Anda menentukan seberapa banyak bantuan yang ditampilkan simulasi. Tidak ada skor, dan jawaban Anda tidak ditampilkan."},
+"Four quick questions, about two minutes. They set how much help the simulation shows you. There is no score, and your answers are not shown.":{id:"Empat pertanyaan singkat, sekitar dua menit. Jawaban Anda menentukan seberapa banyak bantuan yang ditampilkan simulasi. Tidak ada skor, dan jawaban Anda tidak ditampilkan."},
 "Your answers are not shown. The calibration sets how much help the simulation gives you.":{id:"Jawabanmu tidak ditampilkan. Kalibrasi menentukan seberapa banyak bantuan yang diberikan simulasi."},
 "Start MBG":{id:"Mulai MBG"},
 "Beginner":{id:"Pemula"},
@@ -2870,10 +2928,7 @@ const I18N={
 "Trip 2":{id:"Trip 2"},
 "Trip 3":{id:"Trip 3"},
 "All the same, it is one batch":{id:"Sama saja, satu batch"},
-"A lunch box holds a sandwich that stays safe for 4 hours and a cut-fruit cup that stays safe for 90 minutes. How long is the whole box safe?":{id:"Satu kotak makan berisi roti lapis yang aman 4 jam dan buah potong yang aman 90 menit. Kotak makan itu aman berapa lama?"},
 "90 minutes":{id:"90 menit"},
-"About 2 h 45 min (the average)":{id:"Sekitar 2 jam 45 menit (rata-rata)"},
-"5 h 30 min (combined)":{id:"5 jam 30 menit (dijumlah)"},
 "A warehouse rated for 1,000 orders/day handles 850. A nearby warehouse closes and exactly 150 of its orders are moved over. What is the most accurate description afterward?":{id:"Gudang berkapasitas 1.000 pesanan/hari menangani 850. Gudang di dekatnya tutup dan tepat 150 pesanannya dipindahkan ke sini. Deskripsi yang paling tepat setelahnya?"},
 "No problem, it is still within capacity":{id:"Aman, masih dalam kapasitas"},
 "It is now at 100% with no buffer, so any disruption causes delays":{id:"Sekarang 100% tanpa cadangan, jadi gangguan sekecil apa pun bikin terlambat"},
@@ -2909,6 +2964,14 @@ const I18N={
 "Progress":{id:"Kemajuan"},
 "Two Years":{id:"Dua Tahun"},
 "Choose a meal":{id:"Pilih menu"},
+"Spent so far":{id:"Terpakai sejauh ini"},
+"your kitchen's costs":{id:"biaya dapur Anda"},
+"Got it":{id:"Mengerti"},
+"{n} more event this semester: see the log":{id:"{n} kejadian lain semester ini: lihat log"},
+"{n} more events this semester: see the log":{id:"{n} kejadian lain semester ini: lihat log"},
+"Suggested week: change any day":{id:"Menu yang disarankan: ubah hari mana pun"},
+"Clear the week":{id:"Kosongkan minggu ini"},
+"van":{id:"mobil"},
 "All schools in {v}":{id:"Semua sekolah di {v}"},
 "{n} school":{id:"{n} sekolah"},
 "{n} schools":{id:"{n} sekolah"},
@@ -3745,7 +3808,7 @@ id:{
 /* ============ SECTION 4 · DEV (?dev=1) ============ */
 const DEV=typeof location!=='undefined'&&/dev=1/.test(location.search);
 /* Trap scenarios for autoplay. Each is a full decision vector plus a fixed event policy. */
-const BASE_DEC={regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet,menu:[{m:'M1',a:'wholeFruit'},{m:'M4',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M5',a:'none'}],delivery:{batch:'single',lastRun:'nearest'}};
+const BASE_DEC={regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet,menu:SUGGESTED_WEEK,delivery:{batch:'single',lastRun:'nearest'}};
 const FRAGILE=[{m:'M2',a:'cutFruit'},{m:'M2',a:'none'},{m:'M5',a:'none'},{m:'M5',a:'none'},{m:'M2',a:'none'}];  // gravy, cut fruit, tempeh: short safe windows
 const SCENARIOS={
   // The "who eats" request (a neighbour suspended in the sweep): take everyone, fill to cap, or hold. Same plan otherwise;
