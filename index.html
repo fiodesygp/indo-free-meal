@@ -149,6 +149,13 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .opt:hover .tray{transform:rotate(-1.5deg) scale(1.02)}
 .tray.sm{width:72px;margin:0;flex:none}.thumbcell{display:flex;gap:10px;align-items:center}
 .opts.menus{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.mpal{display:flex;gap:var(--sp-2);overflow-x:auto;padding:var(--sp-1) var(--sp-1) var(--sp-2);margin:0 calc(-1 * var(--sp-1));scroll-snap-type:x proximity}
+.mcard{flex:1 0 124px;max-width:170px;display:flex;flex-direction:column;gap:2px;padding:var(--sp-2);border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--panel);cursor:grab;font:var(--t-caption);scroll-snap-align:start;transition:border-color var(--dur-fast),background var(--dur-fast)}
+.mcard b{font:var(--t-caption);font-weight:var(--w-demi)}.mcard .mphoto.sm{width:100%;margin-bottom:var(--sp-1)}.mcard details summary{cursor:pointer;color:var(--accent);font:var(--t-caption);font-weight:var(--w-demi)}.mcard details p{margin:2px 0}
+.mcard:hover{border-color:var(--accent)}.mcard.sel{border-color:var(--accent);background:var(--green-soft);box-shadow:0 0 0 2px var(--green-soft-2)}
+.mcard:focus-visible,.dayslot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dayslot.armed td{cursor:copy}.dayslot.over td{background:var(--green-soft-2)}
+.mx{margin-left:auto;flex:none;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--panel);color:var(--mute);font:var(--t-body-m);line-height:1;cursor:pointer}.mx:hover{color:var(--bad);border-color:var(--bad)}
 
 .grow-x{transform-box:fill-box;transform-origin:left;animation:growx .6s ease}@keyframes growx{from{transform:scaleX(0)}}
 .simhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
@@ -693,7 +700,9 @@ body{padding-left:0}
 .levelcard{background:var(--yellow-soft);border:2px solid var(--yellow-line);box-shadow:0 0 12px color-mix(in srgb,var(--yellow-line) 60%,transparent)}.levelcard h2{margin:var(--sp-1) 0 var(--sp-2)}
 /* Holding meter: one bar per run (minutes held), a tick at the meal's λ. */
 .hmeter{display:grid;gap:var(--sp-2);margin:var(--sp-3) 0}
-.hm-row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) minmax(0,10em);gap:var(--sp-3);align-items:center;font:var(--t-body-s)}
+.hm-row{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) minmax(0,9em) minmax(0,13em);gap:var(--sp-3);align-items:center;font:var(--t-body-s)}
+.hm-state{display:flex;align-items:center;gap:var(--sp-2);font:var(--t-caption);font-weight:var(--w-demi)}.hm-state svg{flex:none}
+.hm-state.hm-in{color:var(--green-ink)}.hm-state.hm-near{color:var(--warn)}.hm-state.hm-past{color:var(--bad)}.hm-lamline{margin:0 0 var(--sp-2)}
 .hm-track{position:relative;height:14px;background:var(--bg);border-radius:var(--r-pill)}
 .hm-bar{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-pill);background:var(--green-brand)}
 .hm-row.hm-near .hm-bar,.lg.hm-near{background:var(--warn)}.hm-row.hm-past .hm-bar,.lg.hm-past{background:var(--bad)}.lg.hm-in{background:var(--green-brand)}
@@ -701,7 +710,7 @@ body{padding-left:0}
 .hm-v{text-align:right}.hm-v small{display:block;color:var(--mute);font:var(--t-caption)}.hm-row.hm-past .hm-v small{color:var(--bad)}
 .hm-kv{margin-top:var(--sp-3)}.hm-kv small{display:block;color:var(--mute);font:var(--t-caption)}
 .hm-why{font:var(--t-body-s);margin:var(--sp-3) 0 0}.hm-hint{margin:var(--sp-3) 0 0}.hm-f table{font:var(--t-caption)}.hm-f th{text-transform:none}
-@media(max-width:640px){.hm-row{grid-template-columns:minmax(0,1fr) auto}.hm-track{grid-column:1/3;grid-row:2}}
+@media(max-width:640px){.hm-row{grid-template-columns:minmax(0,1fr) auto}.hm-track{grid-column:1/3;grid-row:2}.hm-state{grid-column:1/3;grid-row:3}}
 /* Delta chips: a change shows for ~1.5 s, then settles. */
 .dchip{display:inline-block;font:var(--t-caption);font-weight:var(--w-demi);border-radius:var(--r-pill);padding:0 6px;margin-left:4px;vertical-align:middle;text-transform:none;letter-spacing:0}
 .dchip.up{color:var(--good);background:var(--green-soft)}.dchip.down{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
@@ -1967,6 +1976,9 @@ function meterOn(){const ph=PHASES[shownPhase()][0];if(viewing())return false;
   if(G.chapter!==5)return false;
   if(ph==='year')return!!G.draft&&!(G.ctx&&G.ctx.y===G.phase-YEAR_PHASE0);
   return['kitchens','setup3'].includes(ph);}
+/* Meter state icons: a meal tray (two compartments) with a tick, a clock, or a warning mark. */
+const HM_TRAY='<rect x="2" y="10" width="16" height="9" rx="2.5"/><path d="M8 10v9M8 14.5h10"/>';
+const HM_ICON={'hm-in':HM_TRAY+'<path d="M15.5 5.5l2 2 4-4.5"/>','hm-near':HM_TRAY+'<circle cx="18.5" cy="5.5" r="4"/><path d="M18.5 3.5v2.2l1.4 1"/>','hm-past':HM_TRAY+'<path d="M18.5 1.5l4 7h-8z"/><path d="M18.5 4.2v1.8M18.5 7.4v.2"/>'};
 const SLACK_HINT=15;  // minutes: below this, a run is close to spoiling (hints)
 /* Delta chips: show a change for ~1.5 s, then settle. good = which direction is better. */
 const dchip=(d,good,fmt,fresh)=>{if(!d||Math.round(d)===0)return'';const up=d>0;return` <span class="dchip ${up===(good>0)?'up':'down'} ${fresh?'fresh':''}">${up?'▲':'▼'}${fmt(Math.abs(d))}</span>`;};
@@ -1981,8 +1993,12 @@ function meterHtml(){
   /* Each run as the schools it feeds and when their children eat (display: the engine's hold for that run). */
   const schLine=r=>`<div class="hm-sch">${T('eats {t}',{t:eat(r)})} · ${(sch[r.i]||[]).map(x=>`${x.name} (${x.n<x.of?T('{a} of {b}',{a:num(x.n),b:num(x.of)}):num(x.n)})${x.mal?` <span class="tag">${T('high malnutrition')}</span>`:''}`).join(', ')}</div>`;
   const cls=r=>r.slack<0?'hm-past':r.slack<SLACK_HINT?'hm-near':'hm-in';
+  /* What the hold means for the food, at every level, from the engine's slack and S: an icon and a label, never colour
+     alone. */
+  const state=r=>{const c=cls(r),lab=c==='hm-past'?T('Past its safe window: {x}% at risk',{x:num(Math.round(100*(1-r.S)))}):c==='hm-near'?T('Nearly at its limit'):T('Still safe');
+    return`<span class="hm-state ${c}">${navSvg(HM_ICON[c],20)}<span>${lab}</span></span>`;};
   const note=r=>r.lam==null?T('no time limit'):r.slack>=0?T('{m} min to spare',{m:Math.round(r.slack)}):T('{m} min past λ · {p} at risk',{m:Math.round(-r.slack),p:pct(1-r.S)});
-  const bars=f.rows.map(r=>`<div class="hm-row ${cls(r)}"><span class="hm-l">${label(r)}</span><span class="hm-track"><i class="hm-bar" style="width:${X(r.hold)}"></i>${r.lam!=null?`<i class="hm-lam" style="left:${X(r.lam)}" title="λ ${Math.round(r.lam)} min"></i>`:''}</span><span class="hm-v">${num(r.hold)} ${T('min')}${r.lam!=null?` · λ ${num(r.lam)}`:''}${lv==='beginner'?`<small>${note(r)}</small>`:''}</span></div>${schLine(r)}`).join('');
+  const bars=f.rows.map(r=>`<div class="hm-row ${cls(r)}"><span class="hm-l">${label(r)}</span><span class="hm-track"><i class="hm-bar" style="width:${X(r.hold)}"></i>${r.lam!=null?`<i class="hm-lam" style="left:${X(r.lam)}" title="λ ${Math.round(r.lam)} min"></i>`:''}</span><span class="hm-v">${num(r.hold)} ${T('min')}${r.lam!=null?` · λ ${num(r.lam)}`:''}${lv==='beginner'?`<small>${note(r)}</small>`:''}</span>${state(r)}</div>${schLine(r)}`).join('');
   const worst=f.rows.reduce((a,r)=>r.slack<a.slack?r:a);
   const food=r=>{const m=/\(([^)]+)\)/.exec(r.comp.name);return m?m[1]:compName(r.comp);};  // the dish's local name, as in "opor ayam"
   const why=lv==='beginner'&&worst.lam!=null?`<p class="hm-why">${T('{run}: {food} held {h} min vs λ {l} → {p} of portions at risk.',{run:label(worst),food:food(worst),h:num(worst.hold),l:num(worst.lam),p:pct(1-worst.S)})}</p>`:'';
@@ -1993,7 +2009,7 @@ function meterHtml(){
   const hintTxt=tight?`${tight.slack>=0?T('{run} has {m} min of slack before {food} starts to spoil.',{run:label(tight),m:Math.round(tight.slack),food:food(tight)}):T('{run} is held {m} min past λ for {food}.',{run:label(tight),m:Math.round(-tight.slack),food:food(tight)})} ${T('To buy time: give that day a sturdier meal, cook again before each run, or let the nearest schools eat last.')}`:'';
   const hint=!tight||lv==='advanced'?'':lv==='beginner'?`<div class="note hm-hint"><b>${T('Hint')}</b> ${hintTxt}</div>`:`<details class="hm-hint"><summary>${T('Show a hint')}</summary><p>${hintTxt}</p></details>`;
   const sub=T('Your kitchen on {day}, against the λ of that day\'s meal.',{day:dayName(f.day)});
-  return card(`<p class="eyebrow">${T('Forecast')}</p><h3>${T('Holding meter')} ${info('holding')}</h3><p class="mute hint">${sub}</p><div class="hmeter">${bars}</div><div class="legend"><span><i class="lg hm-in"></i>${T('held, within λ')}</span><span><i class="lg hm-near"></i>${T('under {m} min to spare',{m:SLACK_HINT})}</span><span><i class="lg hm-past"></i>${T('past λ')}</span><span><i class="lg hm-lamk"></i>λ</span></div>${chips}${why}${hint}${formula}`,'hmcard');
+  return card(`<p class="eyebrow">${T('Forecast')}</p><h3>${T('Holding meter')} ${info('holding')}</h3><p class="mute hint">${sub}</p><div class="hmeter">${bars}</div><div class="legend"><span><i class="lg hm-in"></i>${T('held, within λ')}</span><span><i class="lg hm-near"></i>${T('under {m} min to spare',{m:SLACK_HINT})}</span><span><i class="lg hm-past"></i>${T('past λ')}</span><span><i class="lg hm-lamk"></i>λ</span></div><p class="mute hint hm-lamline">${T('λ is how long this meal stays safe at room temperature. After that, bacteria grow fast.')}</p>${chips}${why}${hint}${formula}`,'hmcard');
 }
 /* Ledger weighting by level: pages that touch only some pairs. Beginner collapses the others, Intermediate dims them. */
 const PAGE_PAIRS={kitchens:['exposure']};  // the vehicles move runs, risk and costs, not reach or nutrition
@@ -2045,22 +2061,33 @@ ${mapsRow(rid=>regencyMap(rid),false)}`)+`</div>`+navRow(nextLbl(shownPhase()+1)
 
 /* ---------- Set-up page 3: menu ---------- */
 /* Weekly menu: one meal per school day, Monday to Friday; the week repeats all semester. */
-function weekRows(target,menu){
-  let h=`<table class="runs week"><tr><th>${T('Day')}</th><th>${T('Menu')}</th><th>${T('Add-on')}</th><th>${T('Food cost')}</th></tr>`;
-  WEEK().forEach(i=>{const s=menu[i],mp=s.m?mealProps(s.m,s.a):null;
-    h+=`<tr class="runrow ${G.ui.activeRun===i?'active':''}" onclick="A.pickRun(${i})"><td><b>${dayName(i)}</b></td><td>${s.m?`<span class="thumbcell">${menuPhoto(s.m,s.a,'sm')}<span>${menuName(s.m)}${menuLocal(s.m)?`<br><span class="local">${menuLocal(s.m)}</span>`:''}</span></span>`:`<span class="mute">${T('Choose a meal')}</span>`}</td><td onclick="event.stopPropagation()">${ADDON_IDS.map(a=>`<span class="chip ${s.a===a?'on':''}" title="${esc(T(ADDONS[a].hint))}" onclick="A.setAddon('${target}',${i},'${a}')">${T(ADDONS[a].short)}</span>`).join('')}</td><td>${mp?`Rp${num(mp.cost)}${mp.cost>P('FOOD_CEILING')?` <span class="warn">${T('over ceiling')}</span>`:''}`:'–'}</td></tr>`;});
-  const tip=`<p class="mute hint">${T('Click a day, then a menu card to assign it. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>`;
-  if(!weekReady(menu))return h+`</table><p class="mute hint">${T('Choose a meal for every school day: the semester cannot start until each day has one.')}</p>`+tip;
+/* The weekly menu: a palette of every menu above the week's day slots. Drag a card onto a day, or select a card
+   (click, tap, Enter or Space) and then a day; a day that has a meal is replaced, and its × returns it to "Choose a
+   meal". Cards and days are focusable and labelled with the menu and the day. Each card shows what the menu cards
+   showed before, at every level: photo, name, cost, kcal and protein, the ceiling warning and what's in it. */
+const mKey=(ev,fn)=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();fn();}};
+function mDrag(ev,id){ev.dataTransfer.setData('text/plain',id);ev.dataTransfer.effectAllowed='copy';}
+function mDrop(ev,t,i){ev.preventDefault();ev.currentTarget.classList.remove('over');const id=ev.dataTransfer.getData('text/plain');if(MENUS[id])A.placeMenu(t,i,id);}
+function menuPalette(target){const sel=G.ui.palSel;
+  return`<div class="mpal" role="group" aria-label="${esc(T('Menus'))}">${MENU_IDS.map(id=>{const m=MENUS[id],on=sel===id;
+    return`<div class="mcard ${on?'sel':''}" role="button" tabindex="0" draggable="true" data-fk="card-${id}" aria-pressed="${on}" aria-label="${esc(T('{menu}, {cost} a portion',{menu:menuName(id),cost:'Rp'+num(m.cost)}))}"
+ onclick="A.palPick('${id}')" onkeydown="mKey(event,()=>{G.ui.focusKey='card-${id}';A.palPick('${id}')})" ondragstart="mDrag(event,'${id}')">${menuPhoto(id,'none','sm')}<b>${menuName(id)}</b>${menuLocal(id)?`<span class="local">${menuLocal(id)}</span>`:''}<span>Rp${num(m.cost)}${m.cost>P('FOOD_CEILING')?` · <span class="warn">${T('above ceiling')}</span>`:''}</span><span class="mute">${m.kcal} ${T('kcal')} · ${T('{n} g protein',{n:m.protein})}</span><details onclick="event.stopPropagation()" onkeydown="event.stopPropagation()"><summary>${T('What\'s in it')}</summary>${m.comps.map(c=>`<p>· ${compName(COMPONENTS[c])}: ${T(COMPONENTS[c].tex)}</p>`).join('')}</details></div>`;}).join('')}</div>`;}
+function weekRows(target,menu){const sel=G.ui.palSel;
+  let h=`${menuPalette(target)}<p class="mute hint">${T('Drag a menu onto a day, or select a menu and then a day. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.')}</p>
+<table class="runs week stack"><tr><th>${T('Day')}</th><th>${T('Menu')}</th><th>${T('Add-on')}</th><th>${T('Food cost')}</th></tr>`;
+  WEEK().forEach(i=>{const s=menu[i],mp=s.m?mealProps(s.m,s.a):null,day=dayName(i);
+    h+=`<tr class="runrow dayslot ${G.ui.activeRun===i?'active':''} ${s.m?'filled':''} ${sel?'armed':''}" tabindex="0" data-fk="day-${i}" aria-label="${esc(T('{day}: {menu}',{day,menu:s.m?menuName(s.m):T('Choose a meal')}))}"
+ onclick="A.placeMenu('${target}',${i})" onkeydown="mKey(event,()=>{G.ui.focusKey='day-${i}';A.placeMenu('${target}',${i})})" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="mDrop(event,'${target}',${i})"><td><b>${day}</b></td><td data-l="${esc(T('Menu'))}">${s.m?`<span class="thumbcell">${menuPhoto(s.m,s.a,'sm')}<span>${menuName(s.m)}${menuLocal(s.m)?`<br><span class="local">${menuLocal(s.m)}</span>`:''}</span><button class="mx" aria-label="${esc(T('Remove the meal on {day}',{day}))}" onclick="event.stopPropagation();A.clearMenu('${target}',${i})" onkeydown="event.stopPropagation()">×</button></span>`:`<span class="mute">${T('Choose a meal')}</span>`}</td><td ${s.m?`data-l="${esc(T('Add-on'))}"`:''} onclick="event.stopPropagation()">${s.m?ADDON_IDS.map(a=>`<span class="chip ${s.a===a?'on':''}" title="${esc(T(ADDONS[a].hint))}" onclick="A.setAddon('${target}',${i},'${a}')">${T(ADDONS[a].short)}</span>`).join(''):''}</td><td data-l="${esc(T('Food cost'))}">${mp?`Rp${num(mp.cost)}${mp.cost>P('FOOD_CEILING')?` <span class="warn">${T('over ceiling')}</span>`:''}`:'–'}</td></tr>`;});
+  h+=`</table><p class="mute hint">${T('Photos: real MBG trays cooked by Polri kitchens, from the book Rasa Bhayangkara Nusantara. Each is the closest real tray to the menu, not an exact match.')}</p>`;
+  if(!weekReady(menu))return h+`<p class="mute hint">${T('Choose a meal for every school day: the semester cannot start until each day has one.')}</p>`;
   const ids=new Set(menu.map(d=>d.m)),vm=varietyMult(menu),props=menu.map(d=>mealProps(d.m,d.a)),avg=k=>sum(props.map(x=>x[k]))/5;
   const chicken=menu.filter(d=>['chicken','egg'].includes(MENUS[d.m].psrc)).length;
-  return h+`</table><div class="weeksum"><div class="vmeter"><span>${T('Variety')}</span><span class="dots">${[1,2,3,4,5].map(n=>`<i class="${n<=ids.size?'on':''}"></i>`).join('')}</span><b>${plural(ids.size,'{n} different meal','{n} different meals')}</b></div><span>${T('Children eat {p} of what they would eat of a fully varied week.',{p:pct(vm)})}</span><span>${T('Average {c} · {k} kcal · {g} g protein a day',{c:'Rp'+num(avg('cost')),k:num(avg('kcal')),g:num(avg('protein'))})}</span>${chicken>=2?`<span class="mute">${T('{n} days use chicken or eggs: exposed to a price spike.',{n:chicken})}</span>`:''}</div>`+tip;
+  return h+`<div class="weeksum"><div class="vmeter"><span>${T('Variety')}</span><span class="dots">${[1,2,3,4,5].map(n=>`<i class="${n<=ids.size?'on':''}"></i>`).join('')}</span><b>${plural(ids.size,'{n} different meal','{n} different meals')}</b></div><span>${T('Children eat {p} of what they would eat of a fully varied week.',{p:pct(vm)})}</span><span>${T('Average {c} · {k} kcal · {g} g protein a day',{c:'Rp'+num(avg('cost')),k:num(avg('kcal')),g:num(avg('protein'))})}</span>${chicken>=2?`<span class="mute">${T('{n} days use chicken or eggs: exposed to a price spike.',{n:chicken})}</span>`:''}</div>`;
 }
-function menuCatalogue(target){const cur=(target==='dec'?G.dec:G.draft).menu[Math.min(4,G.ui.activeRun)].m;
-  return`<p class="mute hint">${T('Photos: real MBG trays cooked by Polri kitchens, from the book Rasa Bhayangkara Nusantara. Each is the closest real tray to the menu, not an exact match.')}</p><div class="opts menus">${MENU_IDS.map(id=>{const m=MENUS[id];return`<div class="opt ${cur===id?'sel':''}" onclick="A.assignMenu('${target}','${id}')">${menuPhoto(id,'none')}<h4>${menuName(id)}</h4>${menuLocal(id)?`<p class="local">${menuLocal(id)}</p>`:''}<p>Rp${num(m.cost)} · ${m.kcal} ${T('kcal')} · ${T('{n} g protein',{n:m.protein})}${m.cost>P('FOOD_CEILING')?` · <span class="warn">${T('above ceiling')}</span>`:''}</p><details onclick="event.stopPropagation()"><summary>${T('What\'s in it')}</summary>${m.comps.map(c=>`<p>· ${compName(COMPONENTS[c])}: ${T(COMPONENTS[c].tex)}</p>`).join('')}</details></div>`;}).join('')}</div>`;}
 VIEWS.setup3=()=>{const d=G.dec.delivery;if(G.ui.activeRun>4)G.ui.activeRun=0;
   return`<div class="fade">`+card(`${head(1,T('Weekly menu')+' '+info('decay'))}<p class="lead">${T('Plan one meal for each school day, Monday to Friday. The same week repeats for the whole semester. The ingredient ceiling is Rp10,000 a portion; anything above it comes out of your headroom.')}</p>
 ${timelineSvg(G.dec.menu,{batch:Object.fromEntries(G.dec.regions.map(r=>[r,d.batch])),lastRun:d.lastRun,extraFleet:{}})}
-<h3>${T('Your week')}</h3>${unlockAt('menu')>1?`<div class="lockedsec">${weekRows('dec',G.dec.menu)}</div>${lockNote('menu')}`:`${weekRows('dec',G.dec.menu)}<h3>${T('Menus')} <span class="mute" style="font-weight:400;font-size:12px">· ${T('assigning to {day}',{day:dayName(Math.min(4,G.ui.activeRun))})}</span></h3>${menuCatalogue('dec')}`}`)+`</div>`+navRow('▶ '+nextLbl(shownPhase()+1),weekReady(G.dec.menu),'A.launch()');};
+<h3>${T('Your week')}</h3>${unlockAt('menu')>1?`<div class="lockedsec">${weekRows('dec',G.dec.menu)}</div>${lockNote('menu')}`:`${weekRows('dec',G.dec.menu)}`}`)+`</div>`+navRow('▶ '+nextLbl(shownPhase()+1),weekReady(G.dec.menu),'A.launch()');};
 
 /* ---------- Years ---------- */
 VIEWS.year=()=>{
@@ -2096,7 +2123,7 @@ function planView(y){
 ${timelineSvg(p.menu,{batch:p.batch,lastRun:p.lastRun})}`;
   const UNLOCK={safety:[T('Safety and process'),T('After a semester of running you can see where your kitchen slips. QA checks and training cut process failures; the certificate satisfies the regulator. All of it is paid from your kitchen\'s income.'),safety],
     delivery:[T('Delivery timing'),T('Holding time is where food goes bad. You can now cook again before each run and change who eats last.'),delivery],
-    menu:[T('Weekly menu'),T('Choose the meal for each school day. A fragile meal is riskiest on the run that waits longest.'),`${weekRows('draft',p.menu)}<details><summary>${T('Menu cards')}</summary>${menuCatalogue('draft')}</details>`]};
+    menu:[T('Weekly menu'),T('Choose the meal for each school day. A fragile meal is riskiest on the run that waits longest.'),weekRows('draft',p.menu)]};
   const menuLine=WEEK().map(d=>`<span><b>${dayName(d).slice(0,3)}</b> ${menuName(p.menu[d].m).split(' · ')[0]}</span>`).join('');
   const recap=prev?`<div class="recap"><h3>${T('Last semester')}</h3><div class="kv"><div>${T('Children fed')}<br><b>${pct(prev.ledger.reach/100)}</b></div><div>${T('Children ill')}<br><b class="${prev.ledger.victims?'bad':''}">${num(prev.ledger.victims)}</b></div><div>${T('Kitchens suspended this semester')}<br><b>${sus.length}</b></div></div></div>`:'';
   const LATER={safety:T('Safety and process: QA checks, training, the hygiene certificate.'),delivery:T('Delivery timing: cooking batches, who eats last.'),menu:T('Weekly menu: the meal on each school day.')};
@@ -2521,7 +2548,11 @@ const A={
     ev.pick=pick.length?pick:[-1];if(G.anim&&!G.anim.finished)showOverlay();else render();},
   pickRun(i){G.ui.activeRun=i;render();},
   /* Assigning a meal moves the cursor to the next school day. */
-  assignMenu(t,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,i=Math.min(4,G.ui.activeRun);o.menu[i].m=id;if(i<4)G.ui.activeRun=i+1;render();},
+  /* Weekly menu palette: select a card (again to unselect), place it on a day (a drop places the dragged card), or
+     clear a day. The edited day becomes the meter's day. */
+  palPick(id){if(viewing())return;G.ui.palSel=G.ui.palSel===id?null:id;render();},
+  placeMenu(t,i,id){if(viewing())return;const o=t==='dec'?G.dec:G.draft,m=id||G.ui.palSel;G.ui.activeRun=i;if(m&&MENUS[m])o.menu[i].m=m;render();},
+  clearMenu(t,i){if(viewing())return;const o=t==='dec'?G.dec:G.draft;o.menu[i]={m:null,a:'none'};G.ui.activeRun=i;G.ui.focusKey='day-'+i;render();},
   setAddon(t,i,a){if(viewing())return;const o=t==='dec'?G.dec:G.draft;o.menu[i].a=a;render();},
   launch(){if(viewing()||!weekReady(G.dec.menu))return;initWorld();G.ui.activeRun=0;G.phase++;render();},
   commitPlan(){if(viewing()||!weekReady(G.draft.menu))return;const y=G.phase-YEAR_PHASE0;G.plans[y-1]=clone(G.draft);G.draft=null;G.ui.activeRun=0;beginYear(y,G.plans[y-1]);G.anim=newAnim(G.ctx);render();},
@@ -2550,7 +2581,10 @@ function render(){
   if(viewing()){const y=sp-YEAR_PHASE0;html=`<div class="ro">${roBanner()}${ph==='year'?resultsView(G.results[y-1],true):VIEWS[ph]()}</div>`;}
   else html=VIEWS[ph]();
   if(meterOn()){const m=meterHtml(),k=html.lastIndexOf('<div class="row nav">');html=k<0?html+m:html.slice(0,k)+m+html.slice(k);}
+  const pal=document.querySelector('.mpal'),palX=pal?pal.scrollLeft:0;
   $('app').innerHTML=html+(DEV?devPanel():'');
+  const pal2=document.querySelector('.mpal');if(pal2)pal2.scrollLeft=palX;
+  if(G.ui&&G.ui.focusKey){const f=document.querySelector(`[data-fk="${G.ui.focusKey}"]`);G.ui.focusKey=null;if(f)f.focus({preventScroll:true});}
   const key=[G.phase,G.viewing,G.ctx?G.ctx.y:'',G.anim?G.anim.finished:''].join('|');
   if(G.lastKey!==key)window.scrollTo(0,0);
   G.lastKey=key;
@@ -2613,7 +2647,7 @@ function xplVars(){const reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
     name:PLAYER_FULL_NAME,kitchen:PLAYER_KITCHEN,province:PROV(reg),s:PERSONA.schools.length,n:num(personaLoad()),
     start:hhmm(P('COOK_START_MIN')),first:hhmm(Math.round(personaFirstArrival()/5)*5)};}
 const xplText=i=>T(XPL_SCENES[i],xplVars());
-const XPL={i:-1,playing:false,muted:false,timer:null,safety:null,utter:null,tok:0};
+const XPL={i:-1,playing:false,muted:false,timer:null,safety:null,utter:null,tok:0,voice:{}};  // voice: the one chosen per language
 function xplArt(i){
   const ground='<rect x="0" y="292" width="640" height="68" fill="#E6EFE3"/>';
   if(i===0){const M=INDO_MAP,land=M.regions.map(r=>`<path d="${r.d}"/>`).join('');
@@ -2625,11 +2659,31 @@ function xplArt(i){
 <path d="M170 300V170l150-70 150 70v130z" fill="#F2F4F5"/><rect x="290" y="220" width="60" height="80" fill="#FFD27A"/><rect x="200" y="190" width="60" height="44" fill="#FFD27A"/><rect x="380" y="190" width="60" height="44" fill="#FFD27A"/><text x="320" y="160" text-anchor="middle" font-size="20" font-weight="700" fill="#007D0E" font-family="var(--font-display)">SPPG</text>
 ${[0,1,2].map(k=>`<path class="xsteam" style="animation-delay:${k*.5}s" d="M${290+k*30} 96q10-14 0-28q-10-14 0-28" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`).join('')}
 <g class="xrise" style="animation-delay:1.2s"><rect x="470" y="226" width="140" height="60" rx="12" fill="#00AA13"/><text x="540" y="262" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" font-family="var(--font-display)" class="xcount" data-to="${P('CAP_STD')}">0</text><text x="540" y="280" text-anchor="middle" font-size="12" fill="#E2F4E4" font-family="var(--font)">${esc(T('portions'))}</text></g><text x="40" y="44" font-size="22" fill="#F6E7B0" font-family="var(--font-display)" font-weight="700">${hhmm(P('COOK_START_MIN'))}</text>`;
-  if(i===3)return`<rect width="640" height="360" fill="#EAF6FB"/>${ground}<path d="M60 300C200 300 260 250 380 250S560 290 600 290" stroke="#9AA3A9" stroke-width="22" fill="none" stroke-linecap="round"/><path d="M60 300C200 300 260 250 380 250S560 290 600 290" stroke="#fff" stroke-width="2" stroke-dasharray="10 12" fill="none"/>
-<g transform="translate(40 190)"><path d="M0 110V50l50-26 50 26v60z" fill="#F2F4F5" stroke="#5E6368" stroke-width="2"/><text x="50" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#007D0E" font-family="var(--font-display)">SPPG</text></g>
-<g transform="translate(520 170)"><path d="M0 120V40h90v80z" fill="#FDE7C8" stroke="#5E6368" stroke-width="2"/><path d="M-6 42l51-30 51 30" fill="#E07B39"/><rect x="34" y="80" width="22" height="40" fill="#9b7a55"/><rect x="38" y="16" width="14" height="10" fill="#E70011"/><rect x="38" y="26" width="14" height="10" fill="#fff" stroke="#5E6368" stroke-width=".6"/></g>
-<g class="xvan"><g transform="translate(0 -24)"><rect x="-26" y="-14" width="36" height="26" rx="4" fill="#f2b705" stroke="#1C1C1C" stroke-width="2"/><rect x="10" y="-8" width="16" height="20" rx="3" fill="#fff7d6" stroke="#1C1C1C" stroke-width="2"/><circle cx="-14" cy="14" r="6" fill="#1C1C1C"/><circle cx="16" cy="14" r="6" fill="#1C1C1C"/></g></g>
-${[0,1,2,3].map(k=>`<g class="xpop" style="animation-delay:${.2+k*.3}s"><rect x="${150+k*6}" y="${120-k*16}" width="70" height="14" rx="4" fill="#D9DEE2" stroke="#1C1C1C" stroke-width="1.5"/></g>`).join('')}<g class="xrise" style="animation-delay:2.4s"><rect x="250" y="40" width="140" height="44" rx="12" fill="#1C1C1C"/><text x="320" y="69" text-anchor="middle" font-size="20" font-weight="700" fill="#fff" font-family="var(--font-display)">≤ ${P('RADIUS_CAP_KM')} km</text></g>`;
+  /* Ratna (invented, O4): a kitchen head in her thirties at the loading bay before the first run, in a cook's jacket,
+     apron and hairnet, with the dispatch sheet; stacked meal trays on a trolley and the van behind her. */
+  if(i===3){const tray=(x,y,k)=>`<g class="xpop" style="animation-delay:${.3+k*.15}s"><rect x="${x}" y="${y}" width="74" height="13" rx="4" fill="#D9DEE2" stroke="#1C1C1C" stroke-width="1.5"/><path d="M${x+8} ${y+4}h18M${x+32} ${y+4}h14M${x+52} ${y+4}h14" stroke="#9AA3A9" stroke-width="2" stroke-linecap="round"/></g>`;
+    return`<rect width="640" height="360" fill="#EAF6FB"/><rect x="0" y="70" width="640" height="222" fill="#F2F4F5"/><path d="M0 70h640" stroke="#C9CED2" stroke-width="3"/>
+<rect x="28" y="96" width="210" height="196" rx="4" fill="#E6EFE3" stroke="#9AA3A9" stroke-width="2"/>${[0,1,2,3,4,5,6,7,8,9].map(k=>`<path d="M30 ${114+k*18}h206" stroke="#C9CED2" stroke-width="2"/>`).join('')}<rect x="420" y="96" width="196" height="38" rx="8" fill="#fff" stroke="#C9CED2" stroke-width="2"/><text x="518" y="121" text-anchor="middle" font-size="16" font-weight="700" fill="#007D0E" font-family="var(--font-display)">${esc(PLAYER_KITCHEN)}</text>
+${ground}
+<g class="xrise" style="animation-delay:.2s" transform="translate(440 178)"><rect x="0" y="0" width="150" height="86" rx="10" fill="#f2b705" stroke="#1C1C1C" stroke-width="2.5"/><path d="M150 26h22l20 26v34h-42z" fill="#f2b705" stroke="#1C1C1C" stroke-width="2.5"/><path d="M156 32h14l14 20h-28z" fill="#fff7d6" stroke="#1C1C1C" stroke-width="2"/><rect x="14" y="20" width="84" height="26" rx="6" fill="#fff" opacity=".9"/><text x="56" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#007D0E" font-family="var(--font-display)">MBG</text><circle cx="36" cy="92" r="15" fill="#1C1C1C"/><circle cx="36" cy="92" r="6" fill="#C9CED2"/><circle cx="160" cy="92" r="15" fill="#1C1C1C"/><circle cx="160" cy="92" r="6" fill="#C9CED2"/></g>
+<g transform="translate(300 190)"><rect x="0" y="98" width="96" height="8" rx="3" fill="#5E6368"/><circle cx="12" cy="110" r="6" fill="#1C1C1C"/><circle cx="84" cy="110" r="6" fill="#1C1C1C"/><path d="M96 98V10" stroke="#5E6368" stroke-width="5" stroke-linecap="round"/></g>
+${[0,1,2,3,4,5].map(k=>tray(310,272-k*15,k)).join('')}
+<g class="xrise" style="animation-delay:.6s" transform="translate(196 100)">
+  <rect x="-24" y="136" width="20" height="62" rx="6" fill="#5E6368"/><rect x="4" y="136" width="20" height="62" rx="6" fill="#5E6368"/>
+  <rect x="-30" y="194" width="28" height="10" rx="5" fill="#1C1C1C"/><rect x="2" y="194" width="28" height="10" rx="5" fill="#1C1C1C"/>
+  <path d="M-44 58q0-22 24-26h40q24 4 24 26v84h-88z" fill="#fff" stroke="#C9CED2" stroke-width="2"/>
+  <path d="M-30 62h60v92q-30 8-60 0z" fill="#E2F4E4" stroke="#007D0E" stroke-width="2"/><path d="M-22 62q22 10 44 0" stroke="#007D0E" stroke-width="2" fill="none"/>
+  <path d="M-44 64q-12 36-6 70" stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"/><path d="M-44 64q-12 36-6 70" stroke="#C9CED2" stroke-width="2" fill="none" opacity=".6"/><circle cx="-50" cy="138" r="8" fill="#E9B48F"/>
+  <path d="M44 66q14 22 2 50" stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <g transform="translate(18 92) rotate(-8)"><rect x="0" y="0" width="44" height="58" rx="4" fill="#9b7a55" stroke="#1C1C1C" stroke-width="1.5"/><rect x="5" y="8" width="34" height="45" rx="2" fill="#fff"/><rect x="14" y="-3" width="16" height="8" rx="2" fill="#5E6368"/>${[0,1,2,3,4].map(k=>`<path d="M10 ${17+k*8}h${k%2?18:24}" stroke="#9AA3A9" stroke-width="2" stroke-linecap="round"/>`).join('')}<path d="M10 49l3 3 6-7" stroke="#007D0E" stroke-width="2" fill="none"/></g>
+  <circle cx="44" cy="118" r="8" fill="#E9B48F"/>
+  <rect x="-9" y="20" width="18" height="16" fill="#E9B48F"/>
+  <ellipse cx="0" cy="0" rx="24" ry="27" fill="#E9B48F"/>
+  <path d="M-25 -4q-2-30 25-30t25 30q-6-12-25-13t-25 13z" fill="#1C1C1C"/>
+  <path d="M-30 -8q-6-20 8-30q8-10 22-10t22 10q14 10 8 30q-6-4-10 0q-5-4-10 0q-5-4-10 0q-5-4-10 0q-5-4-10 0q-4-4-10 0z" fill="#fff" stroke="#C9CED2" stroke-width="1.5"/>${[-18,-6,6,18].map(x=>`<circle cx="${x}" cy="-26" r="1.2" fill="#C9CED2"/><circle cx="${x+6}" cy="-18" r="1.2" fill="#C9CED2"/>`).join('')}
+  <circle cx="-9" cy="4" r="2.4" fill="#1C1C1C"/><circle cx="9" cy="4" r="2.4" fill="#1C1C1C"/><path d="M-7 15q7 5 14 0" stroke="#1C1C1C" stroke-width="2" fill="none" stroke-linecap="round"/>
+</g>
+<g class="xrise" style="animation-delay:1.6s"><rect x="420" y="40" width="196" height="40" rx="12" fill="#1C1C1C"/><text x="518" y="66" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" font-family="var(--font-display)">${esc(PLAYER_FULL_NAME)}</text></g>`;}
   if(i===4)return`<rect width="640" height="360" fill="#FFF4F2"/><circle cx="210" cy="180" r="120" fill="#fff" stroke="#1C1C1C" stroke-width="6"/><path d="M210 180 L210 60 A120 120 0 0 1 330 180 Z" fill="#E2F4E4"/><path class="xwedge" d="M210 180 L330 180 A120 120 0 0 1 210 300 Z" fill="#FCE1DC"/>${[0,1,2,3,4,5,6,7,8,9,10,11].map(k=>{const a=k/12*2*Math.PI;return`<line x1="${210+105*Math.sin(a)}" y1="${180-105*Math.cos(a)}" x2="${210+115*Math.sin(a)}" y2="${180-115*Math.cos(a)}" stroke="#1C1C1C" stroke-width="3"/>`;}).join('')}<g class="xhand"><line x1="210" y1="180" x2="210" y2="80" stroke="#D3302F" stroke-width="6" stroke-linecap="round"/></g><circle cx="210" cy="180" r="9" fill="#1C1C1C"/>
 <text x="495" y="60" text-anchor="middle" font-size="26" font-weight="700" fill="#1C1C1C" font-family="var(--font-display)">${esc(T('4 hours'))}</text>
 <rect x="400" y="80" width="190" height="200" rx="16" fill="#fff" stroke="#C9CED2" stroke-width="2"/><path d="M420 250c0-30 150-30 150 0z" fill="#F6F2E8" stroke="#C9CED2"/>${[[440,230],[470,215],[500,232],[530,218],[455,200],[515,200],[485,188],[545,236],[430,212],[560,205],[470,240],[500,176]].map(([x,y],k)=>`<g class="xbug" style="animation-delay:${1.6+k*.18}s" transform="translate(${x} ${y})"><circle r="6" fill="#7DBA3A"/><circle r="6" fill="none" stroke="#3F6F14" stroke-width="1.5"/><path d="M-7 0h-3M7 0h3M0-7v-3" stroke="#3F6F14" stroke-width="1.5"/></g>`).join('')}`;
@@ -2637,7 +2691,7 @@ ${[0,1,2,3].map(k=>`<g class="xpop" style="animation-delay:${.2+k*.3}s"><rect x=
 }
 function explainerHtml(){
   return`<div class="xpl" id="xpl"><div class="xstage"><svg viewBox="0 0 640 360" id="xsvg" role="img" aria-label="${esc(T('What is MBG? An animated explainer'))}"></svg>
-<button class="xbig" id="xbig" onclick="A.xplPlay()"><span>▶</span>${T('Watch: what is MBG?')}<small>${T('About 80 seconds · narrated')}</small></button>
+<button class="xbig" id="xbig" onclick="A.xplPlay()"><span>▶</span>${T('Watch: what is MBG?')}<small>${T('About {s} seconds · narrated',{s:xplSeconds()})}</small></button>
 <div class="xcap" id="xcap" aria-live="polite"></div></div>
 <div class="xctl"><button class="ghost" id="xplay" onclick="A.xplToggle()">▶ ${T('Play')}</button><div class="xdots">${XPL_SCENES.map((_,k)=>`<button class="xdot" id="xd${k}" onclick="A.xplGo(${k})" aria-label="${esc(T('Scene {n}',{n:k+1}))}"></button>`).join('')}</div><button class="ghost" id="xmute" onclick="A.xplMute()">${XPL.muted?'🔇 '+T('Voice off'):'🔊 '+T('Voice on')}</button></div>
 <p class="mute hint" id="xnote">${xplVoiceNote()}</p></div>`;
@@ -2653,19 +2707,16 @@ function xplVoice(){if(typeof speechSynthesis==='undefined')return null;const lo
   const exact=vs.filter(v=>v.lang.replace('_','-').startsWith(loc)),near=vs.filter(v=>v.lang.toLowerCase().startsWith(tag));
   const pool=exact.length?exact.concat(near.filter(v=>!exact.includes(v))):near;if(!pool.length)return null;
   return pool.slice().sort((a,b)=>xplVoiceScore(b)-xplVoiceScore(a)+(exact.includes(b)-exact.includes(a))*0.5)[0];}
-/* Delivery: each scene has a mood (base rate and pitch). The line is spoken phrase by phrase, so the voice can rise at
-   the start of a thought, slow down on figures, fall at the end of a scene, and pause where a speaker would breathe. */
-const XPL_MOOD=[{r:1.0,p:1.12},{r:0.9,p:0.94},{r:0.98,p:1.04},{r:1.06,p:1.08},{r:0.88,p:0.9},{r:1.02,p:1.15}];
-function xplPhrases(text){const out=[];text.split(/(?<=[.!?…])\s+/).forEach(sen=>{const parts=sen.split(/(?<=:)\s+/);parts.forEach((p,k)=>{if(p.trim())out.push({t:p.trim(),colon:k<parts.length-1});});});return out;}
-function xplProsody(ph,k,n,mood){let r=mood.r,p=mood.p,pause=320;
-  if(k===0)p+=0.06;                                   // open a scene a little brighter
-  if(k%2===1)p-=0.04;                                 // alternate so consecutive phrases don't sit on one pitch
-  if(/\d/.test(ph.t)){r-=0.07;pause+=120;}            // slow down on figures so they land
-  if(ph.t.endsWith('?')){p+=0.12;}                    // questions rise
-  if(ph.t.endsWith('!')){p+=0.08;r+=0.04;}
-  if(ph.colon){r+=0.03;pause=520;}                    // set-up before a colon, then a beat
-  if(k===n-1&&n>1){p-=0.08;r-=0.04;pause=0;}          // settle at the end of the scene
-  return{r:Math.max(0.7,Math.min(1.3,r)),p:Math.max(0.6,Math.min(1.5,p)),pause};}
+/* Delivery: one voice for the whole video (chosen once per language when it starts playing, xplVoiceOnce), and the
+   same rate, pitch and volume on every utterance, so tone and intonation stay even. Each utterance is one whole
+   sentence, so the voice never resets in the middle of one. The caption-only timer (no voice, or muted) runs at the
+   same pace: a scene lasts (1500 ms + 390 ms a word) at rate 1, divided by the rate. */
+const XPL_RATE=1.25,XPL_PITCH=1,XPL_VOLUME=1,XPL_SENTENCE_PAUSE=250,XPL_SCENE_GAP=700;
+const xplSentences=text=>text.split(/(?<=[.!?…])\s+/).map(t=>t.trim()).filter(Boolean);
+const xplSceneMs=text=>(1500+text.split(/\s+/).length*390)/XPL_RATE;
+/* The length on the play button, from the same timing: every scene plus the gaps, to the nearest 5 seconds. */
+const xplSeconds=()=>Math.round((sum(XPL_SCENES.map((_,i)=>xplSceneMs(xplText(i))))+XPL_SCENE_GAP*(XPL_SCENES.length-1))/5000)*5;
+function xplVoiceOnce(){if(typeof speechSynthesis==='undefined')return null;const v=XPL.voice[LANG];if(v!==undefined)return v;const pick=xplVoice();if(pick||speechSynthesis.getVoices().length)XPL.voice[LANG]=pick;return pick;}
 function xplVoiceNote(){if(typeof speechSynthesis==='undefined')return T('This browser has no speech engine; captions tell the story.');return T('The voice-over is read by your browser\'s own speech engine, so it sounds different on each device. Captions are always on.');}
 function xplShow(i){
   const svg=$('xsvg');if(!svg)return;XPL.i=i;svg.innerHTML=xplArt(i);svg.classList.remove('run');void svg.getBoundingClientRect();svg.classList.add('run');
@@ -2676,22 +2727,22 @@ function xplShow(i){
 function xplStopTimers(){XPL.tok++;clearTimeout(XPL.timer);clearTimeout(XPL.safety);if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();}
 function xplRun(i){
   xplStopTimers();if(i>=XPL_SCENES.length){XPL.playing=false;xplUi();return;}
-  xplShow(i);const text=xplText(i);const est=1500+text.split(/\s+/).length*390;
-  const next=()=>{if(XPL.playing&&XPL.i===i)XPL.timer=setTimeout(()=>xplRun(i+1),700);};
-  const v=!XPL.muted&&xplVoice();
-  if(v){const tok=++XPL.tok,ph=xplPhrases(text),mood=XPL_MOOD[i]||{r:1,p:1};
-    const say=k=>{if(tok!==XPL.tok||!XPL.playing||XPL.i!==i)return;if(k>=ph.length){clearTimeout(XPL.safety);next();return;}
-      const pr=xplProsody(ph[k],k,ph.length,mood);const u=new SpeechSynthesisUtterance(ph[k].t);u.voice=v;u.lang=v.lang;u.rate=pr.r;u.pitch=pr.p;u.volume=1;
-      u.onend=()=>{XPL.timer=setTimeout(()=>say(k+1),pr.pause);};u.onerror=u.onend;XPL.utter=u;speechSynthesis.speak(u);};
+  xplShow(i);const text=xplText(i);const est=xplSceneMs(text);
+  const next=()=>{if(XPL.playing&&XPL.i===i)XPL.timer=setTimeout(()=>xplRun(i+1),XPL_SCENE_GAP);};
+  const v=!XPL.muted&&XPL.cur;  // the voice fixed when playback started
+  if(v){const tok=++XPL.tok,ss=xplSentences(text);
+    const say=k=>{if(tok!==XPL.tok||!XPL.playing||XPL.i!==i)return;if(k>=ss.length){clearTimeout(XPL.safety);next();return;}
+      const u=new SpeechSynthesisUtterance(ss[k]);u.voice=v;u.lang=v.lang;u.rate=XPL_RATE;u.pitch=XPL_PITCH;u.volume=XPL_VOLUME;
+      u.onend=()=>{XPL.timer=setTimeout(()=>say(k+1),XPL_SENTENCE_PAUSE);};u.onerror=u.onend;XPL.utter=u;speechSynthesis.speak(u);};
     say(0);XPL.safety=setTimeout(()=>{XPL.tok++;next();},est*2);}
   else XPL.timer=setTimeout(()=>{if(XPL.playing&&XPL.i===i)xplRun(i+1);},est);
 }
 function xplUi(){const p=$('xplay');if(p)p.textContent=XPL.playing?'❚❚ '+T('Pause'):'▶ '+T('Play');const b=$('xbig');if(b)b.hidden=XPL.playing||XPL.i>=0;const m=$('xmute');if(m)m.textContent=XPL.muted?'🔇 '+T('Voice off'):'🔊 '+T('Voice on');}
 function mountExplainer(){if(!$('xpl'))return;xplStopTimers();XPL.playing=false;const i=XPL.i<0?0:Math.min(XPL.i,XPL_SCENES.length-1);const svg=$('xsvg');svg.innerHTML=xplArt(i);svg.classList.add('run');const cap=$('xcap');if(cap)cap.textContent=XPL.i<0?'':xplText(i);XPL_SCENES.forEach((_,k)=>{const d=$('xd'+k);if(d){d.classList.toggle('on',k===i&&XPL.i>=0);d.classList.toggle('done',k<i);}});xplUi();}
 Object.assign(A,{
-  xplPlay(){XPL.playing=true;xplUi();xplRun(XPL.i<0||XPL.i>=XPL_SCENES.length-1?0:XPL.i);},
+  xplPlay(){XPL.cur=xplVoiceOnce();XPL.playing=true;xplUi();xplRun(XPL.i<0||XPL.i>=XPL_SCENES.length-1?0:XPL.i);},
   xplToggle(){if(XPL.playing){XPL.playing=false;xplStopTimers();xplUi();}else A.xplPlay();},
-  xplGo(k){XPL.playing=true;xplUi();xplRun(k);},
+  xplGo(k){if(!XPL.playing)XPL.cur=xplVoiceOnce();XPL.playing=true;xplUi();xplRun(k);},
   xplMute(){XPL.muted=!XPL.muted;if(XPL.muted&&typeof speechSynthesis!=='undefined')speechSynthesis.cancel();xplUi();if(XPL.playing)xplRun(XPL.i);},
 });
 if(typeof speechSynthesis!=='undefined'&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',()=>{const n=$('xnote');if(n)n.textContent=xplVoiceNote();});
@@ -2819,6 +2870,14 @@ const I18N={
 "Progress":{id:"Kemajuan"},
 "Two Years":{id:"Dua Tahun"},
 "Choose a meal":{id:"Pilih menu"},
+"Still safe":{id:"Masih aman"},
+"Nearly at its limit":{id:"Hampir lewat batas"},
+"Past its safe window: {x}% at risk":{id:"Lewat batas aman: {x}% berisiko"},
+"λ is how long this meal stays safe at room temperature. After that, bacteria grow fast.":{id:"λ adalah berapa lama menu ini tetap aman di suhu ruang. Setelah itu, bakteri tumbuh cepat."},
+"{menu}, {cost} a portion":{id:"{menu}, {cost} per porsi"},
+"{day}: {menu}":{id:"{day}: {menu}"},
+"Remove the meal on {day}":{id:"Hapus menu hari {day}"},
+"Drag a menu onto a day, or select a menu and then a day. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.":{id:"Seret menu ke sebuah hari, atau pilih menu lalu pilih harinya. Setiap pengantaran pada hari itu membawa menu yang sama, jadi menu yang rapuh paling berisiko pada pengantaran yang menunggu paling lama."},
 "For {n} semesters, you decide what children eat each day of the week, how the food goes out, and how your kitchen keeps itself safe, and you live with the consequences, one semester at a time.":{id:"Selama {n} semester, Anda menentukan apa yang dimakan anak setiap hari dalam seminggu, bagaimana makanan diantar, dan bagaimana dapur Anda menjaga keamanannya, lalu Anda menanggung akibatnya, satu semester demi satu semester."},
 "Choose a meal for every school day: the semester cannot start until each day has one.":{id:"Pilih menu untuk setiap hari sekolah: semester tidak bisa dimulai sebelum setiap hari punya menu."},
 "Feed your children well and safely for {n} semesters.":{id:"Beri makan anak-anak Anda dengan baik dan aman selama {n} semester."},
@@ -3058,7 +3117,6 @@ const I18N={
 "+Rp300 · children eat more · raw, made after cooking":{id:"+Rp300 · anak makan lebih banyak · mentah, dibuat setelah memasak"},
 "Sambal":{id:"Sambal"},
 "Click a run, then a menu card to assign it. Any extra run a kitchen has to make uses the last run's menu.":{id:"Klik satu putaran, lalu kartu menu untuk menetapkannya. Putaran tambahan yang harus dibuat dapur memakai menu putaran terakhir."},
-"Menu cards":{id:"Kartu menu"},
 "{n} g protein":{id:"{n} g protein"},
 "What's in it":{id:"Isinya"},
 "Steamed rice (nasi putih)":{id:"Nasi putih"},
@@ -3487,14 +3545,12 @@ const I18N={
 "Children eat {p} of what they would eat of a fully varied week.":{id:"Anak-anak makan {p} dari yang akan mereka makan jika menunya beragam penuh."},
 "Average {c} · {k} kcal · {g} g protein a day":{id:"Rata-rata {c} · {k} kkal · {g} g protein per hari"},
 "{n} days use chicken or eggs: exposed to a price spike.":{id:"{n} hari memakai ayam atau telur: rentan terhadap lonjakan harga."},
-"Click a day, then a menu card to assign it. Every delivery run that day carries the same meal, so a fragile meal is riskiest on the run that waits longest.":{id:"Klik satu hari, lalu kartu menu untuk menetapkannya. Setiap putaran pengantaran hari itu membawa makanan yang sama, jadi menu yang rapuh paling berisiko pada putaran yang menunggu paling lama."},
 "Run · Y1 Semester 1":{id:"Jalankan · T1 Semester 1"},
 "Run · Y1 Semester 2":{id:"Jalankan · T1 Semester 2"},
 "Run · Y2 Semester 1":{id:"Jalankan · T2 Semester 1"},
 "Run · Y2 Semester 2":{id:"Jalankan · T2 Semester 2"},
 "Weekly menu":{id:"Menu mingguan"},
 "Plan one meal for each school day, Monday to Friday. The same week repeats for the whole semester. The ingredient ceiling is Rp10,000 a portion; anything above it comes out of your headroom.":{id:"Rencanakan satu menu untuk setiap hari sekolah, Senin sampai Jumat. Minggu yang sama berulang sepanjang semester. Batas bahan Rp10.000 per porsi; kelebihannya diambil dari ruang anggaran Anda."},
-"assigning to {day}":{id:"menetapkan untuk {day}"},
 "Heavy rain in {kab}: roads are slow and deliveries run late for {n} days.":{id:"Hujan lebat di {kab}: jalan melambat dan pengantaran terlambat selama {n} hari."},
 "Flooding in {kab}: {k} kitchens cannot reach their schools for {n} days; the rest drive slowly.":{id:"Banjir di {kab}: {k} dapur tidak bisa mencapai sekolahnya selama {n} hari; sisanya berjalan lambat."},
 "Flooding in {kab}: {k} kitchen cannot reach its schools for {n} days; the rest drive slowly.":{id:"Banjir di {kab}: {k} dapur tidak bisa mencapai sekolahnya selama {n} hari; sisanya berjalan lambat."},
@@ -3504,7 +3560,7 @@ const I18N={
 "Budget":{id:"Anggaran"},
 "What is MBG? An animated explainer":{id:"Apa itu MBG? Penjelasan animasi"},
 "Watch: what is MBG?":{id:"Tonton: apa itu MBG?"},
-"About 80 seconds · narrated":{id:"Sekitar 80 detik · dengan narasi"},
+"About {s} seconds · narrated":{id:"Sekitar {s} detik · dengan narasi"},
 "Indonesia's free school meal program, Makan Bergizi Gratis, began in January 2025. Every school day, local kitchens called SPPG cook a free meal for the schoolchildren nearby.":{id:"Program Makan Bergizi Gratis dimulai pada Januari 2025. Setiap hari sekolah, dapur-dapur lokal yang disebut SPPG memasak makanan gratis untuk anak-anak sekolah di sekitarnya."},
 "By September 2026 the program reached about {m} million people, served by about {k} kitchens.":{id:"Hingga September 2026, program ini menjangkau sekitar {m} juta orang, dilayani oleh sekitar {k} dapur."},
 "The rules are strict. Food must be eaten within four hours of cooking. A kitchen may serve at most {cap} portions a day, or {capc} with certified cooks. Kitchens are paid {inc} for every portion served, and they cook only on school days.":{id:"Aturannya ketat. Makanan harus dimakan paling lambat empat jam setelah dimasak. Satu dapur boleh melayani paling banyak {cap} porsi sehari, atau {capc} jika memiliki juru masak bersertifikat. Dapur dibayar {inc} untuk setiap porsi yang disajikan, dan hanya memasak di hari sekolah."},
