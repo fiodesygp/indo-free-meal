@@ -2601,7 +2601,7 @@ function weatherSummary(c){
    start (COOK_START_MIN) and the engine's first arrival at Ratna's kitchen (personaFirstArrival, shown to 5 minutes). */
 const XPL_SCENES=[
   'Indonesia\'s free school meal program, Makan Bergizi Gratis, began in January 2025. Every school day, local kitchens called SPPG cook a free meal for the schoolchildren nearby.',
-  'By September 2026 the program reached about {m} million people.',
+  'By September 2026 the program reached about {m} million people, served by about {k} kitchens.',
   'The rules are strict. Food must be eaten within four hours of cooking. A kitchen may serve at most {cap} portions a day, or {capc} with certified cooks. Kitchens are paid {inc} for every portion served, and they cook only on school days.',
   'You are {name}, head of {kitchen} in {province}. Your team cooks, packs and drives meals to {s} schools: {n} children every school day.',
   'Cooking starts at {start}. The first trays reach schools around {first}, and every tray must be eaten within four hours of cooking.',
@@ -2609,7 +2609,7 @@ const XPL_SCENES=[
 ];
 const youName=()=>`${PERSONA.hon[LANG]||PERSONA.hon.en} ${PLAYER_HEAD_NAME}`;  // "Ms. Ratna" / "Bu Ratna"
 function xplVars(){const reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
-  return{m:num(P('REAL_BENEFICIARIES')/1e6),cap:num(P('CAP_STD')),capc:num(P('CAP_CERT_COOK')),inc:'Rp'+num(P('INCENTIVE_PER_PORTION')),
+  return{m:num(P('REAL_BENEFICIARIES')/1e6),k:num(Math.round(P('REAL_KITCHENS')/1000)*1000),cap:num(P('CAP_STD')),capc:num(P('CAP_CERT_COOK')),inc:'Rp'+num(P('INCENTIVE_PER_PORTION')),
     name:PLAYER_FULL_NAME,kitchen:PLAYER_KITCHEN,province:PROV(reg),s:PERSONA.schools.length,n:num(personaLoad()),
     start:hhmm(P('COOK_START_MIN')),first:hhmm(Math.round(personaFirstArrival()/5)*5)};}
 const xplText=i=>T(XPL_SCENES[i],xplVars());
@@ -3506,7 +3506,7 @@ const I18N={
 "Watch: what is MBG?":{id:"Tonton: apa itu MBG?"},
 "About 80 seconds · narrated":{id:"Sekitar 80 detik · dengan narasi"},
 "Indonesia's free school meal program, Makan Bergizi Gratis, began in January 2025. Every school day, local kitchens called SPPG cook a free meal for the schoolchildren nearby.":{id:"Program Makan Bergizi Gratis dimulai pada Januari 2025. Setiap hari sekolah, dapur-dapur lokal yang disebut SPPG memasak makanan gratis untuk anak-anak sekolah di sekitarnya."},
-"By September 2026 the program reached about {m} million people.":{id:"Hingga September 2026, program ini menjangkau sekitar {m} juta orang."},
+"By September 2026 the program reached about {m} million people, served by about {k} kitchens.":{id:"Hingga September 2026, program ini menjangkau sekitar {m} juta orang, dilayani oleh sekitar {k} dapur."},
 "The rules are strict. Food must be eaten within four hours of cooking. A kitchen may serve at most {cap} portions a day, or {capc} with certified cooks. Kitchens are paid {inc} for every portion served, and they cook only on school days.":{id:"Aturannya ketat. Makanan harus dimakan paling lambat empat jam setelah dimasak. Satu dapur boleh melayani paling banyak {cap} porsi sehari, atau {capc} jika memiliki juru masak bersertifikat. Dapur dibayar {inc} untuk setiap porsi yang disajikan, dan hanya memasak di hari sekolah."},
 "You are {name}, head of {kitchen} in {province}. Your team cooks, packs and drives meals to {s} schools: {n} children every school day.":{id:"Anda adalah {name}, kepala {kitchen} di {province}. Tim Anda memasak, mengemas, dan mengantar makanan ke {s} sekolah: {n} anak setiap hari sekolah."},
 "Cooking starts at {start}. The first trays reach schools around {first}, and every tray must be eaten within four hours of cooking.":{id:"Memasak dimulai pukul {start}. Ompreng pertama tiba di sekolah sekitar pukul {first}, dan setiap ompreng harus dimakan paling lambat empat jam setelah dimasak."},
