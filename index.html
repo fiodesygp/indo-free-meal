@@ -957,14 +957,14 @@ const PERSONA={
 /* Neighbour kitchens (NPCs): the same engine physics as the player's kitchen, with fixed plans. A has no SLHS: the
    enforcement sweep suspends it and its children are the "who eats" request. B is the weaker kitchen where children
    go if the player says no: no certified cooks, two vans, in its first year, with a past incident. C is solid. */
-const NEIGHBOURS=[
+const NEIGHBOURS=[  // mal: high-malnutrition village, invented (O4), display only (the request's school list)
   {id:'A',kitchen:'SPPG Lewa 01',head:'Agnes Lede',hon:{en:'Ms.',id:'Bu'},cap:'std',fleet:2,certCooks:false,slhs:false,yearsActive:2,pastIncident:false,
-    schools:[{name:'SDN Fatumela 1',n:220},{name:'SDN Fatumela 2',n:200},{name:'SD Inpres Fatumela',n:180},{name:'SDN Oebola',n:190},{name:'SD Inpres Oebola',n:160},
-      {name:'SDN Wailoro',n:170},{name:'SD Inpres Wailoro',n:150},{name:'SDN Lamatuka',n:180},{name:'SD Inpres Lamatuka',n:150}]},  // 1,600 children
+    schools:[{name:'SDN Fatumela 1',n:220},{name:'SDN Fatumela 2',n:200},{name:'SD Inpres Fatumela',n:180},{name:'SDN Oebola',n:190,mal:true},{name:'SD Inpres Oebola',n:160,mal:true},
+      {name:'SDN Wailoro',n:170,mal:true},{name:'SD Inpres Wailoro',n:150,mal:true},{name:'SDN Lamatuka',n:180},{name:'SD Inpres Lamatuka',n:150}]},  // 1,600 children
   {id:'B',kitchen:'SPPG Melolo 03',head:'Yustina',hon:{en:'Ms.',id:'Bu'},cap:'std',fleet:2,certCooks:false,slhs:true,yearsActive:0,pastIncident:true,
-    schools:[{name:'SDN Batu Lima 1',n:220},{name:'SDN Batu Lima 2',n:190},{name:'SDN Lelofa',n:170},{name:'SD Inpres Lelofa',n:200},{name:'SDN Nunbena',n:150},{name:'SD Inpres Nunbena',n:180},{name:'SDN Tuamese',n:160},{name:'SD Inpres Tuamese',n:190},{name:'SDN Watumera',n:170},{name:'SD Inpres Watumera',n:200},{name:'SDN Oetunu',n:160},{name:'SD Inpres Oetunu',n:210}]},  // 2,200 children
+    schools:[{name:'SDN Batu Lima 1',n:220},{name:'SDN Batu Lima 2',n:190},{name:'SDN Lelofa',n:170,mal:true},{name:'SD Inpres Lelofa',n:200,mal:true},{name:'SDN Nunbena',n:150},{name:'SD Inpres Nunbena',n:180},{name:'SDN Tuamese',n:160},{name:'SD Inpres Tuamese',n:190},{name:'SDN Watumera',n:170,mal:true},{name:'SD Inpres Watumera',n:200,mal:true},{name:'SDN Oetunu',n:160},{name:'SD Inpres Oetunu',n:210}]},  // 2,200 children
   {id:'C',kitchen:'SPPG Padang Sabu',head:'Frans',hon:{en:'Mr.',id:'Pak'},cap:'cert',fleet:3,certCooks:true,slhs:true,yearsActive:4,pastIncident:false,
-    schools:[{name:'SDN Padang Sabu 1',n:230},{name:'SDN Padang Sabu 2',n:200},{name:'SDN Lewotala',n:180},{name:'SD Inpres Lewotala',n:190},{name:'SDN Nuamuri',n:170},{name:'SD Inpres Nuamuri',n:200},{name:'SDN Oenasi',n:160},{name:'SD Inpres Oenasi',n:190},{name:'SDN Kolaraja',n:170},{name:'SD Inpres Kolaraja',n:200},{name:'SDN Bukanara',n:180},{name:'SD Inpres Bukanara',n:170},{name:'SDN Tanajawa',n:160}]},  // 2,400 children
+    schools:[{name:'SDN Padang Sabu 1',n:230},{name:'SDN Padang Sabu 2',n:200},{name:'SDN Lewotala',n:180,mal:true},{name:'SD Inpres Lewotala',n:190,mal:true},{name:'SDN Nuamuri',n:170},{name:'SD Inpres Nuamuri',n:200},{name:'SDN Oenasi',n:160},{name:'SD Inpres Oenasi',n:190},{name:'SDN Kolaraja',n:170},{name:'SD Inpres Kolaraja',n:200},{name:'SDN Bukanara',n:180,mal:true},{name:'SD Inpres Bukanara',n:170,mal:true},{name:'SDN Tanajawa',n:160}]},  // 2,400 children
 ];
 /* The neighbours' fixed plan: a typical varied week, one batch, route order, no extra vehicles (estimate). */
 const NPC_WEEK=[{m:'M1',a:'none'},{m:'M3',a:'none'},{m:'M2',a:'none'},{m:'M4',a:'none'},{m:'M3',a:'none'}];
@@ -1007,13 +1007,13 @@ function resetGame(){
 /* Chapter start state: what each chapter takes from the ones before it (G.carry) and the levers it fixes. */
 function chapterDefaults(){
   const n=G.chapter;
-  if(n===3)G.wu={plan:{runs:3,runMenu:[0,1,2,3].map(()=>({m:'M1',a:'none'}))}};  // estimate: three runs, one menu
+  if(n===3)G.wu={plan:{runs:null,runMenu:[0,1,2,3].map(()=>({m:null,a:'none'}))}};  // nothing chosen: the run count and every meal are the player's
   if(n===5){Object.assign(G.dec,{regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet});
     const m3=G.carry.menu3;if(m3&&m3.length)G.dec.menu=WEEK().map(d=>clone(m3[d%m3.length]));}  // Stage 1's run menus become the week
 }
 /* Chapter end: what a finished chapter hands forward. */
 function chapterCarry(n){
-  if(n===3){const p=G.wu.plan;G.carry.menu3=clone(p.runMenu.slice(0,p.runs));}
+  if(n===3){const p=G.wu.plan;if(c3Ready(p))G.carry.menu3=clone(p.runMenu.slice(0,p.runs));}
 }
 resetGame();
 
@@ -2020,7 +2020,7 @@ function levelPrefill(){}
    year's allocation are never forecast. */
 function forecast(){
   const run=(r,rid,n)=>{const b=bindingComp(r.menu,r.addon),lam=b?b.lam:null;return{rid,i:r.i,n,hold:r.hold,menu:r.menu,comp:b,lam,h:b?b.h:null,slack:lam==null?Infinity:lam-r.hold,S:r.S,portions:r.portions,risk:r.portions*(1-r.S)};};
-  if(G.chapter===3){if(!G.wu||!G.wu.plan)return null;const o=morningOps(clone(G.wu.plan));const rows=o.runs.map(r=>run(r,null,1));
+  if(G.chapter===3){if(!G.wu||!c3Ready(G.wu.plan))return null;const o=morningOps(clone(G.wu.plan));const rows=o.runs.map(r=>run(r,null,1));
     return{rows,day:null,risk:o.risk,cost:o.food,slack:Math.min(...rows.map(r=>r.slack)),lastRun:'farthest'};}
   if(!G.dec.regions.length||G.dec.fleet==null)return null;
   const p=G.draft&&PHASES[G.phase][0]==='year'?G.draft:null,dl=G.dec.delivery,rid=PLAYER_RID;
@@ -2111,13 +2111,18 @@ const calcTable=rows=>`<table class="wucalc calc">${rows.map(r=>`<tr class="${r[
 const C3_BUFFER_LINE='In a warehouse, a buffer of extra stock absorbs surprises. Cooked food cannot be buffered: every portion\'s four-hour clock starts when cooking ends.';
 VIEWS.c3brief=()=>`${chapterHero(3,`<b>${PLAYER_KITCHEN}</b> · ${withPersona(()=>KAB(region(PLAYER_RID)))}, ${PROV(REGIONS.rows.find(r=>r.id===PLAYER_RID))}<br>`+T(CH_TAG[3],{s:PERSONA.schools.length,n:num(personaLoad())}))}<div class="card note fade"><p>${T(C3_BUFFER_LINE)}</p></div><div class="bgrid fade">${BRIEF_ITEMS.clock()}</div>`+navRow(nextLbl(shownPhase()+1));
 const C3_COOK_END=()=>P('COOK_START_MIN')+P('COOK_DURATION_MIN');  // cooking starts 02:00 and ends 06:00
-function c3Plan(){const p=G.wu.plan,vp=P('VEHICLE_PORTIONS'),ro=viewing(),o=morningOps(p);
-  const rows=o.runs.map(r=>`<tr><td><b>${T('Run {n}',{n:r.i+1})}</b></td><td data-l="${esc(T('Children'))}">${num(r.portions)}</td><td data-l="${esc(T('Minutes from cooking to eating'))}">${P('COOL_MIN')} + ${P('PACK_MIN')} + ${Math.round(r.leg)} + ${r.i} × ${Math.round(2*r.leg)} = <b class="${r.overLimit?'bad':''}">${Math.round(r.hold)}</b>${r.overLimit?` <span class="warn">${T('past the 4-hour limit')}</span>`:''}</td>
-<td data-l="${esc(T('Meal'))}"><span class="thumbcell">${menuPhoto(r.menu,'none','sm')}<select aria-label="${esc(T('Meal on run {n}',{n:r.i+1}))}" ${ro?'disabled':''} onchange="A.wuPol('plan.runMenu.${r.i}.m',this.value)">${MENU_IDS.map(id=>`<option value="${id}" ${id===r.menu?'selected':''}>${esc(menuName(id))} · Rp${num(MENUS[id].cost)}</option>`).join('')}</select></span></td></tr>`).join('');
+/* Stage 1 starts with nothing chosen. A plan is ready once a run count and a meal for every run are chosen. */
+const c3Ready=p=>!!(p&&p.runs&&p.runMenu.slice(0,p.runs).every(r=>r.m));
+/* Before every meal is chosen, the table still shows each run's children and minutes held: neither depends on the
+   meal, so they come from morningOps() on a copy with a stand-in meal in the empty slots, which is never shown. */
+const c3Fill=p=>({runs:p.runs,runMenu:p.runMenu.map(r=>({m:r.m||MENU_IDS[0],a:r.a}))});
+function c3Plan(){const p=G.wu.plan,vp=P('VEHICLE_PORTIONS'),ro=viewing(),ready=c3Ready(p),o=p.runs?morningOps(ready?p:c3Fill(p)):null;
+  const rows=!o?'':o.runs.map(r=>{const m=p.runMenu[r.i].m;return`<tr><td><b>${T('Run {n}',{n:r.i+1})}</b></td><td data-l="${esc(T('Children'))}">${num(r.portions)}</td><td data-l="${esc(T('Minutes from cooking to eating'))}">${P('COOL_MIN')} + ${P('PACK_MIN')} + ${Math.round(r.leg)} + ${r.i} × ${Math.round(2*r.leg)} = <b class="${r.overLimit?'bad':''}">${Math.round(r.hold)}</b>${r.overLimit?` <span class="warn">${T('past the 4-hour limit')}</span>`:''}</td>
+<td data-l="${esc(T('Meal'))}"><span class="thumbcell">${m?menuPhoto(m,'none','sm'):''}<select aria-label="${esc(T('Meal on run {n}',{n:r.i+1}))}" ${ro?'disabled':''} onchange="A.wuPol('plan.runMenu.${r.i}.m',this.value)">${m?'':`<option value="" disabled selected>${esc(T('Choose a meal'))}</option>`}${MENU_IDS.map(id=>`<option value="${id}" ${id===m?'selected':''}>${esc(menuName(id))} · Rp${num(MENUS[id].cost)}</option>`).join('')}</select></span></td></tr>`;}).join('');
   return`<div class="fade">`+card(`<h2>${T('Menu and runs')}</h2><p class="lead">${T('{who}, cooking ends at {t}. {d} of your {n} vehicles are in the workshop this morning, so one vehicle carries {v} portions a run, and each run leaves when it is back. Choose how many runs go out and which meal each one carries.',{who:youName(),t:hhmm(C3_COOK_END()),d:PERSONA.fleet-1,n:PERSONA.fleet,v:num(vp)})}</p>
-<div class="ctl"><span>${T('Runs this morning')}</span>${seg([1,2,3,4].map(x=>[x,String(x)]),p.runs,v=>ro?'':`A.c3Runs(${v})`)}<small>${p.runs} × ${num(vp)} = ${num(p.runs*vp)} · ${T('{f} of {c} children fed',{f:num(o.fed),c:num(o.asked)})}</small></div>
-<table class="wucalc c2plan stack"><tr><th>${T('Run')}</th><th>${T('Children')}</th><th>${T('Minutes from cooking to eating')}</th><th>${T('Meal')}</th></tr>${rows}</table>
-<p class="mute hint">${T('Held = cooling {a} + packing {b} + drive {c} + (run − 1) × round trip {d} min.',{a:P('COOL_MIN'),b:P('PACK_MIN'),c:Math.round(o.leg),d:Math.round(2*o.leg)})}</p>${c3FoodCost(o)}${c3Timeline(o,null)}`)+`</div>`+navRow('▶ '+T('Run the morning'),!o.overCeiling,'A.c3Run()');}
+<div class="ctl"><span>${T('Runs this morning')}</span>${seg([1,2,3,4].map(x=>[x,String(x)]),p.runs,v=>ro?'':`A.c3Runs(${v})`)}${o?`<small>${p.runs} × ${num(vp)} = ${num(p.runs*vp)} · ${T('{f} of {c} children fed',{f:num(o.fed),c:num(o.asked)})}</small>`:''}</div>
+${o?`<table class="wucalc c2plan stack"><tr><th>${T('Run')}</th><th>${T('Children')}</th><th>${T('Minutes from cooking to eating')}</th><th>${T('Meal')}</th></tr>${rows}</table>
+<p class="mute hint">${T('Held = cooling {a} + packing {b} + drive {c} + (run − 1) × round trip {d} min.',{a:P('COOL_MIN'),b:P('PACK_MIN'),c:Math.round(o.leg),d:Math.round(2*o.leg)})}</p>`:''}${ready?c3FoodCost(o)+c3Timeline(o,null):ro?'':`<p class="mute hint">${T('Choose how many runs go out and a meal for every run to start the morning.')}</p>`}`)+`</div>`+navRow('▶ '+T('Run the morning'),ready&&!o.overCeiling,'A.c3Run()');}
 /* Food cost readout: the morning's average ingredient cost per portion against the ceiling, with its arithmetic. */
 function c3FoodCost(o){const c=P('FOOD_CEILING'),over=o.overCeiling;
   return`<div class="c3food ${over?'over':''}"><p class="wushelf"><b class="${over?'bad':''}">${T('Food cost: {x} avg / {c} ceiling',{x:rpFull(Math.round(o.foodAvg)),c:rpFull(c)})}</b></p>
@@ -2461,7 +2466,7 @@ function deliverPop(gEl,tg,shelf){const a=G.anim;a.pops++;const ns='http://www.w
   setTimeout(()=>{g.remove();a.pops--;},1100);}
 function banner(big,small,ms){const el=G.anim&&G.anim.dom&&G.anim.dom.banner;if(!el)return;el.innerHTML=`<b>${big}</b><span>${small}</span>`;el.hidden=false;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');
   clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true;},ms);}
-const ovlCard=(kicker,t,ev)=>`<div class="ovlcard pop ${ev?'ev-'+ev.type:''}">${ev?eventArt(ev):''}<p class="eyebrow">${kicker}</p><h2>${t.title}</h2><div class="ovlbody">${t.body}</div><div class="opts" style="margin-top:12px">${t.opts.map(([id,l])=>`<div class="opt" onclick="A.simChoose('${id}')"><h4>${l}</h4></div>`).join('')}</div></div>`;
+const ovlCard=(kicker,t,ev)=>`<div class="ovlcard pop ${ev?'ev-'+ev.type:''}">${ev?eventArt(ev):''}<p class="eyebrow">${kicker}</p><h2>${t.title}</h2><div class="ovlbody">${t.body}</div><div class="opts" style="margin-top:12px">${t.opts.map(([id,l,off])=>off?`<div class="opt dis" aria-disabled="true"><h4>${l}</h4><p>${off}</p></div>`:`<div class="opt" onclick="A.simChoose('${id}')"><h4>${l}</h4></div>`).join('')}</div></div>`;
 function showOverlay(){
   const a=G.anim,c=G.ctx,o=a.dom&&a.dom.ovl;if(!o)return;let html;
   if(!a.done&&c.stage==='pre'){const ev=c.queue[0];html=ovlCard(T('Day {d} · the clock is paused · a decision is needed',{d:Math.round(a.day)}),EVENT_TEXT[ev.type](ev),ev);}
@@ -2481,12 +2486,17 @@ function runCountUps(){document.querySelectorAll('[data-cu]').forEach(el=>{const
 /* The request's options as physical forecasts only (A9): for each answer, the children Ratna would feed, her load against
    her cap, runs a day, and when her last run is eaten, on a dry day and on a rainy one (WX_RAIN_LEG_MULT), from
    kitchenOps() on her kitchen as planned. No incidents, no uptake, no seed. */
-function whoRows(ev,pk,weak){const plan=(G.ctx&&G.ctx.plan)||G.draft,pick=whoTake(ev,'cap',pk),tot=sum(ev.schools.map(x=>x.n));
+/* The schools the player has ticked for "Fill to your cap". Nothing is ticked at the start: choosing who eats is the
+   decision. ([-1] marks a list the player emptied; the engine's list-order fallback is for scenarios only.) */
+const whoTicked=ev=>(ev.pick||[]).filter(i=>i>=0);
+const whoUnticked=(ev,id)=>!!(ev&&ev.type==='whoeats'&&id==='cap'&&!whoTicked(ev).length);  // Fill to your cap needs a ticked school
+const whoMal=(ev,i)=>{const n=NEIGHBOURS.find(x=>x.kitchen===ev.from),s=n&&n.schools[i];return!!(s&&s.mal);};
+function whoRows(ev,pk,weak){const plan=(G.ctx&&G.ctx.plan)||G.draft,pick=whoTicked(ev),tot=sum(ev.schools.map(x=>x.n));
   return[['all',tot],['cap',sum(pick.map(i=>ev.schools[i].n))],['hold',0]].map(([id,take])=>{const k=Object.assign({},pk,{load:pk.load+take,redirectIn:pk.redirectIn+take});
     const dry=kitchenOps(k,plan,null,0),wet=kitchenOps(k,plan,null,0,P('WX_RAIN_LEG_MULT'));
-    return{id,take,load:k.load,cap:pk.cap,runs:dry.nRuns,dry:dry.lastHold,wet:wet.lastHold,rest:tot-take,weakLoad:weak?weak.load+(tot-take):null,weakCap:weak?weak.cap:null};});}
+    return{id,take,none:id==='cap'&&!pick.length,load:k.load,cap:pk.cap,runs:dry.nRuns,dry:dry.lastHold,wet:wet.lastHold,rest:tot-take,weakLoad:weak?weak.load+(tot-take):null,weakCap:weak?weak.cap:null};});}
 function whoTable(ev,pk,weak){const lim=P('HOLD_LIMIT_MIN'),lab={all:'Take everyone',cap:'Fill to your cap',hold:'Hold'},cls=m=>m>lim?'bad':'';
-  return`<table class="whotbl"><tr><th></th><th>${T('You feed')}</th><th>${T('Your load / cap')}</th><th>${T('Runs a day')}</th><th>${T('Last run eaten (dry / rain)')}</th><th>${weak?weak.id:''}</th></tr>${whoRows(ev,pk,weak).map(r=>`<tr><td><b>${T(lab[r.id])}</b></td><td>${num(r.take)}</td><td class="${r.load>r.cap?'bad':''}">${num(r.load)} / ${num(r.cap)}</td><td>${r.runs}</td><td><span class="${cls(r.dry)}">${Math.round(r.dry)}</span> / <span class="${cls(r.wet)}">${Math.round(r.wet)}</span> ${T('min')}</td><td>${r.weakLoad!=null?`${num(r.weakLoad)} / ${num(r.weakCap)}`:''}</td></tr>`).join('')}</table>`;}
+  return`<table class="whotbl"><tr><th></th><th>${T('You feed')}</th><th>${T('Your load / cap')}</th><th>${T('Runs a day')}</th><th>${T('Last run eaten (dry / rain)')}</th><th>${weak?weak.id:''}</th></tr>${whoRows(ev,pk,weak).map(r=>r.none?`<tr><td><b>${T(lab[r.id])}</b></td><td colspan="5" class="mute">${T('Tick schools below to see this option.')}</td></tr>`:`<tr><td><b>${T(lab[r.id])}</b></td><td>${num(r.take)}</td><td class="${r.load>r.cap?'bad':''}">${num(r.load)} / ${num(r.cap)}</td><td>${r.runs}</td><td><span class="${cls(r.dry)}">${Math.round(r.dry)}</span> / <span class="${cls(r.wet)}">${Math.round(r.wet)}</span> ${T('min')}</td><td>${r.weakLoad!=null?`${num(r.weakLoad)} / ${num(r.weakCap)}`:''}</td></tr>`).join('')}</table>`;}
 /* What the request shows, by display level (the request itself, its timing and its options never change, A7):
    Beginner sees the nutritionist's worst case for each option (the last run on a rainy day); Intermediate the numbers;
    Advanced the school list and her own run times only, and works it out. */
@@ -2494,9 +2504,10 @@ function whoByLevel(ev,pk,weak){const lv=LV();
   if(lv==='advanced'){const plan=(G.ctx&&G.ctx.plan)||G.draft,o=kitchenOps(pk,plan,null,0);return`<p class="mute">${T('Your runs today: {list}.',{list:o.runs.map(r=>T('run {n} eaten {t}',{n:r.i+1,t:hhmm(C3_COOK_END()+r.hold)})).join(', ')})}</p>`;}
   const tbl=whoTable(ev,pk,weak);if(lv!=='beginner')return tbl;
   const lim=P('HOLD_LIMIT_MIN'),lab={all:'Take everyone',cap:'Fill to your cap',hold:'Hold'};
-  return tbl+npcMsg(npcName(CAST.nutritionist),T(CAST.nutritionist.role),whoRows(ev,pk,weak).map(r=>T(r.wet>lim?'{opt}: on a rainy day your last run is eaten {m} min after cooking, past the 4-hour limit.':'{opt}: on a rainy day your last run is eaten {m} min after cooking, inside the 4-hour limit.',{opt:T(lab[r.id]),m:Math.round(r.wet)})).join(' '));}
-function whoPicker(ev,pk){const room=Math.max(0,pk.cap-pk.load),pick=whoTake(ev,'cap',pk),t=sum(pick.map(i=>ev.schools[i].n));
-  return`<details class="whopick" open><summary>${T('If you fill to your cap: which schools? {t} of {r} places ticked.',{t:num(t),r:num(room)})}</summary><div class="row">${ev.schools.map((x,i)=>`<label class="chip ${pick.includes(i)?'on':''}"><input type="checkbox" ${pick.includes(i)?'checked':''} onchange="A.whoPick(${i})"> ${x.name} · ${num(x.n)}</label>`).join('')}</div></details>`;}
+  return tbl+npcMsg(npcName(CAST.nutritionist),T(CAST.nutritionist.role),whoRows(ev,pk,weak).filter(r=>!r.none).map(r=>T(r.wet>lim?'{opt}: on a rainy day your last run is eaten {m} min after cooking, past the 4-hour limit.':'{opt}: on a rainy day your last run is eaten {m} min after cooking, inside the 4-hour limit.',{opt:T(lab[r.id]),m:Math.round(r.wet)})).join(' '));}
+function whoPicker(ev,pk){const room=Math.max(0,pk.cap-pk.load),pick=whoTicked(ev),t=sum(pick.map(i=>ev.schools[i].n)),left=room-t;
+  const off=i=>!pick.includes(i)&&ev.schools[i].n>left,blocked=ev.schools.some((_,i)=>off(i));
+  return`<details class="whopick" open><summary>${T('If you fill to your cap: which schools? {t} of {r} places ticked.',{t:num(t),r:num(room)})}</summary><div class="row">${ev.schools.map((x,i)=>`<label class="chip ${pick.includes(i)?'on':''} ${off(i)?'dis':''}"><input type="checkbox" ${pick.includes(i)?'checked':''} ${off(i)?'disabled':''} onchange="A.whoPick(${i})"> ${x.name} · ${num(x.n)}${whoMal(ev,i)?` <span class="tag">${T('high malnutrition')}</span>`:''}</label>`).join('')}</div>${blocked?`<p class="mute hint">${T('Greyed-out schools have more children than the {n} places left under your cap.',{n:num(left)})}</p>`:''}</details>`;}
 const EVENT_TEXT={
   supplier:ev=>{return{title:T('Supplier failure: {kab}',{kab:KAB(region(ev.rid))}),body:T('A regional wholesaler has stopped delivering staples for about four weeks. Cooperatives can cover fresh produce only.'),
     opts:[['shelf',T('Serve the sealed emergency pack (biscuits + UHT milk) on affected days')],['spot',T('Buy on the spot market at whatever price it takes')],['skip',T('Stop service in the affected kitchens until supply resumes')]]};},
@@ -2514,10 +2525,10 @@ const EVENT_TEXT={
     opts:[['quick',T('Quick fix: throw away the day\'s food and deep-clean the kitchen tonight. Service resumes tomorrow, at no cost; nothing about how the kitchen cooks or delivers changes.')],
       ['corrective',T('Corrective plan: cook one batch per run and retrain the staff. Costs {c} a year for retraining, plus {p} a portion for the extra batches, and lowers incident risk (×{m}). A repeat incident with the same cause suspends the kitchen for a semester either way.',{c:fmtRp(P('COST_CORRECTIVE_KITCHEN')).replace(/ /g,'\u00a0'),p:rpFull(P('COST_STAGGER_PORTION')),m:dec(P('CORRECTIVE_MULT'),1)})]]}),
   whoeats:ev=>{const w=G.world,pk=playerKitchen(),weak=weakestOpen(ev.from),wn=weak?NEIGHBOURS.find(n=>n.kitchen===weak.id):null,tot=sum(ev.schools.map(x=>x.n));
-    const wname=weak?`${weak.id} (${npcName({hon:wn.hon,name:wn.head})})`:T('no open kitchen: they go unfed'),pick=whoTake(ev,'cap',pk),picked=sum(pick.map(i=>ev.schools[i].n));
+    const wname=weak?`${weak.id} (${npcName({hon:wn.hon,name:wn.head})})`:T('no open kitchen: they go unfed'),pick=whoTicked(ev),picked=sum(pick.map(i=>ev.schools[i].n));
     return{title:T('Who eats? {k} is suspended',{k:ev.from}),get body(){return npcMsg(npcName(CAST.coordinator),T(CAST.coordinator.role),T(ev.sweep?'{who}, the regulator has suspended {k} in an enforcement sweep: it has no hygiene certificate. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?':'{who}, the regulator has suspended {k} after an incident. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?',{who:youName(),k:ev.from,n:num(tot),s:ev.schools.length}))+whoByLevel(ev,pk,weak)+whoPicker(ev,pk);},
     opts:[['all',T('Take everyone: all {n} children. Your kitchen goes over its cap of {cap}; the coordinator files a written exception in your name, {who}.',{n:num(tot),cap:num(pk.cap),who:youName()})],
-      ['cap',T('Fill to your cap: the schools ticked below, {t} children. The other {r} go to {weak}.',{t:num(picked),r:num(tot-picked),weak:wname})],
+      ['cap',T('Fill to your cap: the schools ticked below, {t} children. The other {r} go to {weak}.',{t:num(picked),r:num(tot-picked),weak:wname}),pick.length?'':ev.schools.some(x=>x.n<=Math.max(0,pk.cap-pk.load))?T('Tick at least one school below first.'):T('No school fits in the {n} places left under your cap.',{n:num(Math.max(0,pk.cap-pk.load))})],
       ['hold',T('Hold: take none. All {n} children go to {weak}.',{n:num(tot),weak:wname})]]};},
 };
 function eventMaps(ev){
@@ -2528,7 +2539,7 @@ function eventMaps(ev){
   if(!rids.length)return'';
   return`<div class="maps">${rids.map(rid=>`<div><h4 class="maph">${KAB(region(rid))}</h4>${regencyMap(rid,{ks:currentKs(rid,hl,inc)})}</div>`).join('')}</div>${mapLegend(true)}`;
 }
-function eventView(c){const ev=c.queue[0],t=EVENT_TEXT[ev.type](ev);return`<div class="card event fade ev-${ev.type}">${eventArt(ev)}<p class="mute">${periodLabel(c.y)} · ${T(c.stage==='pre'?'during the semester':'end of the semester')}</p><h2>${t.title}</h2><div>${t.body}</div>${eventMaps(ev)}<div class="opts" style="margin-top:12px">${t.opts.map(([id,l])=>{const k=ev.type==='incident'?l.indexOf('. '):-1;return`<div class="opt" onclick="A.choose('${id}')">${k>0?`<h4>${l.slice(0,k+1)}</h4><p>${l.slice(k+2)}</p>`:`<h4>${l}</h4>`}</div>`;}).join('')}</div></div>`;}
+function eventView(c){const ev=c.queue[0],t=EVENT_TEXT[ev.type](ev);return`<div class="card event fade ev-${ev.type}">${eventArt(ev)}<p class="mute">${periodLabel(c.y)} · ${T(c.stage==='pre'?'during the semester':'end of the semester')}</p><h2>${t.title}</h2><div>${t.body}</div>${eventMaps(ev)}<div class="opts" style="margin-top:12px">${t.opts.map(([id,l,off])=>{if(off)return`<div class="opt dis" aria-disabled="true"><h4>${l}</h4><p>${off}</p></div>`;const k=ev.type==='incident'?l.indexOf('. '):-1;return`<div class="opt" onclick="A.choose('${id}')">${k>0?`<h4>${l.slice(0,k+1)}</h4><p>${l.slice(k+2)}</p>`:`<h4>${l}</h4>`}</div>`;}).join('')}</div></div>`;}
 
 function pairChart(){
   const R=G.results.filter(Boolean);const W=640,H=230,px=44,py=18;const xs=i=>px+i*(W-2*px)/Math.max(1,NP()-1),ys=v=>py+(100-v)*(H-2*py)/100;
@@ -2660,7 +2671,7 @@ const A={
   setDec(path,v){if(viewing())return;setPath(G.dec,path,v);render();},
   setDraft(path,v){if(viewing())return;setPath(G.draft,path,v);render();},
   whoPick(i){const c=G.ctx,ev=c&&c.queue[0];if(viewing()||!ev||ev.type!=='whoeats')return;const pk=playerKitchen(),room=Math.max(0,pk.cap-pk.load);
-    let pick=ev.pick&&ev.pick.length?ev.pick.slice():whoTake(ev,'cap',pk);if(pick.includes(i))pick=pick.filter(x=>x!==i);else if(sum(pick.map(j=>ev.schools[j].n))+ev.schools[i].n<=room)pick.push(i);
+    let pick=whoTicked(ev);if(pick.includes(i))pick=pick.filter(x=>x!==i);else if(sum(pick.map(j=>ev.schools[j].n))+ev.schools[i].n<=room)pick.push(i);
     ev.pick=pick.length?pick:[-1];if(G.anim&&!G.anim.finished)showOverlay();else render();},
   pickRun(i){G.ui.activeRun=i;render();},
   /* Assigning a meal moves the cursor to the next school day. */
@@ -2672,20 +2683,20 @@ const A={
   simToggle(){const a=G.anim;if(!a)return;a.playing=!a.playing;if(a.dom&&a.dom.play)a.dom.play.textContent=playLabel(a.playing);},
   simSpeed(v){if(!G.anim)return;G.anim.speed=v;document.querySelectorAll('.simctl .seg button').forEach(b=>b.classList.toggle('on',b.textContent===v+'×'));},
   simSkip(){const a=G.anim;if(!a||a.blocked)return;advanceDays(P('PERIOD_DAYS'));drawSim();},
-  simChoose(id){const a=G.anim,c=G.ctx,wasPre=c.stage==='pre',ev=c.queue[0];
+  simChoose(id){const a=G.anim,c=G.ctx,wasPre=c.stage==='pre',ev=c.queue[0];if(whoUnticked(ev,id))return;
     resolveEvent(id);
     if(wasPre){a.preIdx++;applySimEffect(ev,id);toast(`${T('Day {d}',{d:Math.round(a.day)})} · ${EVENT_TEXT[ev.type](ev).title}: ${choiceLabel(ev,id)}.`,'info');
       a.blocked=false;a.dom.ovl.hidden=true;if(c.stage!=='pre'&&!a.incs)assignIncidentDays();}
     else showOverlay();},
   simDone(){const a=G.anim;a.finished=true;a.loop=false;G.cuPending=true;render();},
-  choose(id){if(viewing())return;resolveEvent(id);render();},
+  choose(id){if(viewing()||whoUnticked(G.ctx&&G.ctx.queue[0],id))return;resolveEvent(id);render();},
   toggleDims(){G.showDims=!G.showDims;render();},
   restart(force){if(force||typeof confirm==='undefined'||confirm(T('Restart from the brief? This run will be lost.'))){if(G.anim)G.anim.loop=false;wuStop();resetGame();levelPrefill();render();}},
   nextChapter(){if(viewing()||!nextCh(G.chapter))return;const n=G.chapter;G.chTimes[n]=Object.assign(G.chTimes[n]||{},{end:Date.now()});chapterCarry(n);startChapter(nextCh(n));},
   /* Stage 1: run count, starting the morning, the run controls */
   wuPol(path,v){if(viewing())return;setPath(G.wu,path,v);render();},
   c3Runs(v){if(viewing())return;G.wu.plan.runs=v;render();},
-  c3Run(){if(viewing()||morningOps(G.wu.plan).overCeiling)return;G.wu.res=morningOps(G.wu.plan);wuStart(c3End(G.wu.res)*C3_MS_PER_MIN);G.phase++;render();},
+  c3Run(){if(viewing()||!c3Ready(G.wu.plan)||morningOps(G.wu.plan).overCeiling)return;G.wu.res=morningOps(G.wu.plan);wuStart(c3End(G.wu.res)*C3_MS_PER_MIN);G.phase++;render();},
   wuToggle(){const a=G.wu&&G.wu.anim;if(!a)return;a.playing=!a.playing;const b=$('wu-play');if(b)b.textContent=playLabel(a.playing);},
   wuSpeed(v){const a=G.wu&&G.wu.anim;if(!a)return;a.speed=v;document.querySelectorAll('#wuroot .simctl .seg button').forEach(b=>b.classList.toggle('on',b.textContent===v+'×'));},
   wuSkip(){const a=G.wu&&G.wu.anim;if(!a||a.done||a.blocked)return;if(a.stopAt!=null){a.t=a.stopAt;a.stopAt=null;a.blocked=true;a.loop=false;wuPaint();wuEvent();return;}a.t=a.dur;a.done=true;if(!a.loop){wuPaint();wuEnd();}},
@@ -2988,6 +2999,12 @@ const I18N={
 "Run {n} broke the 4-hour rule: {c} children ate {m} minutes after cooking ended, past the {l}-minute limit.":{id:"Pengantaran {n} melanggar aturan 4 jam: {c} anak makan {m} menit setelah memasak selesai, melewati batas {l} menit."},
 "In a warehouse, a buffer of extra stock absorbs surprises. Cooked food cannot be buffered: every portion's four-hour clock starts when cooking ends.":{id:"Di gudang, stok penyangga menyerap kejutan. Makanan matang tidak bisa disangga: waktu empat jam setiap porsi mulai berjalan saat memasak selesai."},
 "Meal on run {n}":{id:"Menu pada pengantaran {n}"},
+"Choose a meal":{id:"Pilih menu"},
+"Tick at least one school below first.":{id:"Centang dulu setidaknya satu sekolah di bawah."},
+"No school fits in the {n} places left under your cap.":{id:"Tidak ada sekolah yang muat dalam {n} tempat yang tersisa di bawah kapasitas Anda."},
+"Tick schools below to see this option.":{id:"Centang sekolah di bawah untuk melihat pilihan ini."},
+"Greyed-out schools have more children than the {n} places left under your cap.":{id:"Sekolah yang berwarna abu-abu punya lebih banyak anak daripada {n} tempat yang tersisa di bawah kapasitas Anda."},
+"Choose how many runs go out and a meal for every run to start the morning.":{id:"Pilih berapa pengantaran yang berangkat dan menu untuk setiap pengantaran untuk memulai pagi."},
 "past the 4-hour limit":{id:"melewati batas 4 jam"},
 "Runs this morning":{id:"Pengantaran pagi ini"},
 "Children":{id:"Anak"},
