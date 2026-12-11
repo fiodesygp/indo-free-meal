@@ -170,6 +170,26 @@ const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0,notes=0;
       if(after.note!==T('Ledger after {p}',{p:periodLabel(y)}))fail.push(k+', Semester '+y+': after the run the header note is "'+after.note+'"');
       if(!after.cu.includes(String(L.delivered)))fail.push(k+', Semester '+y+': after the run the header does not show the ledger of this semester');}}
   return{fail,steps,popups};})()`;
+// 8. Player-facing text: the whole flow in both languages (entry, every plan, run, popup, note and results page,
+//    the debrief), with no "NaN" or "undefined" in the header, nav or page; and at the end of each semester the run's
+//    "Spent so far" equals the Kitchen finances costs.
+const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));
+  for(const l of['en','id']){A.setLang(l);
+    const chk=at=>{pages++;const t=['app','hdr','nav'].map(id=>(document.getElementById(id)||{}).innerText||'').join(' ');const m=t.match(/.{0,40}(NaN|undefined).{0,40}/);if(m)bad.push(l+', '+at+': "'+m[0].replace(/\\s+/g,' ')+'"');};
+    G.carry={};G.chTimes={};startChapter(0);chk('intro');A.go();chk('calibration');
+    for(let i=0;i<CALIB.length;i++){A.calibAnswer(0);chk('calibration '+(i+1));}
+    A.go();chk('mission');A.startMbg();
+    for(let g=0;g<400;g++){const p=PHASES[G.phase][0],y=G.phase-YEAR_PHASE0;chk(p+(p==='year'?' S'+y:''));if(p==='debrief')break;
+      if(p==='setup3'){A.launch();continue;}
+      if(p==='year'){if(G.draft&&!(G.ctx&&G.ctx.y===y)){A.commitPlan();continue;}const a=G.anim;
+        if(a&&!a.finished){if(a.pending.length){A.simAck(a.pending[0].id);continue;}const q=G.ctx.queue[0];
+          if(a.blocked&&q){if(q.type==='whoeats'){q.schools.forEach((_,i)=>A.whoPick(i));A.simChoose(whoTicked(q).length?'cap':'hold');}else A.simChoose(EVENT_TEXT[q.type](q).opts[0][0]);continue;}
+          if(a.done){const L=G.ctx.ledger;if(L&&Math.round(a.spent)!==Math.round(L.costTotal))bad.push(l+', S'+y+': Spent so far '+Math.round(a.spent)+' vs Kitchen finances costs '+Math.round(L.costTotal));A.simDone();continue;}
+          A.simSkip();await sl(5);continue;}
+        A.go();continue;}
+      A.go();}
+    if(PHASES[G.phase][0]!=='debrief')bad.push(l+': the walk did not reach the debrief');}
+  return{bad,pages};})()`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9500 + Math.floor(Math.random() * 400);
 const prof = mkdtempSync(join(tmpdir(), 'mbg-test-'));
@@ -209,8 +229,9 @@ try {
   }
   // 7. Header ledger on the Run screen.
   await load(); const hdr = await evalPage(HDR); fail.push(...hdr.fail);
+  await load(); const txt = await evalPage(TXT); fail.push(...txt.bad);
   fail.push(...errors.map(e => 'page error: ' + e));
   if (fail.length) { console.error('FAIL\n- ' + fail.join('\n- ')); }
-  else { console.log(`PASS: ${scenarios} scenarios identical at all three levels with no level reads; ${forecasts} forecasts per level identical, no level reads, no seed, no Math.random, decisions unchanged; played through the plan page at all three levels with the level gating on: identical results, no engine level reads, unlocks fixed by level whatever the incidents (beginner safety open by semester: ${Object.entries(opened).map(([k, v]) => k + ' ' + v).join(', ')}); every trap gives the identical run cold and after ${Object.keys(WARM).length} warm-ups; the finance forecast matches the engine's cost lines in all ${fin.planned} trap semesters, and its income, costs and net in the ${fin.calm} with no disruption; on the Run screen the header kept the previous semester's ledger at all ${hdr.steps} steps before each run finished (${hdr.popups} event popups).`); code = 0; }
+  else { console.log(`PASS: ${scenarios} scenarios identical at all three levels with no level reads; ${forecasts} forecasts per level identical, no level reads, no seed, no Math.random, decisions unchanged; played through the plan page at all three levels with the level gating on: identical results, no engine level reads, unlocks fixed by level whatever the incidents (beginner safety open by semester: ${Object.entries(opened).map(([k, v]) => k + ' ' + v).join(', ')}); every trap gives the identical run cold and after ${Object.keys(WARM).length} warm-ups; the finance forecast matches the engine's cost lines in all ${fin.planned} trap semesters, and its income, costs and net in the ${fin.calm} with no disruption; on the Run screen the header kept the previous semester's ledger at all ${hdr.steps} steps before each run finished (${hdr.popups} event popups); no NaN or undefined on ${txt.pages} page views in EN and BI, and the run's Spent so far matched the Kitchen finances costs every semester.`); code = 0; }
 } catch (e) { console.error('FAIL: ' + e.message); }
 finally { try { ws && ws.close(); } catch {} chrome.kill(); await sleep(300); try { rmSync(prof, { recursive: true, force: true }); } catch {} process.exit(code); }

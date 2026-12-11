@@ -2204,6 +2204,9 @@ function menuPhoto(mid,aid,cls){const p=MENU_PHOTOS[mid];
    resolved the engine has the whole year, and its incidents are shown on display days drawn after that point.
    The engine itself is annual: display days are cosmetic, and the debrief numbers do not depend on them. */
 const SIM={DAYS_PER_SEC:8,VAN_PERIOD:1700};
+/* What Ratna's kitchen has spent this semester: the same cost lines as the Kitchen finances panel (her kitchen's
+   costs, the batch-per-run cost and a price spike she absorbs), so the run's readout and the panel always agree. */
+const kitchenSpend=c=>sum(Object.values(c.kcost||{}))+(c.batchCost||0)+(c.eventCost||0);
 /* Indonesian school year: semester 1 runs July to December, semester 2 January to June. */
 function monthsFor(p){const s=semOf(p),f=new Intl.DateTimeFormat(LOCALE[LANG],{month:'short'});return[0,1,2,3,4,5].map(i=>f.format(new Date(2026,(s===1?6:0)+i,1)));}
 function newAnim(c){
@@ -2222,7 +2225,7 @@ function simView(c){
 <div class="hud">
 <div class="hday"><small>${T('School day')}</small><span class="dayrow"><b id="h-day">0</b><svg viewBox="0 0 40 40" width="34" height="34" class="dial" aria-hidden="true"><circle cx="20" cy="20" r="17"/><line id="h-hand" x1="20" y1="20" x2="20" y2="7"/><circle cx="20" cy="20" r="2.4" class="hub"/></svg></span><small><span id="h-time">${hhmm(P('COOK_START_MIN'))}</span> · ${T('of {n}',{n:P('PERIOD_DAYS')})}</small></div>
 <div id="h-servedbox"><small>${T('Meals served')}</small><b id="h-served">0</b><small>${T('to schoolchildren')}</small></div>
-<div><small>${T('Spent')}</small><b id="h-spent">Rp0</b><div class="minibar"><i id="h-spentbar"></i></div><small>${T('of {n}',{n:fmtRp(c.A)})}</small></div>
+<div><small>${T('Spent so far')}</small><b id="h-spent">Rp0</b><small>${T('your kitchen\'s costs')}</small></div>
 <div id="h-illbox"><small>${T('Children ill')}</small><b id="h-ill">0</b><small id="h-inc">${T('no incidents')}</small></div>
 <div><small>${T('Kitchens open')}</small><b>${open}</b><small>${T('of {n} planned',{n:w.kitchens.length})}</small></div>
 </div>
@@ -2241,7 +2244,7 @@ function mountSim(){
       for(let v=0;v<nv;v++){html+='<g class="van"><rect class="b" x="-5" y="-3" width="7" height="6" rx="1"/><rect class="c" x="2" y="-2.4" width="3.4" height="4.8" rx="1"/><circle class="w" cx="-3" cy="3.2" r="1.3"/><circle class="w" cx="2.6" cy="3.2" r="1.3"/></g>';list.push({rid,kid:k.id,kx:X(site.x),ky:X(site.y),tg,v,nv,phase:v/nv,lastCyc:-1});}});
     gEl.innerHTML=html;const els=gEl.querySelectorAll('.van');list.forEach((o,i)=>{o.el=els[i];o.fx=gEl;a.vans.push(o);});
   }
-  a.dom={banner:$('sim-banner'),hand:$('h-hand'),time:$('h-time'),servedbox:$('h-servedbox'),bar:$('sim-bar'),day:$('h-day'),served:$('h-served'),spent:$('h-spent'),spentbar:$('h-spentbar'),ill:$('h-ill'),inc:$('h-inc'),illbox:$('h-illbox'),toasts:$('toasts'),ovl:$('ovl'),play:$('sim-play')};
+  a.dom={banner:$('sim-banner'),hand:$('h-hand'),time:$('h-time'),servedbox:$('h-servedbox'),bar:$('sim-bar'),day:$('h-day'),served:$('h-served'),spent:$('h-spent'),ill:$('h-ill'),inc:$('h-inc'),illbox:$('h-illbox'),toasts:$('toasts'),ovl:$('ovl'),play:$('sim-play')};
   if(a.incs)a.incs.slice(0,a.incIdx).forEach(i=>markIncident(i,false));
   if(a.wx){a.wx.filter(e=>e.on).forEach(e=>e.kids.forEach(k=>markBlocked(k,e.type)));drawWeatherLayers();}
   if(!a.started){a.started=true;banner(periodLabel(c.y),T('Ready… go!'),1700);a.hold=performance.now()+1500;}
@@ -2289,14 +2292,14 @@ function advanceDays(dd){
   if(a.notes)target=Math.min(target,...a.notes.filter(n=>n.show&&!n.fired).map(n=>Math.max(n.day,a.day)));  // stop at the next note
   const step=Math.max(0,target-a.day);
   const servedRate=c.served!=null?c.served/D:c.plannedServed;
-  const spendRate=(c.foodSpend!=null?c.foodSpend+c.opsSpend+c.eventCost:c.plannedCost)/D+c.oversight/D;
+  const spendRate=kitchenSpend(c)/D;  // Ratna's own costs, as in the Kitchen finances panel
   a.served+=servedRate*step;a.spent+=spendRate*step;a.day=target;
   if(a.notes)for(const n of a.notes)if(n.src==='chain'&&!n.fired&&a.day>=n.day)notify(n.key,n.html,n.kind);
   if(a.incs)while(a.incIdx<a.incs.length&&a.incs[a.incIdx].day<=a.day){fireIncident(a.incs[a.incIdx],a.incIdx);a.incIdx++;}
   stepWeather();
   if(a.notes)for(const n of a.notes)if(n.show&&!n.fired&&n.day<a.day-1)n.fired=true;  // guard: a note that cannot fire never stalls the run
   if(c.stage==='pre'&&a.preIdx<a.preDays.length&&a.day>=a.preDays[a.preIdx]){a.blocked=true;showOverlay();return;}
-  if(a.day>=D&&!a.done){a.done=true;a.blocked=true;a.served=c.served;a.spent=c.foodSpend+c.opsSpend+c.oversight+c.eventCost;showOverlay();}
+  if(a.day>=D&&!a.done){a.done=true;a.blocked=true;a.served=c.served;a.spent=kitchenSpend(c);showOverlay();}
 }
 /* Weather plays out on the map on its engine day: rain streaks, a flood wash, a landslide on one kitchen's route.
    The engine has already counted its effect on the semester; this shows when and where it happened. */
@@ -2388,9 +2391,8 @@ function fireIncident(inc,i){const a=G.anim;a.ill+=inc.victims;a.nInc++;markInci
   notify('inc:'+i,`${T('Day {d}',{d:Math.round(inc.day)})} · <b>${inc.kid}</b>, ${placeOf(inc.rid)}: <b>${T('{n} children ill',{n:num(inc.victims)})}</b>. ${T('{dow}, run {a} of {b} ({menu}).',{dow:dayName(inc.dow||0),a:inc.run,b:inc.nRuns,menu:menuName(inc.menu)})} ${incWindow(inc)}.${inc.chainIds.length?' '+T('This kitchen had taken redirected children.'):''}`,'bad');}
 function effectFor(rid,day,kid){const r={};for(const e of G.anim.effects)if(e.rid===rid&&(!e.kid||e.kid===kid)&&day>=e.from&&day<e.to)r[e.type]=true;return r;}
 function drawSim(){
-  const a=G.anim,d=a&&a.dom;if(!d||!d.bar)return;const D=P('PERIOD_DAYS'),A0=G.ctx.A;
+  const a=G.anim,d=a&&a.dom;if(!d||!d.bar)return;const D=P('PERIOD_DAYS');
   d.bar.style.width=(a.day/D*100)+'%';d.day.textContent=Math.min(D,Math.floor(a.day)+1);d.served.textContent=num(a.served);d.spent.textContent=fmtRp(a.spent);
-  d.spentbar.style.width=Math.min(100,a.spent/A0*100)+'%';d.spentbar.classList.toggle('over',a.spent>A0);
   d.ill.textContent=num(a.ill);d.inc.textContent=a.nInc?plural(a.nInc,'{n} incident','{n} incidents'):T('no incidents');
   const fr=a.day%1,mins=120+fr*720;if(d.hand){d.hand.setAttribute('transform',`rotate(${(mins/720*360).toFixed(1)} 20 20)`);d.time.textContent=hhmm(mins);}
   const bn=Math.floor(a.served/20000);if(bn!==a.bumpN){a.bumpN=bn;if(d.servedbox){d.servedbox.classList.remove('bump');void d.servedbox.offsetWidth;d.servedbox.classList.add('bump');}}
@@ -2517,7 +2519,7 @@ function resultsView(c,review){
   const chains=G.world.chains.filter(ch=>ch.year===y||ch.second.some(s=>s.y===y));
   const log=c.simLog&&c.simLog.length?`<details class="semlog"><summary>${plural(c.simLog.length,'{n} more event this semester: see the log','{n} more events this semester: see the log')}</summary><ul>${c.simLog.map(e=>`<li>${e.html}</li>`).join('')}</ul></details>`:'';
   return card(`<h2>${T('{p}: results',{p:periodLabel(y)})}</h2>${semesterMsgs(c)}${log}${pairChart()}
-<div class="kv" style="margin-top:10px"><div>${T('Children fed')} ${info('ledger')}<br><b ${cu(L.reach/100,'pct')}>${pct(L.reach/100)}</b> ${T('of target child-days')}</div><div>${T('Spent')}<br><b ${cu(L.spend,'rp')}>${fmtRp(L.spend)}</b></div><div>${T('Children ill')} ${info('hazard')}<br><b ${cu(L.victims,'int')}>${num(L.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div></div>
+<div class="kv" style="margin-top:10px"><div>${T('Children fed')} ${info('ledger')}<br><b ${cu(L.reach/100,'pct')}>${pct(L.reach/100)}</b> ${T('of target child-days')}</div><div>${T('Spent')}<br><b ${cu(L.costTotal,'rp')}>${fmtRp(L.costTotal)}</b> ${T('your kitchen\'s costs')}</div><div>${T('Children ill')} ${info('hazard')}<br><b ${cu(L.victims,'int')}>${num(L.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div></div>
 <h3>${T('Kitchen finances')}</h3>${financeTable({income:L.income,costs:L.costs,net:L.net,potential:L.potential})}<p class="mute hint">${T('In the area this semester: {m} meals missed, {i} children ill.',{m:num(L.missed),i:num(L.regionIll)})}</p>${c.request?`<p>${T(c.request.rest?'{from} was suspended: you took {t} of its {n} children; {r} went to {to}.':'{from} was suspended: you took all {n} of its children.',{from:c.request.from,t:num(c.request.taken),n:num(c.request.total),r:num(c.request.rest),to:c.request.to||T('no open kitchen')})}</p>`:''}${weatherSummary(c)}${c.events.length?`<h3>${T('Events this semester')}</h3><div class="evlist">${c.events.map(e=>`<div class="evitem ${e.type}">${eventArt(e,'sm')}<div><b>${EVENT_TEXT[e.type](e).title}</b><br><span class="mute">${T('You chose')}: ${choiceLabel(e,e.choice)}</span></div></div>`).join('')}</div>`:''}
 ${c.incidents.length?`<h3>${T('Incidents this semester')} ${info('hazard')}</h3>${c.incidents.map(i=>incExplain(i,c)).join('')}`:''}
 ${chains.length?`<h3>${T('Redirect chains')} ${info('pooling')}</h3><p class="mute hint">${T('Trace each suspension to the kitchens that took its children.')}</p>${chains.map(chainHtml).join('')}`:''}
@@ -2962,6 +2964,8 @@ const I18N={
 "Progress":{id:"Kemajuan"},
 "Two Years":{id:"Dua Tahun"},
 "Choose a meal":{id:"Pilih menu"},
+"Spent so far":{id:"Terpakai sejauh ini"},
+"your kitchen's costs":{id:"biaya dapur Anda"},
 "Got it":{id:"Mengerti"},
 "{n} more event this semester: see the log":{id:"{n} kejadian lain semester ini: lihat log"},
 "{n} more events this semester: see the log":{id:"{n} kejadian lain semester ini: lihat log"},
