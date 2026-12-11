@@ -28,7 +28,7 @@
 :root{
   --green-brand:#00AA13;   /* sourced: Gojek green. Fills and graphics only: 3.1:1 on white fails Asphalt's own 4.5:1 text rule */
   --green-ink:#007D0E;     /* derived: brand green darkened to pass 4.5:1 (5.3:1) for text, links and white-on-green buttons */
-  --green-soft:#E6F6E8;--green-soft-2:#CDEFD1;  /* placeholder tints */
+  --green-soft:#E6F6E8;--green-soft-2:#CDEFD1;--bad-soft:#FCE1DC;  /* placeholder tints (bad-soft: the zone past λ on the meter) */
   --yellow-soft:#FFF6D6;--yellow-line:#F0C541;  /* placeholder: pastel yellow tint and its deeper step (border, glow, badge); ink and mute text pass AA on both */
   --bg:#F5F6F7;--panel:#FFFFFF;--ink:#1C1C1C;--mute:#5E6368;--line:#E3E6E8;  /* placeholder neutrals, all ≥4.5:1 where used as text */
   --accent:var(--green-ink);--del:var(--green-brand);--exp:#D9480F;--cost:#9A5B00;--warn:#9A5B00;--bad:#D3302F;--good:var(--green-ink);  /* placeholder status colours */
@@ -700,8 +700,12 @@ body{padding-left:0}
 .levelcard{background:var(--yellow-soft);border:2px solid var(--yellow-line);box-shadow:0 0 12px color-mix(in srgb,var(--yellow-line) 60%,transparent)}.levelcard h2{margin:var(--sp-1) 0 var(--sp-2)}
 /* Holding meter: one bar per run (minutes held), a tick at the meal's λ. */
 .hmeter{display:grid;gap:var(--sp-2);margin:var(--sp-3) 0}
-.hm-row{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) minmax(0,9em) minmax(0,13em);gap:var(--sp-3);align-items:center;font:var(--t-body-s)}
-.hm-state{display:flex;align-items:center;gap:var(--sp-2);font:var(--t-caption);font-weight:var(--w-demi)}.hm-state svg{flex:none}
+.hm-row{display:grid;grid-template-columns:minmax(0,5em) minmax(0,1fr) minmax(0,8.5em) minmax(0,17em);gap:var(--sp-3);align-items:center;font:var(--t-body-s);padding-top:var(--sp-2)}
+.hm-eat{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:18px;line-height:1;pointer-events:none}.hm-emo{flex:none;font-size:18px;line-height:1}
+.hm-subtitle{margin:0 0 var(--sp-2)}.hm-what{margin:0 0 var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-m);background:var(--yellow-soft);border:1px solid var(--yellow-line)}
+.hm-what summary{cursor:pointer;font:var(--t-title-xs)}.hm-what ul{list-style:none;margin:var(--sp-2) 0 0;padding:0}.hm-what li{margin:var(--sp-1) 0;font:var(--t-body-s)}
+.lg.hm-safez{background:var(--green-soft-2)}.lg.hm-pastz{background:var(--bad-soft)}
+.hm-state{display:flex;align-items:center;gap:var(--sp-2);font:var(--t-caption);font-weight:var(--w-demi)}
 .hm-state.hm-in{color:var(--green-ink)}.hm-state.hm-near{color:var(--warn)}.hm-state.hm-past{color:var(--bad)}.hm-lamline{margin:0 0 var(--sp-2)}
 .hm-track{position:relative;height:14px;background:var(--bg);border-radius:var(--r-pill)}
 .hm-bar{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-pill);background:var(--green-brand)}
@@ -1976,9 +1980,8 @@ function meterOn(){const ph=PHASES[shownPhase()][0];if(viewing())return false;
   if(G.chapter!==5)return false;
   if(ph==='year')return!!G.draft&&!(G.ctx&&G.ctx.y===G.phase-YEAR_PHASE0);
   return['kitchens','setup3'].includes(ph);}
-/* Meter state icons: a meal tray (two compartments) with a tick, a clock, or a warning mark. */
-const HM_TRAY='<rect x="2" y="10" width="16" height="9" rx="2.5"/><path d="M8 10v9M8 14.5h10"/>';
-const HM_ICON={'hm-in':HM_TRAY+'<path d="M15.5 5.5l2 2 4-4.5"/>','hm-near':HM_TRAY+'<circle cx="18.5" cy="5.5" r="4"/><path d="M18.5 3.5v2.2l1.4 1"/>','hm-past':HM_TRAY+'<path d="M18.5 1.5l4 7h-8z"/><path d="M18.5 4.2v1.8M18.5 7.4v.2"/>'};
+/* Meter state emoji: they show the food (a meal box), never people: safe, close call, too late. */
+const HM_EMOJI={'hm-in':'✅🍱','hm-near':'⏳🍱','hm-past':'🦠🍱'};
 const SLACK_HINT=15;  // minutes: below this, a run is close to spoiling (hints)
 /* Delta chips: show a change for ~1.5 s, then settle. good = which direction is better. */
 const dchip=(d,good,fmt,fresh)=>{if(!d||Math.round(d)===0)return'';const up=d>0;return` <span class="dchip ${up===(good>0)?'up':'down'} ${fresh?'fresh':''}">${up?'▲':'▼'}${fmt(Math.abs(d))}</span>`;};
@@ -1993,12 +1996,15 @@ function meterHtml(){
   /* Each run as the schools it feeds and when their children eat (display: the engine's hold for that run). */
   const schLine=r=>`<div class="hm-sch">${T('eats {t}',{t:eat(r)})} · ${(sch[r.i]||[]).map(x=>`${x.name} (${x.n<x.of?T('{a} of {b}',{a:num(x.n),b:num(x.of)}):num(x.n)})${x.mal?` <span class="tag">${T('high malnutrition')}</span>`:''}`).join(', ')}</div>`;
   const cls=r=>r.slack<0?'hm-past':r.slack<SLACK_HINT?'hm-near':'hm-in';
-  /* What the hold means for the food, at every level, from the engine's slack and S: an icon and a label, never colour
-     alone. */
-  const state=r=>{const c=cls(r),lab=c==='hm-past'?T('Past its safe window: {x}% at risk',{x:num(Math.round(100*(1-r.S)))}):c==='hm-near'?T('Nearly at its limit'):T('Still safe');
-    return`<span class="hm-state ${c}">${navSvg(HM_ICON[c],20)}<span>${lab}</span></span>`;};
+  /* What the hold means for the food, at every level, in one plain sentence from the engine's slack and S, with an
+     emoji: never colour alone. */
+  const state=r=>{const c=cls(r),lab=r.lam==null?T('no time limit'):c==='hm-past'?T('Too late: {y} min past the limit, {z}% of portions at risk.',{y:num(Math.round(-r.slack)),z:num(Math.round(100*(1-r.S)))}):c==='hm-near'?T('Close call: only {x} min before the food\'s limit.',{x:num(Math.round(r.slack))}):T('Still safe: eaten {x} min before the food\'s limit.',{x:num(Math.round(r.slack))});
+    return`<span class="hm-state ${c}"><span class="hm-emo" aria-hidden="true">${HM_EMOJI[c]}</span><span>${lab}</span></span>`;};
+  /* The track in two zones, safe up to λ and past it after; the bar is the hold, and the food emoji sits where the
+     children eat. */
+  const zones=r=>r.lam==null?'':`background:linear-gradient(to right,var(--green-soft-2) 0 ${X(r.lam)},var(--bad-soft) ${X(r.lam)} 100%)`;
   const note=r=>r.lam==null?T('no time limit'):r.slack>=0?T('{m} min to spare',{m:Math.round(r.slack)}):T('{m} min past λ · {p} at risk',{m:Math.round(-r.slack),p:pct(1-r.S)});
-  const bars=f.rows.map(r=>`<div class="hm-row ${cls(r)}"><span class="hm-l">${label(r)}</span><span class="hm-track"><i class="hm-bar" style="width:${X(r.hold)}"></i>${r.lam!=null?`<i class="hm-lam" style="left:${X(r.lam)}" title="λ ${Math.round(r.lam)} min"></i>`:''}</span><span class="hm-v">${num(r.hold)} ${T('min')}${r.lam!=null?` · λ ${num(r.lam)}`:''}${lv==='beginner'?`<small>${note(r)}</small>`:''}</span>${state(r)}</div>${schLine(r)}`).join('');
+  const bars=f.rows.map(r=>`<div class="hm-row ${cls(r)}"><span class="hm-l">${label(r)}</span><span class="hm-track" style="${zones(r)}"><i class="hm-bar" style="width:${X(r.hold)}"></i>${r.lam!=null?`<i class="hm-lam" style="left:${X(r.lam)}" title="λ ${Math.round(r.lam)} min"></i>`:''}<span class="hm-eat" style="left:${X(r.hold)}" aria-hidden="true">${HM_EMOJI[cls(r)].slice(-2)}</span></span><span class="hm-v">${num(r.hold)} ${T('min')}${r.lam!=null?` · λ ${num(r.lam)}`:''}${lv==='beginner'?`<small>${note(r)}</small>`:''}</span>${state(r)}</div>${schLine(r)}`).join('');
   const worst=f.rows.reduce((a,r)=>r.slack<a.slack?r:a);
   const food=r=>{const m=/\(([^)]+)\)/.exec(r.comp.name);return m?m[1]:compName(r.comp);};  // the dish's local name, as in "opor ayam"
   const why=lv==='beginner'&&worst.lam!=null?`<p class="hm-why">${T('{run}: {food} held {h} min vs λ {l} → {p} of portions at risk.',{run:label(worst),food:food(worst),h:num(worst.hold),l:num(worst.lam),p:pct(1-worst.S)})}</p>`:'';
@@ -2009,7 +2015,16 @@ function meterHtml(){
   const hintTxt=tight?`${tight.slack>=0?T('{run} has {m} min of slack before {food} starts to spoil.',{run:label(tight),m:Math.round(tight.slack),food:food(tight)}):T('{run} is held {m} min past λ for {food}.',{run:label(tight),m:Math.round(-tight.slack),food:food(tight)})} ${T('To buy time: give that day a sturdier meal, cook again before each run, or let the nearest schools eat last.')}`:'';
   const hint=!tight||lv==='advanced'?'':lv==='beginner'?`<div class="note hm-hint"><b>${T('Hint')}</b> ${hintTxt}</div>`:`<details class="hm-hint"><summary>${T('Show a hint')}</summary><p>${hintTxt}</p></details>`;
   const sub=T('Your kitchen on {day}, against the λ of that day\'s meal.',{day:dayName(f.day)});
-  return card(`<p class="eyebrow">${T('Forecast')}</p><h3>${T('Holding meter')} ${info('holding')}</h3><p class="mute hint">${sub}</p><div class="hmeter">${bars}</div><div class="legend"><span><i class="lg hm-in"></i>${T('held, within λ')}</span><span><i class="lg hm-near"></i>${T('under {m} min to spare',{m:SLACK_HINT})}</span><span><i class="lg hm-past"></i>${T('past λ')}</span><span><i class="lg hm-lamk"></i>λ</span></div><p class="mute hint hm-lamline">${T('λ is how long this meal stays safe at room temperature. After that, bacteria grow fast.')}</p>${chips}${why}${hint}${formula}`,'hmcard');
+  /* "What is this?": open the first time the meter is seen (on that page), collapsed after that unless the player
+     opens it. The cooking end comes from COOK_END(); the examples and their λ from the menu data. */
+  const here=G.chapter+':'+G.phase;if(!G.carry.meterFirst)G.carry.meterFirst=here;
+  const open=ui.mwOpen!=null?ui.mwOpen:G.carry.meterFirst===here;
+  const ex=id=>({name:menuName(id).split(' · ')[0],lam:num(bindingComp(id,'none').lam)}),dry=ex('M1'),wet=ex('M2');
+  const what=`<details class="hm-what" ${open?'open':''} ontoggle="G.ui.mwOpen=this.open"><summary>${T('What is this?')}</summary><ul>
+<li><span aria-hidden="true">🍱</span> ${T('Your cooks finish at {t}. Each van run leaves later, so the food on the last run waits the longest.',{t:hhmm(COOK_END())})}</li>
+<li><span aria-hidden="true">⏳</span> ${T('Every meal has a safe window (λ). Fried, dry food lasts longer ({dry}: {a} min); wet or coconut dishes spoil faster ({wet}: {b} min).',{dry:dry.name,a:dry.lam,wet:wet.name,b:wet.lam})}</li>
+<li><span aria-hidden="true">🦠</span> ${T('If children eat after the safe window, some portions may make them ill.')}</li></ul></details>`;
+  return card(`<p class="eyebrow">${T('Forecast')}</p><h3>${T('Is the food still safe when children eat it?')} ${info('holding')}</h3><p class="hm-subtitle">${T('Cooked food left at room temperature stays safe only for a while. The longer it waits, the more germs grow.')}</p>${what}<p class="mute hint">${sub}</p><div class="hmeter">${bars}</div><div class="legend"><span><i class="lg hm-safez"></i>${T('safe zone (before λ)')}</span><span><i class="lg hm-pastz"></i>${T('past the limit')}</span><span><i class="lg hm-lamk"></i>λ</span><span><span aria-hidden="true">🍱</span> ${T('when children eat')}</span></div><p class="mute hint hm-lamline">${T('λ is how long this meal stays safe at room temperature. After that, bacteria grow fast.')}</p>${chips}${why}${hint}${formula}`,'hmcard');
 }
 /* Ledger weighting by level: pages that touch only some pairs. Beginner collapses the others, Intermediate dims them. */
 const PAGE_PAIRS={kitchens:['exposure']};  // the vehicles move runs, risk and costs, not reach or nutrition
@@ -2853,8 +2868,6 @@ const I18N={
 "no time limit":{id:"tanpa batas waktu"},
 "{m} min to spare":{id:"sisa {m} menit"},
 "{m} min past λ · {p} at risk":{id:"lewat {m} menit dari λ · {p} berisiko"},
-"held, within λ":{id:"waktu tunggu, masih dalam λ"},
-"under {m} min to spare":{id:"sisa kurang dari {m} menit"},
 "past λ":{id:"lewat λ"},
 "Tightest slack":{id:"Sisa waktu tersempit"},
 "a day":{id:"per hari"},
@@ -2870,9 +2883,19 @@ const I18N={
 "Progress":{id:"Kemajuan"},
 "Two Years":{id:"Dua Tahun"},
 "Choose a meal":{id:"Pilih menu"},
+"Is the food still safe when children eat it?":{id:"Apakah makanan masih aman saat dimakan anak?"},
+"Cooked food left at room temperature stays safe only for a while. The longer it waits, the more germs grow.":{id:"Makanan matang di suhu ruang hanya aman untuk sementara. Makin lama menunggu, makin banyak kuman tumbuh."},
+"What is this?":{id:"Apa ini?"},
+"Your cooks finish at {t}. Each van run leaves later, so the food on the last run waits the longest.":{id:"Juru masak Anda selesai pukul {t}. Setiap pengantaran berangkat lebih lambat, jadi makanan di pengantaran terakhir menunggu paling lama."},
+"Every meal has a safe window (λ). Fried, dry food lasts longer ({dry}: {a} min); wet or coconut dishes spoil faster ({wet}: {b} min).":{id:"Setiap menu punya batas aman (λ). Makanan goreng dan kering lebih tahan ({dry}: {a} menit); masakan berkuah atau bersantan lebih cepat basi ({wet}: {b} menit)."},
+"If children eat after the safe window, some portions may make them ill.":{id:"Jika anak makan setelah batas aman lewat, sebagian porsi bisa membuat mereka sakit."},
+"Still safe: eaten {x} min before the food's limit.":{id:"Masih aman: dimakan {x} menit sebelum batasnya."},
+"Close call: only {x} min before the food's limit.":{id:"Nyaris: hanya {x} menit sebelum batasnya."},
+"Too late: {y} min past the limit, {z}% of portions at risk.":{id:"Terlambat: lewat {y} menit dari batas, {z}% porsi berisiko."},
+"safe zone (before λ)":{id:"zona aman (sebelum λ)"},
+"past the limit":{id:"lewat batas"},
+"when children eat":{id:"saat anak makan"},
 "Still safe":{id:"Masih aman"},
-"Nearly at its limit":{id:"Hampir lewat batas"},
-"Past its safe window: {x}% at risk":{id:"Lewat batas aman: {x}% berisiko"},
 "λ is how long this meal stays safe at room temperature. After that, bacteria grow fast.":{id:"λ adalah berapa lama menu ini tetap aman di suhu ruang. Setelah itu, bakteri tumbuh cepat."},
 "{menu}, {cost} a portion":{id:"{menu}, {cost} per porsi"},
 "{day}: {menu}":{id:"{day}: {menu}"},
