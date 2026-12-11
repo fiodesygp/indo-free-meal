@@ -2663,6 +2663,8 @@ function xplVars(){const reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
     start:hhmm(P('COOK_START_MIN')),first:hhmm(Math.round(personaFirstArrival()/5)*5)};}
 const xplText=i=>T(XPL_SCENES[i],xplVars());
 const XPL={i:-1,playing:false,muted:false,timer:null,safety:null,utter:null,tok:0,voice:{}};  // voice: the one chosen per language
+/* Ratna's look, from the designer's companion case slide; used wherever she is drawn (the intro). */
+const RATNA_LOOK={hijab:'#2F6F73',skin:'#C68E63',jacket:'#1B6E3F',apron:'#F7F4EC',print:'#237345',board:'#B8733A'};
 function xplArt(i){
   const ground='<rect x="0" y="292" width="640" height="68" fill="#E6EFE3"/>';
   if(i===0){const M=INDO_MAP,land=M.regions.map(r=>`<path d="${r.d}"/>`).join('');
@@ -2674,8 +2676,9 @@ function xplArt(i){
 <path d="M170 300V170l150-70 150 70v130z" fill="#F2F4F5"/><rect x="290" y="220" width="60" height="80" fill="#FFD27A"/><rect x="200" y="190" width="60" height="44" fill="#FFD27A"/><rect x="380" y="190" width="60" height="44" fill="#FFD27A"/><text x="320" y="160" text-anchor="middle" font-size="20" font-weight="700" fill="#007D0E" font-family="var(--font-display)">SPPG</text>
 ${[0,1,2].map(k=>`<path class="xsteam" style="animation-delay:${k*.5}s" d="M${290+k*30} 96q10-14 0-28q-10-14 0-28" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`).join('')}
 <g class="xrise" style="animation-delay:1.2s"><rect x="470" y="226" width="140" height="60" rx="12" fill="#00AA13"/><text x="540" y="262" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" font-family="var(--font-display)" class="xcount" data-to="${P('CAP_STD')}">0</text><text x="540" y="280" text-anchor="middle" font-size="12" fill="#E2F4E4" font-family="var(--font)">${esc(T('portions'))}</text></g><text x="40" y="44" font-size="22" fill="#F6E7B0" font-family="var(--font-display)" font-weight="700">${hhmm(P('COOK_START_MIN'))}</text>`;
-  /* Ratna (invented, O4): a kitchen head in her thirties at the loading bay before the first run, in a cook's jacket,
-     apron and hairnet, with the dispatch sheet; stacked meal trays on a trolley and the van behind her. */
+  /* Ratna (invented, O4) at the loading bay before the first run, as on the companion case slide (RATNA_LOOK): teal
+     hijab, dark green jacket over a cream SPPG apron, the dispatch sheet on an orange-brown clipboard; flat shapes, no
+     outlines on her; stacked meal trays on a trolley and the van behind her. */
   if(i===3){const tray=(x,y,k)=>`<g class="xpop" style="animation-delay:${.3+k*.15}s"><rect x="${x}" y="${y}" width="74" height="13" rx="4" fill="#D9DEE2" stroke="#1C1C1C" stroke-width="1.5"/><path d="M${x+8} ${y+4}h18M${x+32} ${y+4}h14M${x+52} ${y+4}h14" stroke="#9AA3A9" stroke-width="2" stroke-linecap="round"/></g>`;
     return`<rect width="640" height="360" fill="#EAF6FB"/><rect x="0" y="70" width="640" height="222" fill="#F2F4F5"/><path d="M0 70h640" stroke="#C9CED2" stroke-width="3"/>
 <rect x="28" y="96" width="210" height="196" rx="4" fill="#E6EFE3" stroke="#9AA3A9" stroke-width="2"/>${[0,1,2,3,4,5,6,7,8,9].map(k=>`<path d="M30 ${114+k*18}h206" stroke="#C9CED2" stroke-width="2"/>`).join('')}<rect x="420" y="96" width="196" height="38" rx="8" fill="#fff" stroke="#C9CED2" stroke-width="2"/><text x="518" y="121" text-anchor="middle" font-size="16" font-weight="700" fill="#007D0E" font-family="var(--font-display)">${esc(PLAYER_KITCHEN)}</text>
@@ -2683,20 +2686,21 @@ ${ground}
 <g class="xrise" style="animation-delay:.2s" transform="translate(440 178)"><rect x="0" y="0" width="150" height="86" rx="10" fill="#f2b705" stroke="#1C1C1C" stroke-width="2.5"/><path d="M150 26h22l20 26v34h-42z" fill="#f2b705" stroke="#1C1C1C" stroke-width="2.5"/><path d="M156 32h14l14 20h-28z" fill="#fff7d6" stroke="#1C1C1C" stroke-width="2"/><rect x="14" y="20" width="84" height="26" rx="6" fill="#fff" opacity=".9"/><text x="56" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#007D0E" font-family="var(--font-display)">MBG</text><circle cx="36" cy="92" r="15" fill="#1C1C1C"/><circle cx="36" cy="92" r="6" fill="#C9CED2"/><circle cx="160" cy="92" r="15" fill="#1C1C1C"/><circle cx="160" cy="92" r="6" fill="#C9CED2"/></g>
 <g transform="translate(300 190)"><rect x="0" y="98" width="96" height="8" rx="3" fill="#5E6368"/><circle cx="12" cy="110" r="6" fill="#1C1C1C"/><circle cx="84" cy="110" r="6" fill="#1C1C1C"/><path d="M96 98V10" stroke="#5E6368" stroke-width="5" stroke-linecap="round"/></g>
 ${[0,1,2,3,4,5].map(k=>tray(310,272-k*15,k)).join('')}
-<g class="xrise" style="animation-delay:.6s" transform="translate(196 100)">
-  <rect x="-24" y="136" width="20" height="62" rx="6" fill="#5E6368"/><rect x="4" y="136" width="20" height="62" rx="6" fill="#5E6368"/>
-  <rect x="-30" y="194" width="28" height="10" rx="5" fill="#1C1C1C"/><rect x="2" y="194" width="28" height="10" rx="5" fill="#1C1C1C"/>
-  <path d="M-44 58q0-22 24-26h40q24 4 24 26v84h-88z" fill="#fff" stroke="#C9CED2" stroke-width="2"/>
-  <path d="M-30 62h60v92q-30 8-60 0z" fill="#E2F4E4" stroke="#007D0E" stroke-width="2"/><path d="M-22 62q22 10 44 0" stroke="#007D0E" stroke-width="2" fill="none"/>
-  <path d="M-44 64q-12 36-6 70" stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"/><path d="M-44 64q-12 36-6 70" stroke="#C9CED2" stroke-width="2" fill="none" opacity=".6"/><circle cx="-50" cy="138" r="8" fill="#E9B48F"/>
-  <path d="M44 66q14 22 2 50" stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"/>
-  <g transform="translate(18 92) rotate(-8)"><rect x="0" y="0" width="44" height="58" rx="4" fill="#9b7a55" stroke="#1C1C1C" stroke-width="1.5"/><rect x="5" y="8" width="34" height="45" rx="2" fill="#fff"/><rect x="14" y="-3" width="16" height="8" rx="2" fill="#5E6368"/>${[0,1,2,3,4].map(k=>`<path d="M10 ${17+k*8}h${k%2?18:24}" stroke="#9AA3A9" stroke-width="2" stroke-linecap="round"/>`).join('')}<path d="M10 49l3 3 6-7" stroke="#007D0E" stroke-width="2" fill="none"/></g>
-  <circle cx="44" cy="118" r="8" fill="#E9B48F"/>
-  <rect x="-9" y="20" width="18" height="16" fill="#E9B48F"/>
-  <ellipse cx="0" cy="0" rx="24" ry="27" fill="#E9B48F"/>
-  <path d="M-25 -4q-2-30 25-30t25 30q-6-12-25-13t-25 13z" fill="#1C1C1C"/>
-  <path d="M-30 -8q-6-20 8-30q8-10 22-10t22 10q14 10 8 30q-6-4-10 0q-5-4-10 0q-5-4-10 0q-5-4-10 0q-5-4-10 0q-4-4-10 0z" fill="#fff" stroke="#C9CED2" stroke-width="1.5"/>${[-18,-6,6,18].map(x=>`<circle cx="${x}" cy="-26" r="1.2" fill="#C9CED2"/><circle cx="${x+6}" cy="-18" r="1.2" fill="#C9CED2"/>`).join('')}
-  <circle cx="-9" cy="4" r="2.4" fill="#1C1C1C"/><circle cx="9" cy="4" r="2.4" fill="#1C1C1C"/><path d="M-7 15q7 5 14 0" stroke="#1C1C1C" stroke-width="2" fill="none" stroke-linecap="round"/>
+<g class="xrise" style="animation-delay:.6s" transform="translate(196 96)">${(()=>{const R=RATNA_LOOK;return`
+  <rect x="-22" y="146" width="18" height="56" rx="6" fill="#5E6368"/><rect x="4" y="146" width="18" height="56" rx="6" fill="#5E6368"/>
+  <rect x="-28" y="198" width="26" height="10" rx="5" fill="#1C1C1C"/><rect x="2" y="198" width="26" height="10" rx="5" fill="#1C1C1C"/>
+  <path d="M-33 0q0-38 33-38t33 38v34q-6 18-33 20q-27-2-33-20z" fill="${R.hijab}"/>
+  <path d="M-48 66q0-22 24-28h48q24 6 24 28v86h-96z" fill="${R.jacket}"/>
+  <path d="M-30 28q30 20 60 0l14 26q-44 22-88 0z" fill="${R.hijab}"/>
+  <path d="M-26 64h52v90q-26 7-52 0z" fill="${R.apron}"/><text x="-6" y="102" text-anchor="middle" font-size="13" font-weight="700" fill="${R.print}" font-family="var(--font-display)">SPPG</text>
+  <path d="M-46 72q-12 34-5 64" stroke="${R.jacket}" stroke-width="16" stroke-linecap="round" fill="none"/><circle cx="-51" cy="140" r="8" fill="${R.skin}"/>
+  <path d="M46 72q15 24 2 48" stroke="${R.jacket}" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <g transform="translate(16 92) rotate(-8)"><rect x="0" y="0" width="44" height="58" rx="4" fill="${R.board}"/><rect x="5" y="8" width="34" height="45" rx="2" fill="#fff"/><rect x="14" y="-3" width="16" height="8" rx="2" fill="#5E6368"/>${[0,1,2,3,4].map(k=>`<path d="M10 ${17+k*8}h${k%2?18:24}" stroke="#9AA3A9" stroke-width="2" stroke-linecap="round"/>`).join('')}<path d="M10 49l3 3 6-7" stroke="${R.print}" stroke-width="2" fill="none"/></g>
+  <circle cx="44" cy="120" r="8" fill="${R.skin}"/>
+  <ellipse cx="0" cy="2" rx="20" ry="24" fill="${R.skin}"/>
+  <path d="M-23 -4q0-26 23-26t23 26q-9-12-23-12t-23 12z" fill="${R.hijab}"/>
+  <path d="M-13 -4q4-3 8 0M5 -4q4-3 8 0" stroke="#1C1C1C" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <circle cx="-9" cy="3" r="2.3" fill="#1C1C1C"/><circle cx="9" cy="3" r="2.3" fill="#1C1C1C"/><path d="M-6 13q6 4 12 0" stroke="#1C1C1C" stroke-width="2" fill="none" stroke-linecap="round"/>`;})()}
 </g>
 <g class="xrise" style="animation-delay:1.6s"><rect x="420" y="40" width="196" height="40" rx="12" fill="#1C1C1C"/><text x="518" y="66" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" font-family="var(--font-display)">${esc(PLAYER_FULL_NAME)}</text></g>`;}
   if(i===4)return`<rect width="640" height="360" fill="#FFF4F2"/><circle cx="210" cy="180" r="120" fill="#fff" stroke="#1C1C1C" stroke-width="6"/><path d="M210 180 L210 60 A120 120 0 0 1 330 180 Z" fill="#E2F4E4"/><path class="xwedge" d="M210 180 L330 180 A120 120 0 0 1 210 300 Z" fill="#FCE1DC"/>${[0,1,2,3,4,5,6,7,8,9,10,11].map(k=>{const a=k/12*2*Math.PI;return`<line x1="${210+105*Math.sin(a)}" y1="${180-105*Math.cos(a)}" x2="${210+115*Math.sin(a)}" y2="${180-115*Math.cos(a)}" stroke="#1C1C1C" stroke-width="3"/>`;}).join('')}<g class="xhand"><line x1="210" y1="180" x2="210" y2="80" stroke="#D3302F" stroke-width="6" stroke-linecap="round"/></g><circle cx="210" cy="180" r="9" fill="#1C1C1C"/>
