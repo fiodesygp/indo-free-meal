@@ -78,7 +78,7 @@ Ch5 is the full simulation (PERIODS = 4 semesters, two years; keep it, and if Ch
 |---|---|---|
 | Ledger | Delivered, Food safety | Delivered, Food safety, the Kitchen finances panel and the two counters |
 | Brief facts (`BRIEF_ITEMS`) | clock (the rules are in the Intro) | scale, mission |
-| Decisions | run count, meal per run | everything in the full game, opened by level |
+| Decisions | run count, meal per run; nothing pre-selected at any level (meals start on "Choose a meal"; the minutes column and children-fed line appear once a run count is chosen; "Run the morning" stays disabled until every run has a meal) | everything in the full game, opened by level |
 | Fixed | Ratna's kitchen in Pesisir Kering (24-min leg), 1 vehicle (2 of her 3 are in the workshop that morning); reach = fed ÷ her 2,450 children | – |
 | Carries forward | run menus → Ch5 week | – |
 | Food-cost ceiling | morning average: Σ runs (portions × meal food cost) ≤ fed × Rp10,000 (`FOOD_CEILING`); over it, "Run the morning" is disabled; not scored | – |

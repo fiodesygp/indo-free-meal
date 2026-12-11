@@ -1007,13 +1007,13 @@ function resetGame(){
 /* Chapter start state: what each chapter takes from the ones before it (G.carry) and the levers it fixes. */
 function chapterDefaults(){
   const n=G.chapter;
-  if(n===3)G.wu={plan:{runs:3,runMenu:[0,1,2,3].map(()=>({m:'M1',a:'none'}))}};  // estimate: three runs, one menu
+  if(n===3)G.wu={plan:{runs:null,runMenu:[0,1,2,3].map(()=>({m:null,a:'none'}))}};  // nothing chosen: the run count and every meal are the player's
   if(n===5){Object.assign(G.dec,{regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet});
     const m3=G.carry.menu3;if(m3&&m3.length)G.dec.menu=WEEK().map(d=>clone(m3[d%m3.length]));}  // Stage 1's run menus become the week
 }
 /* Chapter end: what a finished chapter hands forward. */
 function chapterCarry(n){
-  if(n===3){const p=G.wu.plan;G.carry.menu3=clone(p.runMenu.slice(0,p.runs));}
+  if(n===3){const p=G.wu.plan;if(c3Ready(p))G.carry.menu3=clone(p.runMenu.slice(0,p.runs));}
 }
 resetGame();
 
@@ -2020,7 +2020,7 @@ function levelPrefill(){}
    year's allocation are never forecast. */
 function forecast(){
   const run=(r,rid,n)=>{const b=bindingComp(r.menu,r.addon),lam=b?b.lam:null;return{rid,i:r.i,n,hold:r.hold,menu:r.menu,comp:b,lam,h:b?b.h:null,slack:lam==null?Infinity:lam-r.hold,S:r.S,portions:r.portions,risk:r.portions*(1-r.S)};};
-  if(G.chapter===3){if(!G.wu||!G.wu.plan)return null;const o=morningOps(clone(G.wu.plan));const rows=o.runs.map(r=>run(r,null,1));
+  if(G.chapter===3){if(!G.wu||!c3Ready(G.wu.plan))return null;const o=morningOps(clone(G.wu.plan));const rows=o.runs.map(r=>run(r,null,1));
     return{rows,day:null,risk:o.risk,cost:o.food,slack:Math.min(...rows.map(r=>r.slack)),lastRun:'farthest'};}
   if(!G.dec.regions.length||G.dec.fleet==null)return null;
   const p=G.draft&&PHASES[G.phase][0]==='year'?G.draft:null,dl=G.dec.delivery,rid=PLAYER_RID;
@@ -2111,13 +2111,18 @@ const calcTable=rows=>`<table class="wucalc calc">${rows.map(r=>`<tr class="${r[
 const C3_BUFFER_LINE='In a warehouse, a buffer of extra stock absorbs surprises. Cooked food cannot be buffered: every portion\'s four-hour clock starts when cooking ends.';
 VIEWS.c3brief=()=>`${chapterHero(3,`<b>${PLAYER_KITCHEN}</b> · ${withPersona(()=>KAB(region(PLAYER_RID)))}, ${PROV(REGIONS.rows.find(r=>r.id===PLAYER_RID))}<br>`+T(CH_TAG[3],{s:PERSONA.schools.length,n:num(personaLoad())}))}<div class="card note fade"><p>${T(C3_BUFFER_LINE)}</p></div><div class="bgrid fade">${BRIEF_ITEMS.clock()}</div>`+navRow(nextLbl(shownPhase()+1));
 const C3_COOK_END=()=>P('COOK_START_MIN')+P('COOK_DURATION_MIN');  // cooking starts 02:00 and ends 06:00
-function c3Plan(){const p=G.wu.plan,vp=P('VEHICLE_PORTIONS'),ro=viewing(),o=morningOps(p);
-  const rows=o.runs.map(r=>`<tr><td><b>${T('Run {n}',{n:r.i+1})}</b></td><td data-l="${esc(T('Children'))}">${num(r.portions)}</td><td data-l="${esc(T('Minutes from cooking to eating'))}">${P('COOL_MIN')} + ${P('PACK_MIN')} + ${Math.round(r.leg)} + ${r.i} × ${Math.round(2*r.leg)} = <b class="${r.overLimit?'bad':''}">${Math.round(r.hold)}</b>${r.overLimit?` <span class="warn">${T('past the 4-hour limit')}</span>`:''}</td>
-<td data-l="${esc(T('Meal'))}"><span class="thumbcell">${menuPhoto(r.menu,'none','sm')}<select aria-label="${esc(T('Meal on run {n}',{n:r.i+1}))}" ${ro?'disabled':''} onchange="A.wuPol('plan.runMenu.${r.i}.m',this.value)">${MENU_IDS.map(id=>`<option value="${id}" ${id===r.menu?'selected':''}>${esc(menuName(id))} · Rp${num(MENUS[id].cost)}</option>`).join('')}</select></span></td></tr>`).join('');
+/* Stage 1 starts with nothing chosen. A plan is ready once a run count and a meal for every run are chosen. */
+const c3Ready=p=>!!(p&&p.runs&&p.runMenu.slice(0,p.runs).every(r=>r.m));
+/* Before every meal is chosen, the table still shows each run's children and minutes held: neither depends on the
+   meal, so they come from morningOps() on a copy with a stand-in meal in the empty slots, which is never shown. */
+const c3Fill=p=>({runs:p.runs,runMenu:p.runMenu.map(r=>({m:r.m||MENU_IDS[0],a:r.a}))});
+function c3Plan(){const p=G.wu.plan,vp=P('VEHICLE_PORTIONS'),ro=viewing(),ready=c3Ready(p),o=p.runs?morningOps(ready?p:c3Fill(p)):null;
+  const rows=!o?'':o.runs.map(r=>{const m=p.runMenu[r.i].m;return`<tr><td><b>${T('Run {n}',{n:r.i+1})}</b></td><td data-l="${esc(T('Children'))}">${num(r.portions)}</td><td data-l="${esc(T('Minutes from cooking to eating'))}">${P('COOL_MIN')} + ${P('PACK_MIN')} + ${Math.round(r.leg)} + ${r.i} × ${Math.round(2*r.leg)} = <b class="${r.overLimit?'bad':''}">${Math.round(r.hold)}</b>${r.overLimit?` <span class="warn">${T('past the 4-hour limit')}</span>`:''}</td>
+<td data-l="${esc(T('Meal'))}"><span class="thumbcell">${m?menuPhoto(m,'none','sm'):''}<select aria-label="${esc(T('Meal on run {n}',{n:r.i+1}))}" ${ro?'disabled':''} onchange="A.wuPol('plan.runMenu.${r.i}.m',this.value)">${m?'':`<option value="" disabled selected>${esc(T('Choose a meal'))}</option>`}${MENU_IDS.map(id=>`<option value="${id}" ${id===m?'selected':''}>${esc(menuName(id))} · Rp${num(MENUS[id].cost)}</option>`).join('')}</select></span></td></tr>`;}).join('');
   return`<div class="fade">`+card(`<h2>${T('Menu and runs')}</h2><p class="lead">${T('{who}, cooking ends at {t}. {d} of your {n} vehicles are in the workshop this morning, so one vehicle carries {v} portions a run, and each run leaves when it is back. Choose how many runs go out and which meal each one carries.',{who:youName(),t:hhmm(C3_COOK_END()),d:PERSONA.fleet-1,n:PERSONA.fleet,v:num(vp)})}</p>
-<div class="ctl"><span>${T('Runs this morning')}</span>${seg([1,2,3,4].map(x=>[x,String(x)]),p.runs,v=>ro?'':`A.c3Runs(${v})`)}<small>${p.runs} × ${num(vp)} = ${num(p.runs*vp)} · ${T('{f} of {c} children fed',{f:num(o.fed),c:num(o.asked)})}</small></div>
-<table class="wucalc c2plan stack"><tr><th>${T('Run')}</th><th>${T('Children')}</th><th>${T('Minutes from cooking to eating')}</th><th>${T('Meal')}</th></tr>${rows}</table>
-<p class="mute hint">${T('Held = cooling {a} + packing {b} + drive {c} + (run − 1) × round trip {d} min.',{a:P('COOL_MIN'),b:P('PACK_MIN'),c:Math.round(o.leg),d:Math.round(2*o.leg)})}</p>${c3FoodCost(o)}${c3Timeline(o,null)}`)+`</div>`+navRow('▶ '+T('Run the morning'),!o.overCeiling,'A.c3Run()');}
+<div class="ctl"><span>${T('Runs this morning')}</span>${seg([1,2,3,4].map(x=>[x,String(x)]),p.runs,v=>ro?'':`A.c3Runs(${v})`)}${o?`<small>${p.runs} × ${num(vp)} = ${num(p.runs*vp)} · ${T('{f} of {c} children fed',{f:num(o.fed),c:num(o.asked)})}</small>`:''}</div>
+${o?`<table class="wucalc c2plan stack"><tr><th>${T('Run')}</th><th>${T('Children')}</th><th>${T('Minutes from cooking to eating')}</th><th>${T('Meal')}</th></tr>${rows}</table>
+<p class="mute hint">${T('Held = cooling {a} + packing {b} + drive {c} + (run − 1) × round trip {d} min.',{a:P('COOL_MIN'),b:P('PACK_MIN'),c:Math.round(o.leg),d:Math.round(2*o.leg)})}</p>`:''}${ready?c3FoodCost(o)+c3Timeline(o,null):ro?'':`<p class="mute hint">${T('Choose how many runs go out and a meal for every run to start the morning.')}</p>`}`)+`</div>`+navRow('▶ '+T('Run the morning'),ready&&!o.overCeiling,'A.c3Run()');}
 /* Food cost readout: the morning's average ingredient cost per portion against the ceiling, with its arithmetic. */
 function c3FoodCost(o){const c=P('FOOD_CEILING'),over=o.overCeiling;
   return`<div class="c3food ${over?'over':''}"><p class="wushelf"><b class="${over?'bad':''}">${T('Food cost: {x} avg / {c} ceiling',{x:rpFull(Math.round(o.foodAvg)),c:rpFull(c)})}</b></p>
@@ -2685,7 +2690,7 @@ const A={
   /* Stage 1: run count, starting the morning, the run controls */
   wuPol(path,v){if(viewing())return;setPath(G.wu,path,v);render();},
   c3Runs(v){if(viewing())return;G.wu.plan.runs=v;render();},
-  c3Run(){if(viewing()||morningOps(G.wu.plan).overCeiling)return;G.wu.res=morningOps(G.wu.plan);wuStart(c3End(G.wu.res)*C3_MS_PER_MIN);G.phase++;render();},
+  c3Run(){if(viewing()||!c3Ready(G.wu.plan)||morningOps(G.wu.plan).overCeiling)return;G.wu.res=morningOps(G.wu.plan);wuStart(c3End(G.wu.res)*C3_MS_PER_MIN);G.phase++;render();},
   wuToggle(){const a=G.wu&&G.wu.anim;if(!a)return;a.playing=!a.playing;const b=$('wu-play');if(b)b.textContent=playLabel(a.playing);},
   wuSpeed(v){const a=G.wu&&G.wu.anim;if(!a)return;a.speed=v;document.querySelectorAll('#wuroot .simctl .seg button').forEach(b=>b.classList.toggle('on',b.textContent===v+'×'));},
   wuSkip(){const a=G.wu&&G.wu.anim;if(!a||a.done||a.blocked)return;if(a.stopAt!=null){a.t=a.stopAt;a.stopAt=null;a.blocked=true;a.loop=false;wuPaint();wuEvent();return;}a.t=a.dur;a.done=true;if(!a.loop){wuPaint();wuEnd();}},
@@ -2988,6 +2993,8 @@ const I18N={
 "Run {n} broke the 4-hour rule: {c} children ate {m} minutes after cooking ended, past the {l}-minute limit.":{id:"Pengantaran {n} melanggar aturan 4 jam: {c} anak makan {m} menit setelah memasak selesai, melewati batas {l} menit."},
 "In a warehouse, a buffer of extra stock absorbs surprises. Cooked food cannot be buffered: every portion's four-hour clock starts when cooking ends.":{id:"Di gudang, stok penyangga menyerap kejutan. Makanan matang tidak bisa disangga: waktu empat jam setiap porsi mulai berjalan saat memasak selesai."},
 "Meal on run {n}":{id:"Menu pada pengantaran {n}"},
+"Choose a meal":{id:"Pilih menu"},
+"Choose how many runs go out and a meal for every run to start the morning.":{id:"Pilih berapa pengantaran yang berangkat dan menu untuk setiap pengantaran untuk memulai pagi."},
 "past the 4-hour limit":{id:"melewati batas 4 jam"},
 "Runs this morning":{id:"Pengantaran pagi ini"},
 "Children":{id:"Anak"},

@@ -76,7 +76,10 @@ const IN_PAGE = async () => {
         if (reads) fail.push(`forecast read the level at "${lv}"`);
         if (JSON.stringify(G.dec) !== before) fail.push(`forecast changed the decisions at "${lv}"`);
       }
-      M.startChapter(3); reads = 0; out.push(window.forecast());
+      M.startChapter(3); reads = 0;
+      if (window.forecast() !== null) fail.push(`Stage 1 forecast ran before a plan was chosen at "${lv}"`);  // nothing pre-selected
+      Object.assign(M.G.wu.plan, { runs: 3, runMenu: [{ m: 'M2', a: 'none' }, { m: 'M1', a: 'none' }, { m: 'M7', a: 'none' }, { m: null, a: 'none' }] });
+      out.push(window.forecast());
       if (reads) fail.push(`Stage 1 forecast read the level at "${lv}"`);
     } finally { window.decisionVector = dv0; Math.random = rnd0; }
     forecasts[lv] = JSON.stringify(out);
