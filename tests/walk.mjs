@@ -1,13 +1,16 @@
 // The full walk, one language at one level: name, intro, calibration (answered to reach the level), mission, every
 // semester (plan, run, popups, notes, results), the debrief and the feedback form. It fails on a page error, on "NaN" or
 // "undefined" in the header, nav or page, or if the walk does not reach the thank-you.
+// From Semester 2 each plan page is driven through the DOM: Start refused until every new decision is decided (one
+// default kept with Enter, one changed, the rest from the checklist with Space) and the plan review ticked.
 // At every "who eats" request it drives the popup through the real DOM (clicks, and Enter / Space key events): the body
 // comes before the option cards; a card selects and does not submit; the school picker is open only while "Fill to your
 // cap" is selected and takes focus; another card closes it and keeps the ticks; one Confirm button, disabled until a card
 // is selected and, for Fill to your cap, a school ticked; the fill-to-cap card and the forecast table follow the ticks.
 // Run one walk at a time (several headless browsers starting at once can boot late):
 //   npm run walk -- --lang en --level beginner [--shots <dir>]
-// --shots saves the popup with each card selected, at desktop width (1280) and at 390 px.
+// --shots saves the popup with each card selected, and the Semester 2 plan before and after deciding and Semester 3's
+// review box, at desktop width (1280) and at 390 px.
 // Like npm test, it never reaches the feedback endpoint: fetch is a recorder and Google script hosts are blocked.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -37,13 +40,24 @@ const HELP = `(()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));window.__w={ba
   __w.advance=async()=>{for(let g=0;g<600;g++){const p=PHASES[G.phase][0],y=G.phase-YEAR_PHASE0;chk(p+(p==='year'?' S'+y:''));
       if(p==='feedback')return'feedback';
       if(p==='setup3'){A.launch();continue;}
-      if(p==='year'){if(G.draft&&!(G.ctx&&G.ctx.y===y)){A.commitPlan();continue;}const a=G.anim;
+      if(p==='year'){if(G.draft&&!(G.ctx&&G.ctx.y===y)){if(y>1)return'plan';A.commitPlan();continue;}const a=G.anim;
         if(a&&!a.finished){if(a.pending.length){A.simAck(a.pending[0].id);continue;}const q=G.ctx.queue[0];
           if(a.blocked&&q){if(q.type==='whoeats')return'who';A.simChoose(EVENT_TEXT[q.type](q).opts[0][0]);continue;}
           if(a.done){A.simDone();continue;}A.simSkip();await sl(5);continue;}
         A.go();continue;}
       A.go();}
     return'stuck';};
+  // The plan page as it stands: new controls and their state, the checklist, the review box, Start.
+  __w.plan=()=>{const y=G.phase-YEAR_PHASE0,b=document.querySelector('.row.nav button.right'),box=document.querySelector('.ndbox');
+    return{y,ctls:newCtls(y).map(c=>({k:c.k,decided:ctlDecided(y,c.k),keep:!!document.querySelector('[data-fk="nd-'+c.k+'"]'),
+        deftag:!!(document.querySelector('[data-fk="nd-'+c.k+'"]')||{closest:()=>null}).closest('.keeprow')?.previousElementSibling?.querySelector('.deftag')})),
+      count:box?(box.querySelector('p b')||{}).textContent||'':'',items:[...document.querySelectorAll('.ndi')].length,badges:document.querySelectorAll('.ndbadge').length,
+      review:!!document.querySelector('.review input[type=checkbox]'),reviewed:planUi(y).reviewed,changeLinks:document.querySelectorAll('.review .linkbtn').length,
+      start:{disabled:!b||b.disabled},focus:document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.fk||null:null,started:!!(G.ctx&&G.ctx.y===y)};};
+  // A control's first option that is not selected.
+  __w.otherOpt=k=>{const r=document.querySelector('[data-fk="nd-'+k+'"]').closest('.keeprow').previousElementSibling;const b=r.querySelector('.seg button:not(.on)');if(!b)return false;b.click();return true;};
+  __w.pageH=()=>Math.ceil(document.documentElement.scrollHeight);
+  __w.cardBox=sel=>{window.scrollTo(0,0);const e=document.querySelector(sel),r=e.getBoundingClientRect();return{x:Math.max(0,r.left-8),y:Math.max(0,r.top+window.scrollY-8),width:Math.ceil(r.width+16),height:Math.ceil(r.height+16)};};
   // The popup as it stands: the order of its parts, the cards, the picker, Confirm.
   __w.who=()=>{const o=document.getElementById('ovl'),card=o&&!o.hidden&&o.querySelector('.ovlcard'),q=G.ctx&&G.ctx.queue[0];if(!card||!q||q.type!=='whoeats')return null;const all=[...card.querySelectorAll('.ovlbody,.whoopts,.whopick,.whoconf')];
     const cards=[...card.querySelectorAll('.whoopt')].map(b=>({id:b.dataset.fk.slice(4),pressed:b.getAttribute('aria-pressed'),sel:b.classList.contains('sel'),text:b.innerText}));
@@ -58,7 +72,9 @@ const HELP = `(()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));window.__w={ba
   __w.finish=async()=>{A.fbRate(4);A.fbLikert(0,3);A.fbLikert(1,4);A.fbLikert(2,5);A.fbSubmit();chk('thanks');await sl(60);
     if(!FB.sent)__w.bad.push('feedback: not submitted');if((window.__sent||[]).length!==1)__w.bad.push('feedback: sent '+(window.__sent||[]).length+' times');
     const rec=window.__sent[0]&&JSON.parse(window.__sent[0].opts.body);if(rec&&rec.ledger.length!==P('PERIODS'))__w.bad.push('feedback: ledger has '+rec.ledger.length+' semesters');
-    return{rec:rec&&{level:rec.level,who_eats:rec.who_eats,ledger:rec.ledger.length,ratna_suspended:rec.ratna_suspended}};};
+    if(rec&&JSON.stringify(rec.plan_review_ticked)!==JSON.stringify(Array.from({length:P('PERIODS')-1},(_,i)=>({semester:i+2,ticked:true}))))__w.bad.push('feedback: plan_review_ticked '+JSON.stringify(rec.plan_review_ticked));
+    const nd=rec?rec.new_decisions:[],want={beginner:5,intermediate:3,advanced:0}[G.carry.level];if(nd.length!==want||(want>1&&!(nd.some(d=>d.outcome==='kept')&&nd.some(d=>d.outcome==='changed'))))__w.bad.push('feedback: new_decisions '+JSON.stringify(nd));
+    return{rec:rec&&{level:rec.level,who_eats:rec.who_eats,ledger:rec.ledger.length,ratna_suspended:rec.ratna_suspended,new_decisions:nd.length}};};
   return true;})()`;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -81,6 +97,55 @@ const shot = async name => { if (!SHOTS) return;
     writeFileSync(join(SHOTS, `${LANG}-${LEVEL}-${name}-${tag}.png`), Buffer.from(r.result.data, 'base64')); }
   await view(1280, 900, false); await ev('whoRedraw()'); };
 const expect = (ok, msg) => { if (!ok) fail.push(msg); };
+// A whole page (or one element) at desktop width and at 390 px.
+const pageShot = async (name, sel) => { if (!SHOTS) return;
+  for (const [tag, w, mobile] of [['desktop', 1280, false], ['390', 390, true]]) {
+    await view(w, 900, mobile); await ev('render()'); await sleep(120);
+    const h = await ev('__w.pageH()'); await view(w, h, mobile); await sleep(120);
+    const clip = sel ? await ev(`__w.cardBox(${JSON.stringify(sel)})`) : null;
+    const r = await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { ...clip, scale: 1 } } : {}) });
+    if (!r.result || !r.result.data) throw new Error('screenshot failed: ' + JSON.stringify(r.error || r));
+    writeFileSync(join(SHOTS, `${LANG}-${LEVEL}-${name}-${tag}.png`), Buffer.from(r.result.data, 'base64')); }
+  await view(1280, 900, false); await ev('render()'); };
+// A plan page from Semester 2: Start refused until each new control is decided (one default kept, one changed, the rest
+// kept from the checklist) and the review is ticked; then Start.
+const planPage = async () => {
+  let p = await ev('__w.plan()'); const at = s => `Semester ${p.y} plan: ${s}`, n = p.ctls.length;
+  expect(p.review && p.changeLinks >= 3, at(`review box ${p.review}, ${p.changeLinks} Change links`));
+  expect(p.start.disabled && !p.reviewed, at('Start is open before anything is checked'));
+  if (LEVEL === 'beginner' && p.y === 2) expect(n === 5 && p.badges === 2, at(`a Beginner has ${n} new controls and ${p.badges} badges, not 5 and 2`));
+  if (n) {
+    expect(p.ctls.every(c => c.keep && c.deftag && !c.decided), at('a new control lacks Keep default or its (default) tag, or starts decided'));
+    expect(p.items === n && p.count.includes(`0`) && p.count.includes(String(n)), at(`checklist "${p.count}" with ${p.items} items`));
+    if (p.y === 2) await pageShot(`s2-before`);
+    // Keep the first default with Enter on its button.
+    await ev(`__w.focus('[data-fk="nd-${p.ctls[0].k}"]')`); await key('Enter'); p = await ev('__w.plan()');
+    expect(p.ctls[0].decided && p.focus === `nd-${p.ctls[0].k}`, at(`Enter on Keep default did not decide ${p.ctls[0].k} (focus ${p.focus})`));
+    // Change the second by choosing another option.
+    if (n > 1) { expect(await ev(`__w.otherOpt('${p.ctls[1].k}')`), at(`no other option for ${p.ctls[1].k}`)); p = await ev('__w.plan()');
+      expect(p.ctls[1].decided, at(`changing ${p.ctls[1].k} did not decide it`)); }
+    // The rest: jump from the checklist (focus lands on the control's Keep default), then keep it with Space.
+    for (const c of p.ctls.slice(2)) {
+      await ev(`[...document.querySelectorAll('.ndi')].find(b=>!b.classList.contains('on')).click()`); p = await ev('__w.plan()');
+      expect(p.focus === `nd-${c.k}`, at(`the checklist item did not focus ${c.k} (focus ${p.focus})`));
+      expect(p.start.disabled, at('Start open with decisions left'));
+      await key(' '); p = await ev('__w.plan()'); expect(p.ctls.find(x => x.k === c.k).decided, at(`Space on Keep default did not decide ${c.k}`)); }
+    p = await ev('__w.plan()');
+    expect(p.ctls.every(c => c.decided) && (p.count.match(/[0-9]+/g) || []).join() === `${n},${n}`, at(`checklist reads "${p.count}" with all decided`));
+  }
+  expect(p.start.disabled, at('Start open before the review is ticked'));
+  if (p.y === 3) await pageShot('s3-review', '.review');
+  // Each Change link opens its group and moves focus into it.
+  for (const [i, g] of ['menu', 'delivery', 'safety'].entries()) {
+    const ok = await ev(`(()=>{document.querySelectorAll('.review .linkbtn')[${i}].click();const el=document.getElementById('pg-${g}');return !!el&&el.contains(document.activeElement)&&(!el.closest('details')||el.closest('details').open);})()`);
+    expect(ok, at(`the ${g} Change link did not open its group and focus it`)); }
+  await ev(`__w.focus('[data-fk="plan-review"]')`); await key(' '); p = await ev('__w.plan()');
+  expect(p.reviewed && !p.start.disabled, at(`after ticking the review: reviewed ${p.reviewed}, Start disabled ${p.start.disabled}`));
+  if (p.y === 2 && n) await pageShot('s2-after');
+  await ev('__w.click(".row.nav button.right")'); p = await ev('__w.plan()');
+  expect(p.started, at('Start did not start the semester'));
+  console.log(`  Semester ${p.y} plan: ${n ? `${n} new decision(s) (one kept by Enter, one changed, ${Math.max(0, n - 2)} from the checklist), ` : ''}review ticked, Start checked`);
+};
 
 try {
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -104,7 +169,8 @@ try {
   const T = s => ev(`T(${JSON.stringify(s)})`), lab = { all: await T('Take everyone'), cap: await T('Fill to your cap'), hold: await T('Hold') };
   const confirmLabel = async id => ev(`T('Confirm: {option}',{option:${JSON.stringify(lab[id])}})`);
   let requests = 0, state;
-  while ((state = await ev('__w.advance()')) === 'who') {
+  while (['who', 'plan'].includes(state = await ev('__w.advance()'))) {
+    if (state === 'plan') { await planPage(); continue; }
     requests++; const at = s => `request ${requests}: ${s}`;
     let w = await ev('__w.who()');
     expect(w.order.join(',') === 'ovlbody,whoopts,whoconf', at(`parts in the order ${w.order}, not body, cards, Confirm (no picker)`));

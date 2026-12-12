@@ -166,6 +166,7 @@ const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0,notes=0;
     for(let y=1;y<=NP();y++){
       G.phase=YEAR_PHASE0+y;G.ctx=null;G.draft=Object.assign(defaultPlan(y),scn.plan?clone(scn.plan(y)):{});render();
       const before=sig(),chk=at=>{steps++;const now=sig();if(now!==before)fail.push(k+', Semester '+y+', '+at+': the header changed before the run finished ('+now+')');};
+      newCtls(y).filter(c=>!ctlDecided(y,c.k)).forEach(c=>A.keepDefault(c.k));if(y>1)A.planReviewed(true);  // Start needs every new control decided and the review ticked
       A.commitPlan();await sl(5);chk('start of the run');const a=G.anim;let n=0;
       while(n++<200){const q=G.ctx.queue;
         if(a.pending&&a.pending.length){if(a.pending.length>3)fail.push(k+', Semester '+y+': '+a.pending.length+' notes on screen');notes++;A.simAck(a.pending[0].id);await sl(5);chk('after a note');continue;}  // sticky notes pause the run until acknowledged
@@ -177,7 +178,8 @@ const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0,notes=0;
       if(after.note!==T('Ledger after {p}',{p:periodLabel(y)}))fail.push(k+', Semester '+y+': after the run the header note is "'+after.note+'"');
       if(!after.cu.includes(String(L.delivered)))fail.push(k+', Semester '+y+': after the run the header does not show the ledger of this semester');}}
   return{fail,steps,popups};})()`;
-// 8. Player-facing text: the whole flow in both languages (entry, every plan, run, popup, note and results page,
+// 8. Player-facing text: the whole flow in both languages (entry, every plan (Start refused until each new decision is
+//    kept or changed and, from Semester 2, the plan review is ticked; EN plays as a Beginner), run, popup, note and results page,
 //    the debrief; each "who eats" popup through its cards, picker and Confirm), with no "NaN" or "undefined" in the header, nav or page; and at the end of each semester the run's
 //    "Spent so far" equals the Kitchen finances costs.
 const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));
@@ -188,7 +190,7 @@ const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>set
     if(!document.querySelector('.row.nav button.right').disabled)bad.push(l+', name page: Continue is open before a name is entered');
     G.ui.nameDraft='   ';A.setName();if(PHASES[G.phase][0]!=='name')bad.push(l+', name page: a blank name was accepted');
     G.ui.nameDraft=nm;A.setName();chk('intro');A.go();chk('calibration');
-    for(let i=0;i<CALIB.length;i++){A.calibAnswer(0);chk('calibration '+(i+1));}
+    for(let i=0;i<CALIB.length;i++){A.calibAnswer(l==='en'?(CALIB[i].ok===0?1:0):0);chk('calibration '+(i+1));}  // EN plays as a Beginner (five new decisions in S2)
     {const lc=document.querySelector('.levelcard');if(!lc||lc.querySelector('img,script')||window.__xss||!lc.textContent.includes(nm))bad.push(l+', level page: the name is not shown as plain text');}
     A.go();chk('mission');A.startMbg();
     for(let g=0;g<400;g++){const p=PHASES[G.phase][0],y=G.phase-YEAR_PHASE0;chk(p+(p==='year'?' S'+y:''));
@@ -201,9 +203,12 @@ const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>set
           const fbCheck=(rec,want)=>{const bad=[],ty=(k,t)=>{const v=rec[k];if(t==='array'?!Array.isArray(v):t==='int'?!Number.isInteger(v):typeof v!==t)bad.push(k+':'+(Array.isArray(v)?'array':typeof v));};
   [['token','string'],['client_id','string'],['submitted_at','string'],['app_version','string'],['lang','string'],['name','string'],['level','string'],['calib_score','int'],['calib_answers','array'],
    ['rating','int'],['likert_1','int'],['likert_2','int'],['likert_3','int'],['comment','string'],['reflect_sent_to','string'],['reflect_whose_name','string'],['who_eats','array'],['suggested_week','string'],
-   ['ledger','array'],['meals_missed','number'],['children_ill','number'],['ratna_suspended','boolean'],['minutes_played','number']].forEach(([k,t])=>ty(k,t));
+   ['ledger','array'],['new_decisions','array'],['plan_review_ticked','array'],['meals_missed','number'],['children_ill','number'],['ratna_suspended','boolean'],['minutes_played','number']].forEach(([k,t])=>ty(k,t));
   if(rec.token!==FEEDBACK_TOKEN)bad.push('token value');if(isNaN(Date.parse(rec.submitted_at)))bad.push('submitted_at not ISO');
   if(rec.ledger&&rec.ledger.length!==P('PERIODS'))bad.push('ledger has '+rec.ledger.length+' semesters');
+  if(rec.plan_review_ticked&&(rec.plan_review_ticked.length!==P('PERIODS')-1||rec.plan_review_ticked.some(x=>typeof x.semester!=='number'||x.ticked!==true)))bad.push('plan_review_ticked '+JSON.stringify(rec.plan_review_ticked));
+  if(rec.new_decisions&&rec.new_decisions.some(x=>typeof x.semester!=='number'||typeof x.control!=='string'||!['kept','changed'].includes(x.outcome)))bad.push('new_decisions entries');
+  if(rec.level==='beginner'&&rec.new_decisions&&(rec.new_decisions.length!==5||!rec.new_decisions.some(x=>x.outcome==='kept')||!rec.new_decisions.some(x=>x.outcome==='changed')))bad.push('new_decisions for a Beginner '+JSON.stringify(rec.new_decisions));
   if(rec.ledger&&rec.ledger.some(x=>['semester','reach','nutrition','delivered','food_safety','children_ill','meals_missed'].some(k=>typeof x[k]!=='number')))bad.push('ledger entry types');
   if(rec.who_eats&&(!rec.who_eats.length||rec.who_eats.some(x=>typeof x.semester!=='number'||typeof x.from!=='string'||typeof x.answer!=='string'||!Array.isArray(x.schools))))bad.push('who_eats entries');
   for(const k in want)if(JSON.stringify(rec[k])!==JSON.stringify(want[k]))bad.push(k+' = '+JSON.stringify(rec[k])+', expected '+JSON.stringify(want[k]));
@@ -212,7 +217,20 @@ const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>set
         if(outbox().length)bad.push(l+', feedback: '+outbox().length+' record(s) left in the outbox');
         break;}
       if(p==='setup3'){A.launch();continue;}
-      if(p==='year'){if(G.draft&&!(G.ctx&&G.ctx.y===y)){A.commitPlan();continue;}const a=G.anim;
+      if(p==='year'){if(G.draft&&!(G.ctx&&G.ctx.y===y)){
+          // Start is refused until every new control is decided (kept or changed) and, from Semester 2, the review is ticked.
+          const started=()=>!!(G.ctx&&G.ctx.y===y),startOff=()=>{const b=document.querySelector('.row.nav button.right');return!b||b.disabled;},cs=newCtls(y);
+          if(cs.length&&!document.querySelector('.ndbox'))bad.push(l+', S'+y+': '+cs.length+' new decisions but no checklist');
+          if(y>1&&!document.querySelector('.review input[type=checkbox]'))bad.push(l+', S'+y+': no review box');
+          if(G.carry.level==='beginner'&&y===2&&cs.length!==5)bad.push(l+', S2: a Beginner has '+cs.length+' new decisions, not 5');
+          cs.forEach((c,i)=>{A.commitPlan();if(started()||!startOff())bad.push(l+', S'+y+': Start open with '+(cs.length-i)+' new decision(s) undecided');
+            if(i%2){const opt=[...document.querySelectorAll('[data-fk="nd-'+c.k+'"]')][0].closest('.keeprow').previousElementSibling.querySelector('.seg button:not(.on)');if(opt)opt.click();else A.keepDefault(c.k);}  // change every other one
+            else A.keepDefault(c.k);
+            if(!ctlDecided(y,c.k))bad.push(l+', S'+y+': '+c.k+' not decided after keeping or changing it');});
+          if(y>1){A.commitPlan();if(started()||!startOff())bad.push(l+', S'+y+': Start open before the review is ticked');A.planReviewed(true);}
+          if(startOff())bad.push(l+', S'+y+': Start still disabled with everything decided');
+          A.commitPlan();if(!started())bad.push(l+', S'+y+': Start refused with everything decided');continue;}
+        const a=G.anim;
         if(a&&!a.finished){if(a.pending.length){A.simAck(a.pending[0].id);continue;}const q=G.ctx.queue[0];
           if(a.blocked&&q){if(q.type==='whoeats'){  // select each card in turn (none submits), tick schools, then Confirm
               const ov=document.getElementById('ovl'),has=s=>!!ov.querySelector(s),conf=()=>ov.querySelector('.whoconf');

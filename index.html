@@ -693,7 +693,7 @@ body{padding-left:0}
   table.calc,table.calc tbody{display:block}table.calc tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp-2);padding:var(--sp-1) 0;border-bottom:1px solid var(--line)}
   table.calc td{border:0;padding:0}table.calc td:nth-child(2){grid-row:2;grid-column:1/3;font:var(--t-caption)}table.calc tr.tot{border-top:2px solid var(--line)}table.calc tr.tot td{border-top:0}}
 @media(max-width:640px){#nav .navchip span,#nav .navpartl{display:none}#nav .navchip{padding-right:2px}#nav .navchsep{width:10px}#nav .navdiv{margin:0 var(--sp-2)}#nav .navch{margin-bottom:var(--sp-1)}#nav .navchcap{display:block}}
-.whotbl td,.whotbl th{font:var(--t-body-s)}.whoopt{text-align:left;font:inherit;color:inherit;width:100%;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}.whotblw{overflow-x:auto;-webkit-overflow-scrolling:touch}.whoopt:focus-visible{outline:2px solid var(--green-ink);outline-offset:2px}.whoopt .whonote{color:var(--warn);font-weight:var(--w-bold)}.whopick{margin-top:var(--sp-3)}.whopickh{margin:0 0 var(--sp-1)}.whopick .row{flex-wrap:wrap;gap:var(--sp-1)}.whopick label.chip{cursor:pointer}
+.ndbadge{display:inline-block;background:var(--green-ink);color:#fff;border-radius:var(--r-pill);padding:2px var(--sp-3);font:var(--t-caption);font-weight:var(--w-bold);letter-spacing:.04em;text-transform:uppercase}.deftag{font:var(--t-caption);color:var(--mute);font-weight:var(--w-book)}.seg button.on .deftag{color:inherit;opacity:.85}.keeprow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:var(--sp-1) 0 var(--sp-3)}.keeprow .mute{font:var(--t-body-s)}.ndst{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:var(--r-pill);border:2px solid var(--line);color:#fff;font-size:12px;font-weight:var(--w-bold);flex:none}.ndst.on{background:var(--green-ink);border-color:var(--green-ink)}.row.nav .ndbox{flex:1 1 100%;order:-1;margin:0 0 var(--sp-2)}.ndbox{margin:var(--sp-3) 0;padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--panel)}.ndbox p{margin:var(--sp-1) 0}.ndlist{list-style:none;margin:var(--sp-1) 0;padding:0;display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-2)}.ndi{display:inline-flex;align-items:center;gap:var(--sp-1);background:#fff;color:inherit;border:1px solid var(--line);border-radius:var(--r-pill);padding:4px var(--sp-3);font:var(--t-body-s);cursor:pointer}.ndi.on{border-color:var(--green-ink)}.review{margin:var(--sp-3) 0;padding:var(--sp-3) var(--sp-4);border:2px solid var(--green-brand);border-radius:var(--r-m);background:var(--green-soft)}.review h3{margin:0 0 var(--sp-1)}.revtbl{width:100%;margin:var(--sp-2) 0}.revtbl th{text-align:left;white-space:nowrap;padding-right:var(--sp-3);vertical-align:top}.revtbl td{vertical-align:top}.revtbl td:last-child{text-align:right;white-space:nowrap}.linkbtn{background:none;border:0;padding:0;color:var(--green-ink);text-decoration:underline;font:inherit;cursor:pointer}.revchk{display:flex;align-items:center;gap:var(--sp-2);cursor:pointer;margin-top:var(--sp-2)}.revchk input{width:20px;height:20px}@media (max-width:600px){.revtbl,.revtbl tbody,.revtbl tr,.revtbl th,.revtbl td{display:block;text-align:left!important}.revtbl tr{padding:var(--sp-1) 0;border-bottom:1px solid var(--line)}}.whotbl td,.whotbl th{font:var(--t-body-s)}.whoopt{text-align:left;font:inherit;color:inherit;width:100%;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}.whotblw{overflow-x:auto;-webkit-overflow-scrolling:touch}.whoopt:focus-visible{outline:2px solid var(--green-ink);outline-offset:2px}.whoopt .whonote{color:var(--warn);font-weight:var(--w-bold)}.whopick{margin-top:var(--sp-3)}.whopickh{margin:0 0 var(--sp-1)}.whopick .row{flex-wrap:wrap;gap:var(--sp-1)}.whopick label.chip{cursor:pointer}
 .hm-sch{font:var(--t-caption);color:var(--mute);margin:-2px 0 6px}
 .npcmsg{border-left:3px solid var(--line);padding:var(--sp-2) var(--sp-3);margin:var(--sp-3) 0;font:var(--t-body-s)}
 .counters{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-4);margin:6px auto 0;max-width:760px;font:var(--t-caption);color:var(--mute)}.counters b{font:var(--t-title-xs);color:var(--ink);margin-left:4px}
@@ -1058,7 +1058,8 @@ function resetGame(){
     dec:{regions:[],regency:{},radius:{},fleet:null,
       menu:[0,1,2,3,4].map(()=>({m:'M1',a:'none'})),  // Monday..Friday; repeats every week
       delivery:{batch:'single',lastRun:'farthest'}},
-    plans:[],world:null,ctx:null,draft:null,eventLog:[],results:[],showDims:false,lastPhase:-1,ui:{activeRun:0,nRuns:1},review:null,anim:null,cuPending:false};
+    plans:[],world:null,ctx:null,draft:null,eventLog:[],results:[],showDims:false,lastPhase:-1,ui:{activeRun:0,nRuns:1},review:null,anim:null,cuPending:false,
+    planUi:null,newDecisions:[],planReviews:[]};  // the plan page's new-decision checklist and review (Section 3; the engine never reads them)
   chapterDefaults();
 }
 /* Chapter start state: what each chapter takes from the ones before it (G.carry) and the levers it fixes. */
@@ -2191,6 +2192,37 @@ function slhsLine(pk,y,p){const w=G.world;
   if(pk.certified&&y===w.slhsValidTo)return`<p>${T('Your hygiene certificate (SLHS) expires at the end of this semester.')} ${p.renew?T('You are renewing it.'):T('It will lapse unless you renew it.')}</p>`+
     npcMsg(npcName(CAST.coordinator),T(CAST.coordinator.role),T('{who}, your hygiene certificate expires at the end of this semester. Renewing it costs {x}.',{who:youName(),x:fmtRp(P('COST_SLHS_KITCHEN'))}));
   return`<p class="bad">${T('Your hygiene certificate (SLHS) has lapsed. Without it, an enforcement sweep can suspend your kitchen.')}</p>`;}
+/* ---- New decisions and the plan review (display only: the engine never reads any of this, A7) ----
+   A group that opens after Semester 1 for the player's level (LV_UNLOCK) brings new controls. Each must be decided
+   before the semester starts: changing it decides it, and so does "Keep default" (which puts the default back). From
+   Semester 2 the carried-over plan is also reviewed, with one required checkbox. The default is what the plan page
+   started from (defaultPlan(y)). Outcomes go to the feedback record only (new_decisions, plan_review_ticked). */
+const NEW_CTL={delivery:[['batch','Cooking'],['lastRun','Who eats last']],safety:[['qa','QA checks'],['training','Food-handler training'],['renew','Hygiene certificate (SLHS) renewal']]};
+const ctlVal=(p,k)=>k==='batch'?p.batch[PLAYER_RID]:k==='training'?!!p.training[PLAYER_RID]:k==='renew'?!!p.renew:p[k];
+const ctlPath=k=>k==='batch'||k==='training'?`${k}.${PLAYER_RID}`:k;
+function newCtls(y){if(y<2||G.chapter!==5)return[];const pk=playerKitchen();
+  return['delivery','safety'].filter(g=>unlockAt(g)===y).flatMap(g=>NEW_CTL[g].filter(([k])=>k!=='renew'||slhsDue(pk,y)).map(([k,l])=>({g,k,l})));}
+function planUi(y){if(!G.planUi||G.planUi.y!==y)G.planUi={y,kept:{},touched:{},reviewed:false,def:defaultPlan(y)};return G.planUi;}
+const ctlDecided=(y,k)=>{const u=planUi(y);return!!(u.kept[k]||u.touched[k])||ctlVal(G.draft,k)!==ctlVal(u.def,k);};
+const planReady=y=>newCtls(y).every(c=>ctlDecided(y,c.k))&&(y<2||planUi(y).reviewed);
+const ndMark=on=>`<span class="ndst ${on?'on':''}" aria-hidden="true">${on?'✓':''}</span>`;
+/* A new control's default option carries "(default)"; under the control, its status and "Keep default". */
+const segD=(opts,cur,fn,def)=>seg(def==null?opts:opts.map(([v,l])=>[v,String(v)===String(def)?`${l} <small class="deftag">${T('(default)')}</small>`:l]),cur,fn);
+function keepRow(y,k){const u=planUi(y),d=ctlDecided(y,k);
+  return`<div class="keeprow">${ndMark(d)}<span class="mute">${T(d?'Decided':'Not decided yet')}</span><button type="button" class="ghost keepbtn" data-fk="nd-${k}" aria-pressed="${!!u.kept[k]}" onclick="A.keepDefault('${k}')">${T('Keep default ✓')}</button></div>`;}
+function ndChecklist(y){const cs=newCtls(y),u=planUi(y),done=cs.filter(c=>ctlDecided(y,c.k)).length;
+  const list=cs.length?`<p><b>${T('New decisions: {a} of {b} done',{a:done,b:cs.length})}</b></p><ul class="ndlist">${cs.map(c=>{const d=ctlDecided(y,c.k);return`<li><button type="button" class="ndi ${d?'on':''}" onclick="A.ndJump('${c.k}')">${ndMark(d)}${T(c.l)}</button></li>`;}).join('')}</ul>${done<cs.length?`<p class="mute">${T('Decide each new setting, or keep its default, to start.')}</p>`:''}`:'';
+  const rev=y>1&&!u.reviewed?`<p class="mute">${T('Tick “I’ve checked my plan for this semester” at the top to start.')}</p>`:'';
+  return list||rev?`<div class="ndbox">${list}${rev}</div>`:'';}
+/* Semesters 2 and 3: what carries over, each with a link to its controls; vehicles are set on Your kitchen at the start. */
+function reviewBox(y,p){const u=planUi(y),lbl=(o,v)=>(o.find(x=>String(x[0])===String(v))||['',v])[1],yn=b=>T(b?'Yes':'No');
+  const link=g=>y>=unlockAt(g)?`<button type="button" class="linkbtn" onclick="A.planJump('${g}')">${T('Change')}</button>`:`<span class="mute">${lockText(g)}</span>`;
+  const rows=[[T('Vehicles'),T('{n} vehicles',{n:G.dec.fleet||PERSONA.fleet}),`<span class="mute">${T('set at the start')}</span>`],
+    [T('Weekly menu'),WEEK().map(d=>`${dayName(d).slice(0,3)} ${menuName(p.menu[d].m).split(' · ')[0]}`).join(' · '),link('menu')],
+    [T('Delivery timing'),`${T('Cooking')}: ${lbl([['single',T('Cook everything at once')],['staggered',T('Cook again before each run')]],p.batch[PLAYER_RID])} · ${T('Who eats last')}: ${lbl([['farthest',T('Route order')],['nearest',T('Nearest schools')]],p.lastRun)}`,link('delivery')],
+    [T('Safety and process'),`${T('QA checks')}: ${T(QA_LEVELS[p.qa].label)} · ${T('Food-handler training')}: ${yn(p.training[PLAYER_RID])}${slhsDue(playerKitchen(),y)?` · ${T('Renew the SLHS')}: ${yn(p.renew)}`:''}`,link('safety')]];
+  return`<div class="review"><h3>${T('Review your plan')}</h3><p class="mute">${T('Carried over from last semester.')}</p><table class="revtbl">${rows.map(([a,b,c])=>`<tr><th>${a}</th><td>${b}</td><td>${c}</td></tr>`).join('')}</table>
+<label class="revchk"><input type="checkbox" data-fk="plan-review" ${u.reviewed?'checked':''} onchange="A.planReviewed(this.checked)"> <b>${T('I’ve checked my plan for this semester')}</b></label></div>`;}
 function planView(y){
   const p=G.draft,w=G.world,prev=G.results[y-2],regs=G.dec.regions;
   if(G.ui.activeRun>4)G.ui.activeRun=0;
@@ -2200,12 +2232,15 @@ function planView(y){
      details afterwards, and until then runs on the value the plan already holds. */
   const open=g=>y>=unlockAt(g),fresh=['safety','delivery','menu'].filter(g=>y>1&&unlockAt(g)===y);
   const pk=playerKitchen(),due=slhsDue(pk,y),rid=PLAYER_RID,qaCost=v=>QA_LEVELS[v].cov*P('COST_INSPECTOR')/P('INSPECTOR_KITCHENS')*PF();
-  const safety=`<div class="ctl"><span>${T('QA checks')} ${info('compliance')}</span>${seg(['none','weekly','daily'].map(x=>[x,T(QA_LEVELS[x].label)]),p.qa,v=>`A.setDraft('qa','${v}')`)}<small>${T('{x} a semester',{x:fmtRp(qaCost(p.qa))})}</small></div>
-<div class="row" style="margin-top:8px">${chip(p.training[rid],T('+ food-handler training'),`A.setDraft('training.${rid}',${!p.training[rid]})`)}${due?chip(p.renew,T('Renew the hygiene certificate (SLHS): {x}',{x:fmtRp(P('COST_SLHS_KITCHEN'))}),`A.setDraft('renew',${!p.renew})`):''}</div>`;
+  const nd=newCtls(y).map(c=>c.k),u=planUi(y),df=k=>nd.includes(k)?ctlVal(u.def,k):null,kr=k=>nd.includes(k)?keepRow(y,k):'';
+  const yesNo=[['false',T('No')],['true',T('Yes')]];
+  const safety=`<div class="ctl"><span>${T('QA checks')} ${info('compliance')}</span>${segD(['none','weekly','daily'].map(x=>[x,T(QA_LEVELS[x].label)]),p.qa,v=>`A.setDraft('qa','${v}')`,df('qa'))}<small>${T('{x} a semester',{x:fmtRp(qaCost(p.qa))})}</small></div>${kr('qa')}
+<div class="ctl" style="margin-top:8px"><span>${T('Food-handler training')}</span>${segD(yesNo,!!p.training[rid],v=>`A.setDraft('training.${rid}',${v})`,df('training'))}</div>${kr('training')}
+${due?`<div class="ctl" style="margin-top:8px"><span>${T('Renew the hygiene certificate (SLHS): {x}',{x:fmtRp(P('COST_SLHS_KITCHEN'))})}</span>${segD(yesNo,!!p.renew,v=>`A.setDraft('renew',${v})`,df('renew'))}</div>${kr('renew')}`:''}`;
   const delivery=`<table><tr><th></th>${regs.map(r=>`<th>${KAB(region(r))}</th>`).join('')}</tr>
-<tr><td>${T('Cooking')} ${info('postpone')}</td>${regs.map(r=>`<td>${seg([['single',T('Cook everything at once')],['staggered',T('Cook again before each run')]],p.batch[r],v=>`A.setDraft('batch.${r}','${v}')`)}</td>`).join('')}</tr></table>
+<tr><td>${T('Cooking')} ${info('postpone')}</td>${regs.map(r=>`<td>${segD([['single',T('Cook everything at once')],['staggered',T('Cook again before each run')]],p.batch[r],v=>`A.setDraft('batch.${r}','${v}')`,df('batch'))}</td>`).join('')}</tr></table>${kr('batch')}
 <details class="why2"><summary>${T('What do the cooking options mean?')}</summary><div class="batchx"><div><b>${T('Cook everything at once')}</b><p>${T('The whole day\'s food is cooked in one batch from {t}. Run 1 leaves when it is packed; the food for run 2 waits in trays until the vehicles come back, so each later run is held one round trip longer. No extra cost.',{t:hhmm(P('COOK_START_MIN'))})}</p></div><div><b>${T('Cook again before each run')}</b><p>${T('The kitchen cooks a fresh batch timed to each run\'s departure, so later runs wait only about 20 minutes more than the first. Costs Rp300 a portion for extra cook shifts, from the Meals envelope.')}</p></div></div></details>
-<div class="ctl" style="margin-top:8px"><span>${T('Who eats last')} ${info('sequence')}</span>${seg([['farthest',T('Route order')],['nearest',T('Nearest schools')]],p.lastRun,v=>`A.setDraft('lastRun','${v}')`)}</div>
+<div class="ctl" style="margin-top:8px"><span>${T('Who eats last')} ${info('sequence')}</span>${segD([['farthest',T('Route order')],['nearest',T('Nearest schools')]],p.lastRun,v=>`A.setDraft('lastRun','${v}')`,df('lastRun'))}</div>${kr('lastRun')}
 ${timelineSvg(p.menu,{batch:p.batch,lastRun:p.lastRun})}`;
   const UNLOCK={safety:[T('Safety and process'),T('After a semester of running you can see where your kitchen slips. QA checks and training cut process failures; the certificate satisfies the regulator. All of it is paid from your kitchen\'s income.'),safety],
     delivery:[T('Delivery timing'),T('Holding time is where food goes bad. You can now cook again before each run and change who eats last.'),delivery],
@@ -2214,12 +2249,12 @@ ${timelineSvg(p.menu,{batch:p.batch,lastRun:p.lastRun})}`;
   const recap=prev?`<div class="recap"><h3>${T('Last semester')}</h3><div class="kv"><div>${T('Children fed')}<br><b>${pct(prev.ledger.reach/100)}</b></div><div>${T('Children ill')}<br><b class="${prev.ledger.victims?'bad':''}">${num(prev.ledger.victims)}</b></div><div>${T('Kitchens suspended this semester')}<br><b>${sus.length}</b></div></div></div>`:'';
   const LATER={safety:T('Safety and process: QA checks, training, the hygiene certificate.'),delivery:T('Delivery timing: cooking batches, who eats last.'),menu:T('Weekly menu: the meal on each school day.')};
   const later=['delivery','menu','safety'].filter(g=>!open(g)).map(g=>[lockText(g),LATER[g]]);
-  const details=['safety','delivery','menu'].filter(g=>open(g)&&!fresh.includes(g)).map(g=>`<h3>${UNLOCK[g][0]}</h3>${UNLOCK[g][2]}`).join('');
-  return`<div class="fade">`+card(`<h2>${T('{p}: plan',{p:periodLabel(y)})}</h2><p class="lead">${y===1?T('The first semester runs on the settings below. Change what you want, then run it.'):T('Everything carries over from last semester. Change what you want, then run it.')}</p>${slhsLine(pk,y,p)}${recap}<h3>${T('Kitchen finances this semester')} <span class="mute" style="font-weight:400">· ${T('Forecast')}, ${T('if nothing disrupts service')}</span></h3>${financeTable(financeForecast(p,y),true)}
+  const details=['safety','delivery','menu'].filter(g=>open(g)&&!fresh.includes(g)).map(g=>`<div id="pg-${g}"><h3>${UNLOCK[g][0]}</h3>${UNLOCK[g][2]}</div>`).join('');
+  return`<div class="fade">`+card(`<h2>${T('{p}: plan',{p:periodLabel(y)})}</h2><p class="lead">${y===1?T('The first semester runs on the settings below. Change what you want, then run it.'):T('Everything carries over from last semester. Change what you want, then run it.')}</p>${y>1?reviewBox(y,p):''}${slhsLine(pk,y,p)}${recap}<h3>${T('Kitchen finances this semester')} <span class="mute" style="font-weight:400">· ${T('Forecast')}, ${T('if nothing disrupts service')}</span></h3>${financeTable(financeForecast(p,y),true)}
 `)
-+fresh.map(g=>card(`<p class="eyebrow unlocked">🔓 ${T('New this semester')}</p><h2>${UNLOCK[g][0]}</h2><p class="lead">${UNLOCK[g][1]}</p>${UNLOCK[g][2]}`,'unlockcard')).join('')
-+card(`<details class="adjust"><summary><b>${T('Adjust details')}</b> <span class="mute">${T('optional · the weekly menu repeats unless you change it')}</span></summary><div class="menuline">${menuLine}</div>${details}</details>
-${later.length?`<div class="locks">${later.map(([n,t])=>`<div class="lockrow">${lockIcon()}<span><b>${n}</b> · ${t}</span></div>`).join('')}</div>`:''}`)+`</div>`+navRow('▶ '+fullName(YEAR_PHASE0+y),true,'A.commitPlan()');
++fresh.map(g=>card(`<p class="unlocked"><span class="ndbadge">${T('New decision')}</span></p><h2>${UNLOCK[g][0]}</h2><p class="lead">${UNLOCK[g][1]}</p><div id="pg-${g}">${UNLOCK[g][2]}</div>`,'unlockcard')).join('')
++card(`<details class="adjust" ${G.ui.adjOpen?'open':''} ontoggle="G.ui.adjOpen=this.open"><summary><b>${T('Adjust details')}</b> <span class="mute">${T('optional · the weekly menu repeats unless you change it')}</span></summary><div class="menuline">${menuLine}</div>${details}</details>
+${later.length?`<div class="locks">${later.map(([n,t])=>`<div class="lockrow">${lockIcon()}<span><b>${n}</b> · ${t}</span></div>`).join('')}</div>`:''}`)+`</div>`+navRow('▶ '+fullName(YEAR_PHASE0+y),planReady(y),'A.commitPlan()',ndChecklist(y));  // the checklist sits in the nav row, beside Start (below the meter)
 }
 /* ---------- Menu photos ----------
    Real MBG trays from the book "Rasa Bhayangkara Nusantara" (Polri SPPG kitchens), supplied by the designer.
@@ -2690,7 +2725,13 @@ const A={
   back(){if(!canBack())return;if(G.chapter===0&&!viewing()){const c=G.carry.calib;if(c&&c.i>0)c.i--;else G.phase--;render();return;}A.view(shownPhase()-1);},
   unreview(){A.view(null);},
   setDec(path,v){if(viewing())return;setPath(G.dec,path,v);render();},
-  setDraft(path,v){if(viewing())return;setPath(G.draft,path,v);render();},
+  setDraft(path,v){if(viewing())return;setPath(G.draft,path,v);if(G.planUi)G.planUi.touched[path.split('.')[0]]=true;render();},
+  /* New decisions: "Keep default" puts the default back and counts as decided; a checklist item takes you to its
+     control; the review box's links open the group; the review checkbox. */
+  keepDefault(k){if(viewing()||!G.draft)return;const y=G.phase-YEAR_PHASE0,u=planUi(y);setPath(G.draft,ctlPath(k),ctlVal(u.def,k));u.kept[k]=true;G.ui.focusKey='nd-'+k;render();},
+  ndJump(k){const b=document.querySelector(`[data-fk="nd-${k}"]`);if(b){b.scrollIntoView({block:'center'});b.focus({preventScroll:true});}},
+  planJump(g){if(viewing())return;G.ui.adjOpen=true;render();const el=document.getElementById('pg-'+g);if(el){el.scrollIntoView({block:'start'});const f=el.querySelector('button,input,[tabindex]');if(f)f.focus({preventScroll:true});}},
+  planReviewed(on){if(viewing()||!G.draft)return;planUi(G.phase-YEAR_PHASE0).reviewed=!!on;G.ui.focusKey='plan-review';render();},
   whoPick(i){const c=G.ctx,ev=c&&c.queue[0];if(viewing()||!ev||ev.type!=='whoeats')return;const pk=playerKitchen(),room=Math.max(0,pk.cap-pk.load);
     let pick=whoTicked(ev);if(pick.includes(i))pick=pick.filter(x=>x!==i);else if(sum(pick.map(j=>ev.schools[j].n))+ev.schools[i].n<=room)pick.push(i);
     ev.pick=pick.length?pick:[-1];whoRedraw();},
@@ -2717,7 +2758,8 @@ const A={
   setAddon(t,i,a){if(viewing())return;const o=t==='dec'?G.dec:G.draft;if(o.menu[i].a!==a)suggTouch(t);o.menu[i].a=a;render();},
   clearWeek(){if(viewing())return;G.dec.menu=WEEK().map(()=>({m:null,a:'none'}));G.menuSugg='cleared';G.ui.activeRun=0;render();},
   launch(){if(viewing()||!weekReady(G.dec.menu))return;initWorld();G.ui.activeRun=0;G.phase++;render();},
-  commitPlan(){if(viewing()||!weekReady(G.draft.menu))return;const y=G.phase-YEAR_PHASE0;G.plans[y-1]=clone(G.draft);G.draft=null;G.ui.activeRun=0;beginYear(y,G.plans[y-1]);G.anim=newAnim(G.ctx);render();},
+  commitPlan(){if(viewing()||!weekReady(G.draft.menu))return;const y=G.phase-YEAR_PHASE0;if(!planReady(y))return;
+    {const u=planUi(y);for(const c of newCtls(y))G.newDecisions.push({semester:y,control:c.k,outcome:ctlVal(G.draft,c.k)===ctlVal(u.def,c.k)?'kept':'changed'});if(y>1)G.planReviews.push({semester:y,ticked:u.reviewed});}G.plans[y-1]=clone(G.draft);G.draft=null;G.ui.activeRun=0;beginYear(y,G.plans[y-1]);G.anim=newAnim(G.ctx);render();},
   /* Animated year controls */
   simToggle(){const a=G.anim;if(!a)return;a.playing=!a.playing;if(a.dom&&a.dom.play)a.dom.play.textContent=playLabel(a.playing);},
   simSpeed(v){if(!G.anim)return;G.anim.speed=v;document.querySelectorAll('.simctl .seg button').forEach(b=>b.classList.toggle('on',b.textContent===v+'×'));},
@@ -2945,7 +2987,8 @@ function fbPayload(){const R=G.results||[],c=G.carry,r1=x=>Math.round(x*10)/10;
     rating:FB.rating,likert_1:FB.likert[0],likert_2:FB.likert[1],likert_3:FB.likert[2],comment:FB.comment.trim().slice(0,FB_COMMENT_MAX),
     reflect_sent_to:rf.sentTo,reflect_whose_name:rf.whoseName,who_eats:whoEats,suggested_week:G.menuSugg||null,ledger,
     meals_missed:Math.round(sum(R.map(x=>x.ledger.missed||0))),children_ill:sum(R.map(x=>x.ledger.victims||0)),children_ill_area:sum(R.map(x=>x.ledger.regionIll||0)),
-    ratna_suspended:!!(pk&&G.world.chains.some(ch=>ch.origin===pk.id)),minutes_played:chapterMinutes()[5]??0};}
+    ratna_suspended:!!(pk&&G.world.chains.some(ch=>ch.origin===pk.id)),minutes_played:chapterMinutes()[5]??0,
+    new_decisions:(G.newDecisions||[]).map(d=>({semester:d.semester,control:d.control,outcome:d.outcome})),plan_review_ticked:(G.planReviews||[]).map(r=>({semester:r.semester,ticked:r.ticked}))};}
 const fbRecord=()=>FB.record||fbPayload();
 /* The outbox (localStorage): records waiting to be sent, and the keys of those already sent. */
 const OUTBOX_KEY='mbg-outbox',SENT_KEY='mbg-sent',recKey=r=>r.client_id+'|'+r.submitted_at;
@@ -3840,6 +3883,23 @@ const I18N={
 "optional · the weekly menu repeats unless you change it":{id:"opsional · menu mingguan berulang kecuali Anda mengubahnya"},
 "Last semester":{id:"Semester lalu"},
 "New this semester":{id:"Baru semester ini"},
+"New decision":{id:"Keputusan baru"},
+"(default)":{id:"(bawaan)"},
+"Keep default ✓":{id:"Pakai bawaan ✓"},
+"Decided":{id:"Sudah ditentukan"},
+"Not decided yet":{id:"Belum ditentukan"},
+"New decisions: {a} of {b} done":{id:"Keputusan baru: {a} dari {b} selesai"},
+"Decide each new setting, or keep its default, to start.":{id:"Tentukan setiap pengaturan baru, atau pakai bawaannya, untuk mulai."},
+"Tick “I’ve checked my plan for this semester” at the top to start.":{id:"Centang “Saya sudah cek rencana semester ini” di atas untuk mulai."},
+"Review your plan":{id:"Cek rencana Anda"},
+"Carried over from last semester.":{id:"Dibawa dari semester lalu."},
+"I’ve checked my plan for this semester":{id:"Saya sudah cek rencana semester ini"},
+"Change":{id:"Ubah"},
+"set at the start":{id:"ditetapkan di awal"},
+"Hygiene certificate (SLHS) renewal":{id:"Perpanjangan sertifikat higiene (SLHS)"},
+"Renew the SLHS":{id:"Perpanjang SLHS"},
+"Yes":{id:"Ya"},
+"No":{id:"Tidak"},
 "Provinces":{id:"Provinsi"},
 "Kitchens":{id:"Dapur"},
 "optional · background, and four facts the simulation is built on":{id:"opsional · latar belakang, dan empat fakta dasar simulasi ini"},
