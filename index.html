@@ -2604,7 +2604,15 @@ const PATTERN_ORDER=['menu','cert','patch','window'];
    took, where the rest went, what happened there that semester, and whether her name was on an exception. */
 function whoEatsSummary(){const R=G.results.filter(c=>c.request);if(!R.length)return'';
   return`<h3>${T('Who ate')}</h3>`+R.map(c=>{const q=c.request,ill=q.to?sum(c.incidents.filter(i=>i.kid===q.to).map(i=>i.victims)):0;
-    return`<p>${T(q.rest?'{p}: {from} was suspended. You took {t} of its {n} children; {r} went to {to}.':'{p}: {from} was suspended. You took all {n} of its children.',{p:periodLabel(c.y),from:q.from,t:num(q.taken),n:num(q.total),r:num(q.rest),to:q.to||T('no open kitchen')})}${ill?' '+T('{n} children fell ill at {to} that semester.',{n:num(ill),to:q.to}):''}${q.over?' '+T('Your kitchen ran over its cap; your name was on the written exception.'):''}${q.liable?' '+T('An incident followed in your kitchen: it was suspended the next semester, and all of your children went without meals.'):''}</p>`;}).join('');}
+    return`<p>${T(q.rest?'{p}: {from} was suspended. You took {t} of its {n} children; {r} went to {to}.':'{p}: {from} was suspended. You took all {n} of its children.',{p:periodLabel(c.y),from:q.from,t:num(q.taken),n:num(q.total),r:num(q.rest),to:q.to||T('no open kitchen')})}${ill?' '+T('{n} children fell ill at {to} that semester.',{n:num(ill),to:q.to}):''}${q.over?' '+T('Your kitchen ran over its cap; your name was on the written exception.'):''}${q.liable?' '+T(c.y<NP()?'An incident followed in your kitchen: it was suspended the next semester, and all of your children went without meals.':'An incident followed in your kitchen.'):''}</p>`;}).join('');}
+/* A suspension the last semester triggered (a same-cause repeat, or an incident on the over-cap exception) falls after
+   the run: the debrief says what it would do, from semesterNetwork() on the semester after the last (no side effects).
+   On the exception none of her children are moved, so they lose their meal; on a repeat they go to the nearest open
+   neighbours. It already counts as a suspension (the chain exists) in the record and the traps. */
+function afterRunSuspension(){const pk=playerKitchen(),ny=NP()+1;
+  if(!pk||!G.world.chains.some(ch=>ch.origin===pk.id&&ch.year===ny))return'';
+  const mv=semesterNetwork(ny).moves.filter(m=>m.from===pk),to=[...new Set(mv.filter(m=>m.to).map(m=>m.to.id))];
+  return`<div class="note"><b>${to.length?T('Your kitchen would be suspended next semester: its {N} children would be sent to {to}.',{N:num(pk.baseLoad),to:to.join(T(' and '))}):T('Your kitchen would be suspended next semester: {N} children would lose their meal.',{N:num(pk.baseLoad)})}</b></div>`;}
 function trapReport(){
   const R=G.results,w=G.world,out=[];
   const incs=R.flatMap(c=>c.incidents.filter(i=>!i.npc));  // Ratna's kitchen: the patterns judge her decisions
@@ -2633,7 +2641,7 @@ VIEWS.debrief=()=>{const w=G.world,R=G.results;const traps=trapReport();
   const used=[...new Set(R.flatMap(c=>Object.keys(c.menuUse)))];
   const menuTbl=`<table><tr><th>${T('Menu')}</th><th>${T('Weakest component')}</th><th>${T('Safe until')}</th><th>${T('Then halves every')}</th></tr>${used.map(m=>{const b=bindingComp(m,'none');return`<tr><td>${menuName(m)}</td><td>${compName(b)}</td><td>${b.lam} min</td><td>${b.h} min</td></tr>`;}).join('')}</table><p class="mute hint">${T('Add-ons can lower these: cut fruit caps a meal at 90 minutes, fresh sambal at 120. All of these values are pedagogical estimates; the drivers are real food science.')}</p>`;
   return card(`<h2>${T('Debrief')}</h2><p class="lead">${T('What happened, what you could not see, and how the real programme compares.')}</p>
-${whoEatsSummary()}<h3>${T('Patterns in your run')}</h3>${traps.length?traps.map(([t,x])=>`<div class="note"><b>${t}.</b> ${x}</div>`).join(''):`<p>${T('None of the flagged patterns fired in this run.')}</p>`}
+${whoEatsSummary()}${afterRunSuspension()}<h3>${T('Patterns in your run')}</h3>${traps.length?traps.map(([t,x])=>`<div class="note"><b>${t}.</b> ${x}</div>`).join(''):`<p>${T('None of the flagged patterns fired in this run.')}</p>`}
 <h3>${T('Your redirect chains')}</h3>${w.chains.length?w.chains.map(chainHtml).join(''):`<p class="mute">${T('No kitchen was suspended.')}</p>`}
 <h3>${T('What you could not see')}</h3>${menuTbl}
 <p>${T('Compliance with the 4-hour window is not safety. A menu safe for 95 minutes is already growing bacteria at minute 96 while it stays legal for another 145.')}</p>
@@ -3519,6 +3527,10 @@ const I18N={
 "Semesters over your cap":{id:"Semester melampaui kapasitas"},
 "on an exception in your name":{id:"dengan pengecualian atas nama Anda"},
 "Who ate":{id:"Siapa yang makan"},
+"An incident followed in your kitchen.":{id:"Sebuah insiden kemudian terjadi di dapur Anda."},
+"Your kitchen would be suspended next semester: {N} children would lose their meal.":{id:"Dapur Anda akan disuspensi semester berikutnya: {N} anak akan kehilangan makanannya."},
+"Your kitchen would be suspended next semester: its {N} children would be sent to {to}.":{id:"Dapur Anda akan disuspensi semester berikutnya: {N} anaknya akan dialihkan ke {to}."},
+" and ":{id:" dan "},
 "{p}: {from} was suspended. You took {t} of its {n} children; {r} went to {to}.":{id:"{p}: {from} dihentikan. Anda menerima {t} dari {n} anaknya; {r} pergi ke {to}."},
 "{p}: {from} was suspended. You took all {n} of its children.":{id:"{p}: {from} dihentikan. Anda menerima seluruh {n} anaknya."},
 "{n} children fell ill at {to} that semester.":{id:"{n} anak jatuh sakit di {to} pada semester itu."},
