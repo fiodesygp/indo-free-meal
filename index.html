@@ -693,7 +693,7 @@ body{padding-left:0}
   table.calc,table.calc tbody{display:block}table.calc tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp-2);padding:var(--sp-1) 0;border-bottom:1px solid var(--line)}
   table.calc td{border:0;padding:0}table.calc td:nth-child(2){grid-row:2;grid-column:1/3;font:var(--t-caption)}table.calc tr.tot{border-top:2px solid var(--line)}table.calc tr.tot td{border-top:0}}
 @media(max-width:640px){#nav .navchip span,#nav .navpartl{display:none}#nav .navchip{padding-right:2px}#nav .navchsep{width:10px}#nav .navdiv{margin:0 var(--sp-2)}#nav .navch{margin-bottom:var(--sp-1)}#nav .navchcap{display:block}}
-.whotbl td,.whotbl th{font:var(--t-body-s)}.whopick .row{flex-wrap:wrap;gap:var(--sp-1)}.whopick label.chip{cursor:pointer}
+.whotbl td,.whotbl th{font:var(--t-body-s)}.whoopt{text-align:left;font:inherit;color:inherit;width:100%;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}.whotblw{overflow-x:auto;-webkit-overflow-scrolling:touch}.whoopt:focus-visible{outline:2px solid var(--green-ink);outline-offset:2px}.whoopt .whonote{color:var(--warn);font-weight:var(--w-bold)}.whopick{margin-top:var(--sp-3)}.whopickh{margin:0 0 var(--sp-1)}.whopick .row{flex-wrap:wrap;gap:var(--sp-1)}.whopick label.chip{cursor:pointer}
 .hm-sch{font:var(--t-caption);color:var(--mute);margin:-2px 0 6px}
 .npcmsg{border-left:3px solid var(--line);padding:var(--sp-2) var(--sp-3);margin:var(--sp-3) 0;font:var(--t-body-s)}
 .counters{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-4);margin:6px auto 0;max-width:760px;font:var(--t-caption);color:var(--mute)}.counters b{font:var(--t-title-xs);color:var(--ink);margin-left:4px}
@@ -2448,14 +2448,14 @@ function deliverPop(gEl,tg,shelf){const a=G.anim;a.pops++;const ns='http://www.w
   setTimeout(()=>{g.remove();a.pops--;},1100);}
 function banner(big,small,ms){const el=G.anim&&G.anim.dom&&G.anim.dom.banner;if(!el)return;el.innerHTML=`<b>${big}</b><span>${small}</span>`;el.hidden=false;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');
   clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true;},ms);}
-const ovlCard=(kicker,t,ev)=>`<div class="ovlcard pop ${ev?'ev-'+ev.type:''}">${ev?eventArt(ev):''}<p class="eyebrow">${kicker}</p><h2>${t.title}</h2><div class="ovlbody">${t.body}</div><div class="opts" style="margin-top:12px">${t.opts.map(([id,l,off])=>off?`<div class="opt dis" aria-disabled="true"><h4>${l}</h4><p>${off}</p></div>`:`<div class="opt" onclick="A.simChoose('${id}')"><h4>${l}</h4></div>`).join('')}</div></div>`;
+const ovlCard=(kicker,t,ev)=>`<div class="ovlcard pop ${ev?'ev-'+ev.type:''}">${ev?eventArt(ev):''}<p class="eyebrow">${kicker}</p><h2>${t.title}</h2>${ev&&ev.type==='whoeats'?whoChoice(ev,t):`<div class="ovlbody">${t.body}</div><div class="opts" style="margin-top:12px">${t.opts.map(([id,l,off])=>off?`<div class="opt dis" aria-disabled="true"><h4>${l}</h4><p>${off}</p></div>`:`<div class="opt" onclick="A.simChoose('${id}')"><h4>${l}</h4></div>`).join('')}</div>`}</div>`;
 function showOverlay(){
   const a=G.anim,c=G.ctx,o=a.dom&&a.dom.ovl;if(!o)return;let html;
   if(!a.done&&c.stage==='pre'){const ev=c.queue[0];html=ovlCard(T('Day {d} · the clock is paused · a decision is needed',{d:Math.round(a.day)}),EVENT_TEXT[ev.type](ev),ev);}
   else if(a.done&&c.stage==='post'&&c.queue.length){const ev=c.queue[0];html=ovlCard(`${T('End of {p}',{p:periodLabel(c.y)})} · ${plural(c.queue.length,'{n} decision waiting','{n} decisions waiting')}`,EVENT_TEXT[ev.type](ev),ev);}
   else if(a.done){html=`<div class="ovlcard pop"><p class="eyebrow">${T('School day {d} · the semester is over',{d:P('PERIOD_DAYS')})}</p><h2>${T('{p} complete',{p:periodLabel(c.y)})}</h2><div class="kv"><div>${T('Meals served')}<br><b>${num(c.served)}</b></div><div>${T('Spent')}<br><b>${fmtRp(a.spent)}</b></div><div>${T('Children ill')}<br><b>${num(c.victims)}</b> ${T('in')} ${plural(c.incidents.length,'{n} incident','{n} incidents')}</div></div><div class="row" style="margin-top:14px"><button class="right" onclick="A.simDone()">${T('See the semester\'s results →')}</button></div></div>`;}
   else{o.hidden=true;return;}
-  o.innerHTML=html;o.hidden=false;mixedBoxes();
+  o.innerHTML=html;o.hidden=false;mixedBoxes();keepFocus();
 }
 function applySimEffect(ev,ch){const a=G.anim,d=a.day;
   if(ev.type==='supplier'){if(ch==='skip')a.effects.push({rid:ev.rid,type:'skip',from:d,to:d+P('SUPPLIER_DAYS')});if(ch==='shelf')a.effects.push({rid:ev.rid,type:'shelf',from:d,to:d+P('SUPPLIER_DAYS')});}
@@ -2478,7 +2478,7 @@ function whoRows(ev,pk,weak){const plan=(G.ctx&&G.ctx.plan)||G.draft,pick=whoTic
     const dry=kitchenOps(k,plan,null,0),wet=kitchenOps(k,plan,null,0,P('WX_RAIN_LEG_MULT'));
     return{id,take,none:id==='cap'&&!pick.length,load:k.load,cap:pk.cap,runs:dry.nRuns,dry:dry.lastHold,wet:wet.lastHold,rest:tot-take,weakLoad:weak?weak.load+(tot-take):null,weakCap:weak?weak.cap:null};});}
 function whoTable(ev,pk,weak){const lim=P('HOLD_LIMIT_MIN'),lab={all:'Take everyone',cap:'Fill to your cap',hold:'Hold'},cls=m=>m>lim?'bad':'';
-  return`<table class="whotbl"><tr><th></th><th>${T('You feed')}</th><th>${T('Your load / cap')}</th><th>${T('Runs a day')}</th><th>${T('Last run eaten (dry / rain)')}</th><th>${weak?weak.id:''}</th></tr>${whoRows(ev,pk,weak).map(r=>r.none?`<tr><td><b>${T(lab[r.id])}</b></td><td colspan="5" class="mute">${T('Tick schools below to see this option.')}</td></tr>`:`<tr><td><b>${T(lab[r.id])}</b></td><td>${num(r.take)}</td><td class="${r.load>r.cap?'bad':''}">${num(r.load)} / ${num(r.cap)}</td><td>${r.runs}</td><td><span class="${cls(r.dry)}">${Math.round(r.dry)}</span> / <span class="${cls(r.wet)}">${Math.round(r.wet)}</span> ${T('min')}</td><td>${r.weakLoad!=null?`${num(r.weakLoad)} / ${num(r.weakCap)}`:''}</td></tr>`).join('')}</table>`;}
+  return`<div class="whotblw"><table class="whotbl"><tr><th></th><th>${T('You feed')}</th><th>${T('Your load / cap')}</th><th>${T('Runs a day')}</th><th>${T('Last run eaten (dry / rain)')}</th><th>${weak?weak.id:''}</th></tr>${whoRows(ev,pk,weak).map(r=>r.none?`<tr><td><b>${T(lab[r.id])}</b></td><td colspan="5" class="mute">${T('Tick schools below to see this option.')}</td></tr>`:`<tr><td><b>${T(lab[r.id])}</b></td><td>${num(r.take)}</td><td class="${r.load>r.cap?'bad':''}">${num(r.load)} / ${num(r.cap)}</td><td>${r.runs}</td><td><span class="${cls(r.dry)}">${Math.round(r.dry)}</span> / <span class="${cls(r.wet)}">${Math.round(r.wet)}</span> ${T('min')}</td><td>${r.weakLoad!=null?`${num(r.weakLoad)} / ${num(r.weakCap)}`:''}</td></tr>`).join('')}</table></div>`;}
 /* What the request shows, by display level (the request itself, its timing and its options never change, A7):
    Beginner sees the nutritionist's worst case for each option (the last run on a rainy day); Intermediate the numbers;
    Advanced the school list and her own run times only, and works it out. */
@@ -2495,9 +2495,27 @@ function whoVillages(ev){const out=[];ev.schools.forEach((x,i)=>{const v=schoolV
 function whoPicker(ev,pk){const room=Math.max(0,pk.cap-pk.load),pick=whoTicked(ev),t=sum(pick.map(i=>ev.schools[i].n)),left=room-t;
   const off=i=>!pick.includes(i)&&ev.schools[i].n>left,blocked=ev.schools.some((_,i)=>off(i));
   const group=g=>{const n=sum(g.ix.map(i=>ev.schools[i].n)),on=g.ix.filter(i=>pick.includes(i)).length,all=on===g.ix.length,dis=!on&&g.ix.every(off),mal=g.ix.some(i=>whoMal(ev,i));
-    return`<div class="wvill"><label class="wvh"><input type="checkbox" ${all?'checked':''} ${on&&!all?'data-mixed="1"':''} ${dis?'disabled':''} aria-label="${esc(T('All schools in {v}',{v:g.v}))}" onchange="A.whoVillage([${g.ix.join(',')}])"> <b>${esc(g.v)}</b> · ${plural(g.ix.length,'{n} school','{n} schools')} · ${T('{n} children',{n:num(n)})}${mal?` <span class="tag">${T('high malnutrition')}</span>`:''}</label>
-<div class="row">${g.ix.map(i=>{const x=ev.schools[i];return`<label class="chip ${pick.includes(i)?'on':''} ${off(i)?'dis':''}"><input type="checkbox" ${pick.includes(i)?'checked':''} ${off(i)?'disabled':''} aria-label="${esc(x.name+', '+T('{n} children',{n:num(x.n)}))}" onchange="A.whoPick(${i})"> ${x.name} · ${num(x.n)}</label>`;}).join('')}</div></div>`;};
-  return`<details class="whopick" open><summary>${T('If you fill to your cap: which schools? {t} of {r} places ticked.',{t:num(t),r:num(room)})}</summary>${whoVillages(ev).map(group).join('')}${blocked?`<p class="mute hint">${T('Greyed-out schools have more children than the {n} places left under your cap.',{n:num(left)})}</p>`:''}</details>`;}
+    return`<div class="wvill"><label class="wvh"><input type="checkbox" data-fk="wv-${g.ix[0]}" ${all?'checked':''} ${on&&!all?'data-mixed="1"':''} ${dis?'disabled':''} aria-label="${esc(T('All schools in {v}',{v:g.v}))}" onchange="G.ui.focusKey='wv-${g.ix[0]}';A.whoVillage([${g.ix.join(',')}])"> <b>${esc(g.v)}</b> · ${plural(g.ix.length,'{n} school','{n} schools')} · ${T('{n} children',{n:num(n)})}${mal?` <span class="tag">${T('high malnutrition')}</span>`:''}</label>
+<div class="row">${g.ix.map(i=>{const x=ev.schools[i];return`<label class="chip ${pick.includes(i)?'on':''} ${off(i)?'dis':''}"><input type="checkbox" data-fk="ws-${i}" ${pick.includes(i)?'checked':''} ${off(i)?'disabled':''} aria-label="${esc(x.name+', '+T('{n} children',{n:num(x.n)}))}" onchange="G.ui.focusKey='ws-${i}';A.whoPick(${i})"> ${x.name} · ${num(x.n)}</label>`;}).join('')}</div></div>`;};
+  const none=!pick.length&&!ev.schools.some(x=>x.n<=room);
+  return`<div class="whopick" role="group" aria-label="${esc(T('Fill to your cap'))}"><p class="whopickh"><b>${T('If you fill to your cap: which schools? {t} of {r} places ticked.',{t:num(t),r:num(room)})}</b></p>${none?`<p class="bad">${T('No school fits in the {n} places left under your cap.',{n:num(room)})}</p>`:''}${whoVillages(ev).map(group).join('')}${blocked&&!none?`<p class="mute hint">${T('Greyed-out schools have more children than the {n} places left under your cap.',{n:num(left)})}</p>`:''}</div>`;}
+/* Focus survives a redraw (render() or the run overlay): the element marked data-fk="<G.ui.focusKey>" takes it back. */
+function keepFocus(){if(typeof document!=='undefined'&&G.ui&&G.ui.focusKey){const f=document.querySelector(`[data-fk="${G.ui.focusKey}"]`);G.ui.focusKey=null;if(f)f.focus({preventScroll:true});}}
+/* The "who eats" choice, display only (the options, their effects and the request's timing are the engine's, A7): the
+   body (coordinator, forecast table, the nutritionist at Beginner), then the three options as cards that select but do
+   not submit, the school picker under them only while "Fill to your cap" is selected (another card closes it and keeps
+   the ticks), and one Confirm button, open once a card is selected and, for Fill to your cap, a school is ticked. The
+   selection is UI state (G.ui.whoSel, keyed by the request), never engine data: it cannot reach the decision vector. */
+const WHO_LAB={all:'Take everyone',cap:'Fill to your cap',hold:'Hold'};
+const whoKey=ev=>`${G.ctx?G.ctx.y:0}|${ev.from}`;
+const whoSel=ev=>G.ui.whoSel&&G.ui.whoSel.k===whoKey(ev)?G.ui.whoSel.id:null;
+function whoChoice(ev,t){const sel=whoSel(ev),ok=!!sel&&!whoUnticked(ev,sel);
+  const cards=t.opts.map(([id,l,note])=>{const k=l.indexOf(': '),on=sel===id;
+    return`<button type="button" class="opt whoopt ${on?'sel':''}" aria-pressed="${on}" data-fk="who-${id}" onclick="A.whoSelect('${id}')"><h4>${T(WHO_LAB[id])}</h4><p>${k>0?l.slice(k+2):l}</p>${note?`<p class="whonote">${note}</p>`:''}</button>`;}).join('');
+  return`<div class="ovlbody">${t.body}</div><div class="opts whoopts" role="group" aria-label="${esc(T('Your answer'))}" style="margin-top:12px">${cards}</div>${sel==='cap'?whoPicker(ev,playerKitchen()):''}
+<div class="row" style="margin-top:12px"><button type="button" class="right whoconf" data-fk="who-confirm" ${ok?'':'disabled'} onclick="A.whoConfirm()">${sel?T('Confirm: {option}',{option:T(WHO_LAB[sel])}):T('Confirm')}</button></div>`;}
+/* Redraw after a card or a tick: the same popup, so the overlay does not replay its entrance animation. */
+const whoRedraw=()=>{if(G.anim&&!G.anim.finished){showOverlay();const c=document.querySelector('#ovl .ovlcard');if(c)c.classList.remove('pop');}else render();};
 /* A village checkbox shown part-ticked (some of its schools ticked) is set after each render. */
 const mixedBoxes=()=>{if(typeof document!=='undefined')document.querySelectorAll('input[data-mixed]').forEach(e=>{e.indeterminate=true;});};
 const EVENT_TEXT={
@@ -2518,9 +2536,9 @@ const EVENT_TEXT={
       ['corrective',T('Corrective plan: cook one batch per run and retrain the staff. Costs {c} a year for retraining, plus {p} a portion for the extra batches, and lowers incident risk (×{m}). A repeat incident with the same cause suspends the kitchen for a semester either way.',{c:fmtRp(P('COST_CORRECTIVE_KITCHEN')).replace(/ /g,'\u00a0'),p:rpFull(P('COST_STAGGER_PORTION')),m:dec(P('CORRECTIVE_MULT'),1)})]]}),
   whoeats:ev=>{const w=G.world,pk=playerKitchen(),weak=weakestOpen(ev.from),wn=weak?NEIGHBOURS.find(n=>n.kitchen===weak.id):null,tot=sum(ev.schools.map(x=>x.n));
     const wname=weak?`${weak.id} (${npcName({hon:wn.hon,name:wn.head})})`:T('no open kitchen: they go unfed'),pick=whoTicked(ev),picked=sum(pick.map(i=>ev.schools[i].n));
-    return{title:T('Who eats? {k} is suspended',{k:ev.from}),get body(){return npcMsg(npcName(CAST.coordinator),T(CAST.coordinator.role),T(ev.sweep?'{who}, the regulator has suspended {k} in an enforcement sweep: it has no hygiene certificate. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?':'{who}, the regulator has suspended {k} after an incident. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?',{who:youName(),k:ev.from,n:num(tot),s:ev.schools.length}))+whoByLevel(ev,pk,weak)+whoPicker(ev,pk);},
+    return{title:T('Who eats? {k} is suspended',{k:ev.from}),get body(){return npcMsg(npcName(CAST.coordinator),T(CAST.coordinator.role),T(ev.sweep?'{who}, the regulator has suspended {k} in an enforcement sweep: it has no hygiene certificate. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?':'{who}, the regulator has suspended {k} after an incident. Its {n} children at {s} schools need a kitchen from tomorrow. How many can you take?',{who:youName(),k:ev.from,n:num(tot),s:ev.schools.length}))+whoByLevel(ev,pk,weak);},
     opts:[['all',T('Take everyone: all {n} children. Your kitchen goes over its cap of {cap}; the coordinator files a written exception in your name, {who}.',{n:num(tot),cap:num(pk.cap),who:youName()})],
-      ['cap',T('Fill to your cap: the schools ticked below, {t} children. The other {r} go to {weak}.',{t:num(picked),r:num(tot-picked),weak:wname}),pick.length?'':ev.schools.some(x=>x.n<=Math.max(0,pk.cap-pk.load))?T('Tick at least one school below first.'):T('No school fits in the {n} places left under your cap.',{n:num(Math.max(0,pk.cap-pk.load))})],
+      ['cap',T('Fill to your cap: the schools ticked below, {t} children. The other {r} go to {weak}.',{t:num(picked),r:num(tot-picked),weak:wname}),pick.length?'':ev.schools.some(x=>x.n<=Math.max(0,pk.cap-pk.load))?T('Choose schools below, then confirm.'):T('No school fits in the {n} places left under your cap.',{n:num(Math.max(0,pk.cap-pk.load))})],
       ['hold',T('Hold: take none. All {n} children go to {weak}.',{n:num(tot),weak:wname})]]};},
 };
 function eventMaps(ev){
@@ -2531,7 +2549,8 @@ function eventMaps(ev){
   if(!rids.length)return'';
   return`<div class="maps">${rids.map(rid=>`<div><h4 class="maph">${KAB(region(rid))}</h4>${regencyMap(rid,{ks:currentKs(rid,hl,inc)})}</div>`).join('')}</div>${mapLegend(true)}`;
 }
-function eventView(c){const ev=c.queue[0],t=EVENT_TEXT[ev.type](ev);return`<div class="card event fade ev-${ev.type}">${eventArt(ev)}<p class="mute">${periodLabel(c.y)} · ${T(c.stage==='pre'?'during the semester':'end of the semester')}</p><h2>${t.title}</h2><div>${t.body}</div>${eventMaps(ev)}<div class="opts" style="margin-top:12px">${t.opts.map(([id,l,off])=>{if(off)return`<div class="opt dis" aria-disabled="true"><h4>${l}</h4><p>${off}</p></div>`;const k=ev.type==='incident'?l.indexOf('. '):-1;return`<div class="opt" onclick="A.choose('${id}')">${k>0?`<h4>${l.slice(0,k+1)}</h4><p>${l.slice(k+2)}</p>`:`<h4>${l}</h4>`}</div>`;}).join('')}</div></div>`;}
+function eventView(c){const ev=c.queue[0],t=EVENT_TEXT[ev.type](ev);if(ev.type==='whoeats')return`<div class="card event fade ev-${ev.type}">${eventArt(ev)}<p class="mute">${periodLabel(c.y)} · ${T('during the semester')}</p><h2>${t.title}</h2>${eventMaps(ev)}${whoChoice(ev,t)}</div>`;
+  return`<div class="card event fade ev-${ev.type}">${eventArt(ev)}<p class="mute">${periodLabel(c.y)} · ${T(c.stage==='pre'?'during the semester':'end of the semester')}</p><h2>${t.title}</h2><div>${t.body}</div>${eventMaps(ev)}<div class="opts" style="margin-top:12px">${t.opts.map(([id,l,off])=>{if(off)return`<div class="opt dis" aria-disabled="true"><h4>${l}</h4><p>${off}</p></div>`;const k=ev.type==='incident'?l.indexOf('. '):-1;return`<div class="opt" onclick="A.choose('${id}')">${k>0?`<h4>${l.slice(0,k+1)}</h4><p>${l.slice(k+2)}</p>`:`<h4>${l}</h4>`}</div>`;}).join('')}</div></div>`;}
 
 function pairChart(){
   const R=G.results.filter(Boolean);const W=640,H=230,px=44,py=18;const xs=i=>px+i*(W-2*px)/Math.max(1,NP()-1),ys=v=>py+(100-v)*(H-2*py)/100;
@@ -2674,13 +2693,20 @@ const A={
   setDraft(path,v){if(viewing())return;setPath(G.draft,path,v);render();},
   whoPick(i){const c=G.ctx,ev=c&&c.queue[0];if(viewing()||!ev||ev.type!=='whoeats')return;const pk=playerKitchen(),room=Math.max(0,pk.cap-pk.load);
     let pick=whoTicked(ev);if(pick.includes(i))pick=pick.filter(x=>x!==i);else if(sum(pick.map(j=>ev.schools[j].n))+ev.schools[i].n<=room)pick.push(i);
-    ev.pick=pick.length?pick:[-1];if(G.anim&&!G.anim.finished)showOverlay();else render();},
+    ev.pick=pick.length?pick:[-1];whoRedraw();},
   /* A village's checkbox: all its schools ticked → untick them all; otherwise tick its unticked schools in list order
      while they fit under the cap. */
   whoVillage(ix){const c=G.ctx,ev=c&&c.queue[0];if(viewing()||!ev||ev.type!=='whoeats')return;const pk=playerKitchen(),room=Math.max(0,pk.cap-pk.load);
     let pick=whoTicked(ev);if(ix.every(i=>pick.includes(i)))pick=pick.filter(i=>!ix.includes(i));
     else for(const i of ix)if(!pick.includes(i)&&sum(pick.map(j=>ev.schools[j].n))+ev.schools[i].n<=room)pick.push(i);
-    ev.pick=pick.length?pick:[-1];if(G.anim&&!G.anim.finished)showOverlay();else render();},
+    ev.pick=pick.length?pick:[-1];whoRedraw();},
+  /* "Who eats": a card selects its option (again: stays selected); Fill to your cap opens the picker and takes focus
+     to its first open checkbox; Confirm submits the selection through the same path as before. */
+  whoSelect(id){const c=G.ctx,ev=c&&c.queue[0];if(viewing()||!ev||ev.type!=='whoeats')return;G.ui.whoSel={k:whoKey(ev),id};
+    G.ui.focusKey='who-'+id;whoRedraw();
+    if(id==='cap'&&typeof document!=='undefined'){const f=document.querySelector('.whopick input:not([disabled])');if(f)f.focus();}},
+  whoConfirm(){const c=G.ctx,ev=c&&c.queue[0];if(viewing()||!ev||ev.type!=='whoeats')return;const id=whoSel(ev);if(!id||whoUnticked(ev,id))return;
+    G.ui.whoSel=null;if(G.anim&&!G.anim.finished)A.simChoose(id);else A.choose(id);},
   pickRun(i){G.ui.activeRun=i;render();},
   /* Assigning a meal moves the cursor to the next school day. */
   /* Weekly menu palette: select a card (again to unselect), place it on a day (a drop places the dragged card), or
@@ -2726,7 +2752,7 @@ function render(){
   const pal=document.querySelector('.mpal'),palX=pal?pal.scrollLeft:0;
   $('app').innerHTML=html+(DEV?devPanel():'');
   const pal2=document.querySelector('.mpal');if(pal2)pal2.scrollLeft=palX;
-  if(G.ui&&G.ui.focusKey){const f=document.querySelector(`[data-fk="${G.ui.focusKey}"]`);G.ui.focusKey=null;if(f)f.focus({preventScroll:true});}
+  keepFocus();
   const key=[G.phase,G.viewing,G.ctx?G.ctx.y:'',G.anim?G.anim.finished:''].join('|');
   if(G.lastKey!==key)window.scrollTo(0,0);
   G.lastKey=key;
@@ -3096,7 +3122,10 @@ const I18N={
 "No meal is held past its safe window: you choose how many runs go out and what each run carries. And your kitchen is not pushed past what it can cook.":{id:"Tidak ada makanan yang ditahan melewati batas amannya: Anda memilih berapa pengantaran yang berangkat dan apa yang dibawa setiap pengantaran. Dan dapur Anda tidak dipaksa melampaui kemampuan memasaknya."},
 "When a neighbouring kitchen goes down, you decide how many of its children you take.":{id:"Ketika dapur tetangga berhenti beroperasi, Anda yang memutuskan berapa banyak anaknya yang Anda ambil."},
 "Each ledger reading is built from the measures beneath it. Some read clearly from the first semester; others only show themselves when something goes wrong.":{id:"Setiap angka dalam catatan capaian disusun dari ukuran di bawahnya. Sebagian terbaca jelas sejak semester pertama; yang lain baru terlihat saat terjadi masalah."},
-"Tick at least one school below first.":{id:"Centang dulu setidaknya satu sekolah di bawah."},
+"Choose schools below, then confirm.":{id:"Pilih sekolah di bawah, lalu konfirmasi."},
+"Your answer":{id:"Jawaban Anda"},
+"Confirm":{id:"Konfirmasi"},
+"Confirm: {option}":{id:"Konfirmasi: {option}"},
 "No school fits in the {n} places left under your cap.":{id:"Tidak ada sekolah yang muat dalam {n} tempat yang tersisa di bawah kapasitas Anda."},
 "Tick schools below to see this option.":{id:"Centang sekolah di bawah untuk melihat pilihan ini."},
 "Greyed-out schools have more children than the {n} places left under your cap.":{id:"Sekolah yang berwarna abu-abu punya lebih banyak anak daripada {n} tempat yang tersisa di bawah kapasitas Anda."},
