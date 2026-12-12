@@ -66,7 +66,7 @@ const IN_PAGE = async () => {
   const forecasts = {};
   for (const lv of LEVELS) {
     trapLevel(); value = lv;
-    M.startChapter(5);  // the two years with this level's pre-fill, then the same decisions for every level
+    M.startChapter(5);  // the three semesters with this level's pre-fill, then the same decisions for every level
     const G = M.G;
     if (!G.dec.menu.every(d => d.m === null)) fail.push(`the week does not start empty at "${lv}"`);  // no meal pre-selected
     reads = 0; if (window.forecast() !== null) fail.push(`forecast ran on an empty week at "${lv}"`);
@@ -196,7 +196,7 @@ const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>set
    ['rating','int'],['likert_1','int'],['likert_2','int'],['likert_3','int'],['comment','string'],['reflect_sent_to','string'],['reflect_whose_name','string'],['who_eats','array'],['suggested_week','string'],
    ['ledger','array'],['meals_missed','number'],['children_ill','number'],['ratna_suspended','boolean'],['minutes_played','number']].forEach(([k,t])=>ty(k,t));
   if(rec.token!==FEEDBACK_TOKEN)bad.push('token value');if(isNaN(Date.parse(rec.submitted_at)))bad.push('submitted_at not ISO');
-  if(rec.ledger&&rec.ledger.length!==4)bad.push('ledger has '+rec.ledger.length+' semesters');
+  if(rec.ledger&&rec.ledger.length!==P('PERIODS'))bad.push('ledger has '+rec.ledger.length+' semesters');
   if(rec.ledger&&rec.ledger.some(x=>['semester','reach','nutrition','delivered','food_safety','children_ill','meals_missed'].some(k=>typeof x[k]!=='number')))bad.push('ledger entry types');
   if(rec.who_eats&&(!rec.who_eats.length||rec.who_eats.some(x=>typeof x.semester!=='number'||typeof x.from!=='string'||typeof x.answer!=='string'||!Array.isArray(x.schools))))bad.push('who_eats entries');
   for(const k in want)if(JSON.stringify(rec[k])!==JSON.stringify(want[k]))bad.push(k+' = '+JSON.stringify(rec[k])+', expected '+JSON.stringify(want[k]));

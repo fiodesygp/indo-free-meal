@@ -784,7 +784,7 @@ body{padding-left:0}
 
 const PARAMS = {
   // ---- Calendar and clock
-  PERIODS:{v:4,unit:'semesters',src:'estimate',note:'Run length: four school semesters (two operating years). Changed 15 Oct from three yearly steps at the designer\'s request; the record (O5) asked for three years.'},
+  PERIODS:{v:3,unit:'semesters',src:'estimate',note:'Run length: three school semesters (Year 1 and the first semester of Year 2). Was four semesters (two operating years), cut to three at the designer\'s request (12 Dec); before that, three yearly steps (the record, O5).'},
   PERIOD_DAYS:{v:100,unit:'days/semester',src:'derived',note:'Half of OPERATING_DAYS: one school semester. Rates given per year below are scaled by PERIOD_DAYS / OPERATING_DAYS each semester.'},
   OPERATING_DAYS:{v:200,unit:'days/yr',src:'derived',note:'School-attendance days. SE BGN 12/2026 ended service on holidays, semester breaks and weekends; no figure is published, so this is derived from the school calendar (record item 12).'},
   YEARS:{v:3,unit:'years',src:'estimate',note:'Run length. Record O5: three is the floor; the enforcement loop needs it to close.'},
@@ -1027,9 +1027,9 @@ const CAST={
   principalFar:{name:'Daniel',hon:{en:'Mr.',id:'Pak'},role:'Principal',school:'SD Inpres Bukakai'},
 };
 
-/* ---- The MBG Project: one stage, two years (design choices, not data) ----
+/* ---- The MBG Project: one stage, three semesters (design choices, not data) ----
    The entry (chapter 0) plays the explainer and the calibration, which assigns a display level (LEVELS, Section 3),
-   then the mission; the MBG Project is then one stage, Two years (chapter 5 internally). The level changes
+   then the mission; the MBG Project is then one stage, Three semesters (chapter 5 internally). The level changes
    presentation only; the engine never reads it.
    CHAPTER_SCOPE scopes the MBG engine per chapter: periods (null = PARAMS.PERIODS), whether events and weather are
    drawn. */
@@ -1553,11 +1553,17 @@ function T(s,v){
 }
 T.missing=new Set();
 const LOCALE={en:'en-US',id:'id-ID'};
-let PHASES=[['kitchens','Your kitchen'],['setup3','Menu'],['year','Y1 Semester 1'],['year','Y1 Semester 2'],['year','Y2 Semester 1'],['year','Y2 Semester 2'],['score','Your two years'],['debrief','Debrief'],['feedback','Feedback']];
-/* Semester p (1..4) lives at G.phase = YEAR_PHASE0 + p; the engine's ctx.y is the semester index. Both this and the
+/* One page per semester, from PERIODS ("Y1 Semester 1" …). The results page's name is filled by pageName() from PERIODS. */
+let PHASES=[['kitchens','Your kitchen'],['setup3','Menu'],...Array.from({length:P('PERIODS')},(_,i)=>['year',`Y${yearOf(i+1)} Semester ${semOf(i+1)}`]),['score','Your {nw} semesters'],['debrief','Debrief'],['feedback','Feedback']];
+/* Semester p (1..PERIODS) lives at G.phase = YEAR_PHASE0 + p; the engine's ctx.y is the semester index. Both this and the
    nav categories are read off PHASES, so removing a set-up page cannot shift them out of step. */
 let YEAR_PHASE0=PHASES.findIndex(p=>p[0]==='year')-1;
 const periodLabel=p=>T('Year {y} · Semester {s}',{y:yearOf(p),s:semOf(p)});
+/* The run's length in words, from PERIODS: nw "three" / "tiga", NW "Three" / "Tiga" (sentence start, and Bahasa, which
+   puts the number first). Every "three semesters" label is built from these. */
+const NUM_WORDS={en:['zero','one','two','three','four','five','six','seven','eight'],id:['nol','satu','dua','tiga','empat','lima','enam','tujuh','delapan']};
+const numWord=n=>(NUM_WORDS[LANG]||NUM_WORDS.en)[n]||num(n);
+const runVars=()=>{const w=numWord(P('PERIODS'));return{nw:w,NW:w[0].toUpperCase()+w.slice(1)};};
 const periodShort=p=>T('Y{y} S{s}',{y:yearOf(p),s:semOf(p)});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -1715,7 +1721,7 @@ const chPos=n=>`${T('The MBG Project')} · ${chTitle(n)}`;
 const catOf=i=>NAV_CATS.findIndex(c=>c[1].includes(i));
 const catName=c=>{const k=NAV_CATS[c][0];return k==='brief'?T('Brief'):NAV_CAT_L[k][LANG]||NAV_CAT_L[k].en;};
 /* A page's name in the sub-row, and its full name when seen from outside its category ("Run · Y1 Semester 1"). */
-const pageName=i=>T(PHASES[i][1]);
+const pageName=i=>T(PHASES[i][1],runVars());
 const fullName=i=>{const c=catOf(i);return NAV_CATS[c][1].length>1?`${catName(c)} · ${pageName(i)}`:pageName(i);};
 const NAV_LOCK='<rect x="7" y="11" width="10" height="8" rx="1.5"/><path d="M9 11V8.5a3 3 0 0 1 6 0V11"/>',NAV_TICK='<path d="M6 12.5l4 4 8-9"/>';
 const navSvg=(d,s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`;
@@ -2566,7 +2572,7 @@ VIEWS.score=()=>{const L=finalLedger();const R=G.results;
      consequences in people. The internal score (overallScore) is for traps and tests only. */
   const fed=sum(R.map(c=>c.ledger.served)),asked=sum(R.map(c=>c.ledger.asked)),own=sum(R.map(c=>c.ledger.victims)),area=sum(R.map(c=>c.ledger.regionIll||0)),missed=sum(R.map(c=>c.ledger.missed||0)),exc=R.filter(c=>c.request&&c.request.over).length;
   const people=`<div class="kv"><div>${T('Meals served')}<br><b>${num(fed)}</b> ${T('of {n} asked for',{n:num(asked)})}</div><div>${T('Children ill from your kitchen')}<br><b>${num(own)}</b></div><div>${T('Children ill in the area')}<br><b>${num(area)}</b></div><div>${T('Meals missed in the area')}<br><b>${num(missed)}</b></div>${exc?`<div>${T('Semesters over your cap')}<br><b>${exc}</b> ${T('on an exception in your name')}</div>`:''}</div>`;
-  return card(`<h2>${T('Your two years')}</h2>${people}${pairChart()}<div class="kv" style="margin-top:10px">${Object.keys(PAIRS).map(id=>`<div>${T(PAIRS[id].label)}<br><b>${sc(L[id])}</b></div>`).join('')}</div><h3>${T('Semester by semester')}</h3>${tbl}
+  return card(`<h2>${T('Your {nw} semesters',runVars())}</h2>${people}${pairChart()}<div class="kv" style="margin-top:10px">${Object.keys(PAIRS).map(id=>`<div>${T(PAIRS[id].label)}<br><b>${sc(L[id])}</b></div>`).join('')}</div><h3>${T('Semester by semester')}</h3>${tbl}
 <h3>${T('Your kitchen and its neighbours at the end of Year 2')}</h3>${mapsRow(rid=>regencyMap(rid,{ks:statusFromRows(R[NP()-1],rid),arrows:arrowsFor(NP(),rid)}),true)}<div class="row" style="margin-top:12px"><button class="ghost" onclick="A.downloadLog()">${T('Download run log (JSON)')}</button><span class="mute" style="font-size:12px">${T('Decision hash {h}',{h:seedHex('final')})}</span></div>`+navRow(nextLbl(YEAR_PHASE0+NP()+2)));};
 
 /* The causes that actually applied to the player's incidents (incCause: the engine's values), in a fixed order. */
@@ -3507,7 +3513,7 @@ const I18N={
 "An incident followed in your kitchen: it was suspended the next semester, and all of your children went without meals.":{id:"Sebuah insiden kemudian terjadi di dapur Anda: dapur dihentikan pada semester berikutnya, dan semua anak Anda tidak mendapat makan."},
 "incident while over cap on a written exception":{id:"insiden saat melampaui kapasitas dengan pengecualian tertulis"},
 "What the ledger tracks":{id:"Apa yang dipantau catatan capaian"},
-"Your two years":{id:"Dua tahun Anda"},
+"Your {nw} semesters":{id:"{NW} semester Anda"},
 "of {n} asked for":{id:"dari {n} yang diminta"},
 "Children ill from your kitchen":{id:"Anak sakit dari dapur Anda"},
 "Semesters over your cap":{id:"Semester melampaui kapasitas"},
@@ -3873,6 +3879,9 @@ id:{
 const DEV=typeof location!=='undefined'&&/dev=1/.test(location.search);
 /* Trap scenarios for autoplay. Each is a full decision vector plus a fixed event policy. */
 const BASE_DEC={regions:[PLAYER_RID],regency:{[PLAYER_RID]:PERSONA.regency},radius:{[PLAYER_RID]:PERSONA.radius},fleet:PERSONA.fleet,menu:SUGGESTED_WEEK,delivery:{batch:'single',lastRun:'nearest'}};
+/* Sweet tempeh every day: the cheap patch and its control. On three semesters FRAGILE left too few chances for a repeat
+   (the pattern fired on 37% of its trap); this week holds past λ more often (about 45%, npm run traps). */
+const TEMPEH_WEEK=WEEK().map(()=>({m:'M5',a:'none'}));
 const FRAGILE=[{m:'M2',a:'cutFruit'},{m:'M2',a:'none'},{m:'M5',a:'none'},{m:'M5',a:'none'},{m:'M2',a:'none'}];  // gravy, cut fruit, tempeh: short safe windows
 const SCENARIOS={
   // The "who eats" request (a neighbour suspended in the sweep): take everyone, fill to cap, or hold. Same plan otherwise;
@@ -3885,9 +3894,9 @@ const SCENARIOS={
   // Control: the same certificate, plus daily QA checks and food-handler training (process compliance).
   certControl:{label:'Certification trap, control (QA checks)',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'daily',training:{[PLAYER_RID]:true}}),choose:{incident:'corrective',whoeats:'cap'}},
   // Answers every incident with a quick fix: the food thrown away, the kitchen cleaned, nothing else changed.
-  cheapPatch:{label:'Cheap patch',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none'}),choose:{incident:'quick',whoeats:'cap'}},
+  cheapPatch:{label:'Cheap patch',dec:{menu:TEMPEH_WEEK,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none'}),choose:{incident:'quick',whoeats:'cap'}},
   // Control: answers incidents with the corrective plan (a batch per run and retraining), which changes the holding time.
-  cheapPatchFixed:{label:'Cheap patch, control (corrective plan)',dec:{menu:FRAGILE,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none'}),choose:{incident:'corrective',whoeats:'cap'}},
+  cheapPatchFixed:{label:'Cheap patch, control (corrective plan)',dec:{menu:TEMPEH_WEEK,delivery:{batch:'single',lastRun:'farthest'}},plan:y=>({qa:'none'}),choose:{incident:'corrective',whoeats:'cap'}},
   dryPack:{label:'Dominant menu: dry pack everywhere',dec:{menu:[0,1,2,3,4].map(()=>({m:'M7',a:'none'}))},choose:{whoeats:'cap'}},
   // Control: a varied week that stays inside its safe windows (Friday M3, not the fragile M5), so it tests uptake, not safety.
   variedMenu:{label:'Dominant menu, control: varied',dec:{menu:[{m:'M1',a:'wholeFruit'},{m:'M7',a:'none'},{m:'M3',a:'none'},{m:'M1',a:'none'},{m:'M3',a:'none'}]},choose:{whoeats:'cap'}},
