@@ -66,7 +66,7 @@ const IN_PAGE = async () => {
   const forecasts = {};
   for (const lv of LEVELS) {
     trapLevel(); value = lv;
-    M.startChapter(5);  // the two years with this level's pre-fill, then the same decisions for every level
+    M.startChapter(5);  // the three semesters with this level's pre-fill, then the same decisions for every level
     const G = M.G;
     if (!G.dec.menu.every(d => d.m === null)) fail.push(`the week does not start empty at "${lv}"`);  // no meal pre-selected
     reads = 0; if (window.forecast() !== null) fail.push(`forecast ran on an empty week at "${lv}"`);
@@ -99,6 +99,11 @@ const IN_PAGE = async () => {
   //    every level; the engine calls must read the level zero times; and the results must be identical at every level.
   //    Each group must open in the fixed semester LV_UNLOCK gives, whatever incidents happened (no early unlock).
   const ui = {}, opened = {}, plans = {}, fin = { planned: 0, calm: 0 };
+  // The staging itself (three semesters): Beginner menu S1, delivery and safety S2; Intermediate menu and delivery S1,
+  // safety S2; Advanced all S1.
+  const STAGING = { beginner: { menu: 1, delivery: 2, safety: 2 }, intermediate: { menu: 1, delivery: 1, safety: 2 }, advanced: { menu: 1, delivery: 1, safety: 1 } };
+  if (JSON.stringify(LV_UNLOCK) !== JSON.stringify(STAGING)) fail.push(`LV_UNLOCK is ${JSON.stringify(LV_UNLOCK)}, not the three-semester staging`);
+  for (const lv of LEVELS) for (const g of ['menu', 'delivery', 'safety']) if (LV_UNLOCK[lv][g] > NP()) fail.push(`${g} never opens at "${lv}" (Semester ${LV_UNLOCK[lv][g]} of ${NP()})`);
   for (const lv of LEVELS) {
     trapLevel(); value = lv; ui[lv] = {}; opened[lv] = {}; plans[lv] = {};
     for (const [k, scn] of Object.entries(M.SCENARIOS)) {
@@ -112,6 +117,8 @@ const IN_PAGE = async () => {
         if (lv !== 'beginner' && plans[lv][k + y] !== plans.beginner[k + y]) fail.push(`scenario "${k}": the Semester ${y} plan page left a different plan at "${lv}" than at beginner`);
         open.push(unlockAt('safety') <= y ? 1 : 0);
         if (y > 1 && unlockAt('safety') === y && !document.querySelector('.unlockcard')) fail.push(`scenario "${k}" at "${lv}": safety opened in Semester ${y} without its card`);
+        { const fresh = ['menu', 'delivery', 'safety'].filter(g => y > 1 && unlockAt(g) === y).length, cards = document.querySelectorAll('.unlockcard').length;
+          if (cards !== fresh) fail.push(`scenario "${k}" at "${lv}": Semester ${y} shows ${cards} unlock card(s) for ${fresh} group(s) opening`); }
         for (const g of ['menu', 'delivery', 'safety']) if (unlockAt(g) !== LV_UNLOCK[lv][g]) fail.push(`scenario "${k}" at "${lv}": ${g} opens in Semester ${unlockAt(g)}, not the fixed Semester ${LV_UNLOCK[lv][g]}`);
         const fc = financeForecast(G.draft, y);
         reads = 0;
@@ -171,7 +178,7 @@ const HDR = `(async()=>{const M=window.MBG,fail=[];let steps=0,popups=0,notes=0;
       if(!after.cu.includes(String(L.delivered)))fail.push(k+', Semester '+y+': after the run the header does not show the ledger of this semester');}}
   return{fail,steps,popups};})()`;
 // 8. Player-facing text: the whole flow in both languages (entry, every plan, run, popup, note and results page,
-//    the debrief), with no "NaN" or "undefined" in the header, nav or page; and at the end of each semester the run's
+//    the debrief; each "who eats" popup through its cards, picker and Confirm), with no "NaN" or "undefined" in the header, nav or page; and at the end of each semester the run's
 //    "Spent so far" equals the Kitchen finances costs.
 const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>setTimeout(r,ms));
   for(const l of['en','id']){A.setLang(l);Object.assign(FB,{rating:0,likert:[0,0,0],comment:'',sent:false,status:''});  // a fresh form, as after Restart
@@ -196,7 +203,7 @@ const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>set
    ['rating','int'],['likert_1','int'],['likert_2','int'],['likert_3','int'],['comment','string'],['reflect_sent_to','string'],['reflect_whose_name','string'],['who_eats','array'],['suggested_week','string'],
    ['ledger','array'],['meals_missed','number'],['children_ill','number'],['ratna_suspended','boolean'],['minutes_played','number']].forEach(([k,t])=>ty(k,t));
   if(rec.token!==FEEDBACK_TOKEN)bad.push('token value');if(isNaN(Date.parse(rec.submitted_at)))bad.push('submitted_at not ISO');
-  if(rec.ledger&&rec.ledger.length!==4)bad.push('ledger has '+rec.ledger.length+' semesters');
+  if(rec.ledger&&rec.ledger.length!==P('PERIODS'))bad.push('ledger has '+rec.ledger.length+' semesters');
   if(rec.ledger&&rec.ledger.some(x=>['semester','reach','nutrition','delivered','food_safety','children_ill','meals_missed'].some(k=>typeof x[k]!=='number')))bad.push('ledger entry types');
   if(rec.who_eats&&(!rec.who_eats.length||rec.who_eats.some(x=>typeof x.semester!=='number'||typeof x.from!=='string'||typeof x.answer!=='string'||!Array.isArray(x.schools))))bad.push('who_eats entries');
   for(const k in want)if(JSON.stringify(rec[k])!==JSON.stringify(want[k]))bad.push(k+' = '+JSON.stringify(rec[k])+', expected '+JSON.stringify(want[k]));
@@ -207,7 +214,15 @@ const TXT = `(async()=>{const bad=[];let pages=0;const sl=ms=>new Promise(r=>set
       if(p==='setup3'){A.launch();continue;}
       if(p==='year'){if(G.draft&&!(G.ctx&&G.ctx.y===y)){A.commitPlan();continue;}const a=G.anim;
         if(a&&!a.finished){if(a.pending.length){A.simAck(a.pending[0].id);continue;}const q=G.ctx.queue[0];
-          if(a.blocked&&q){if(q.type==='whoeats'){q.schools.forEach((_,i)=>A.whoPick(i));A.simChoose(whoTicked(q).length?'cap':'hold');}else A.simChoose(EVENT_TEXT[q.type](q).opts[0][0]);continue;}
+          if(a.blocked&&q){if(q.type==='whoeats'){  // select each card in turn (none submits), tick schools, then Confirm
+              const ov=document.getElementById('ovl'),has=s=>!!ov.querySelector(s),conf=()=>ov.querySelector('.whoconf');
+              if(has('.whopick')||!conf()||!conf().disabled)bad.push(l+', S'+y+': who eats opens with the picker or Confirm open');
+              A.whoSelect('all');if(has('.whopick')||conf().disabled||G.ctx.queue[0]!==q)bad.push(l+', S'+y+': Take everyone did not just select');
+              A.whoSelect('cap');if(!has('.whopick'))bad.push(l+', S'+y+': Fill to your cap did not open the picker');
+              q.schools.forEach((_,i)=>A.whoPick(i));const t=whoTicked(q).length;if(conf().disabled===!!t)bad.push(l+', S'+y+': Confirm disabled '+conf().disabled+' with '+t+' ticked');
+              A.whoSelect('hold');if(has('.whopick')||whoTicked(q).length!==t)bad.push(l+', S'+y+': Hold did not close the picker and keep the ticks');
+              A.whoSelect(t?'cap':'hold');A.whoConfirm();if(G.ctx.queue[0]===q)bad.push(l+', S'+y+': Confirm did not submit');}
+            else A.simChoose(EVENT_TEXT[q.type](q).opts[0][0]);continue;}
           if(a.done){const L=G.ctx.ledger;if(L&&Math.round(a.spent)!==Math.round(L.costTotal))bad.push(l+', S'+y+': Spent so far '+Math.round(a.spent)+' vs Kitchen finances costs '+Math.round(L.costTotal));A.simDone();continue;}
           A.simSkip();await sl(5);continue;}
         A.go();continue;}

@@ -59,7 +59,7 @@ const IN_PAGE = async (N, CRN, PAIRS, TRIO) => {
       worst: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].score > r.score)).length / N,
       lastBest: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].last < r.last)).length / N,
       lastWorst: runs[k].filter((r, i) => TRIO.every(o => o === k || runs[o][i].last > r.last)).length / N })) : null;
-    return { scen, pairs, trio, pairNames: Object.keys(M.PAIRS).map(k => M.PAIRS[k].label) };
+    return { scen, pairs, trio, pairNames: Object.keys(M.PAIRS).map(k => M.PAIRS[k].label), np: NP() };
   } finally { window.decisionVector = dv0; }
 };
 
@@ -91,9 +91,9 @@ try {
   const r = await send('Runtime.evaluate', { expression: `(${IN_PAGE})(${N},${CRN},${JSON.stringify(PAIRS)},${JSON.stringify(TRIO)})`, awaitPromise: true, returnByValue: true, timeout: 600000 });
   if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
   if (errors.length) throw new Error('page error: ' + errors.join('; '));
-  const { scen, pairs, trio, pairNames } = r.result.result.value;
+  const { scen, pairs, trio, pairNames, np } = r.result.result.value;
   console.log(`Trap scenarios over ${N} seeds (${CRN ? 'common random numbers' : 'salted decision-vector seeds'}). Means.`);
-  console.log('score = the internal score averaged over the four semesters; last = the last semester\'s score (the main score before; kept for comparison).\n');
+  console.log(`score = the internal score averaged over the ${np} semesters; last = the last semester's score, beside it for comparison.\n`);
   for (const s of scen) {
     console.log(`${s.k}  (${s.label})`);
     console.log(`  score ${f1(s.score)} (last ${f1(s.last)})  ${pairNames.map(n => n[0]).join('/')} ${s.pairs.map(f1).join('/')}  ill ${f0(s.ill)}  incidents ${f1(s.incidents)}  second-order ${f1(s.second)}  Ratna suspended ${pc(s.susp)}`);
@@ -101,7 +101,7 @@ try {
     const fire = Object.entries(s.fire).map(([t, n]) => `${t} ${pc(n / N)}`).join(', ');
     console.log(`  patterns fired: ${fire || 'none'}\n`);
   }
-  if (trio) { console.log('Who eats, three ways (score = four-semester mean; best = strictly highest of the three on that seed; last = the same on the last semester\'s score):');
+  if (trio) { console.log(`Who eats, three ways (score = ${np}-semester mean; best = strictly highest of the three on that seed; last = the same on the last semester's score):`);
     for (const t of trio) { const s = scen.find(x => x.k === t.k); console.log(`  ${t.k}: score ${f1(s.score)}, best on ${pc(t.best)} of seeds, worst on ${pc(t.worst)} (last ${f1(s.last)}, best ${pc(t.lastBest)}, worst ${pc(t.lastWorst)}); reach ${f1(s.reach)}, income Rp${f0(s.income / 1e6)}M, Ratna's ill ${f0(s.ill)}, area ill ${f0(s.areaIll)}, meals missed ${f0(s.missed)}, Ratna suspended ${pc(s.susp)}`); }
     console.log(''); }
   for (const p of pairs) {
