@@ -1707,15 +1707,16 @@ let NAV_CATS=navCatsOf(PHASES);
 const NAV_CAT_L={brief:null,plan:{en:'Plan',id:'Rencana'},run:{en:'Run',id:'Jalankan'},results:{en:'Results',id:'Hasil'}};
 const NAV_CAT_ICON={brief:NAV_ICONS.brief,plan:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.5 12l2 2 4-4M8.5 17h7"/>',run:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',results:NAV_ICONS.score};
 /* Chapters: the entry (chapter 0: the intro, the "What is MBG?" explainer, the calibration, the level it assigns
-   and the mission) and the MBG Project, one stage (chapter 5, Two years), which ends on the debrief. */
+   and the mission) and the MBG Project, one stage (chapter 5, Three semesters), which ends on the debrief. */
 const CHAPTER_PAGES={
   0:{title:'Introduction',short:'Intro',phases:[['name','Your name'],['intro','Introduction'],['calib','Calibration'],['level','Your level'],['mission','Your mission']],cats:[['brief',[0,1,2,3,4]]],y0:0},
-  5:{title:'Two Years',short:'Two years',phases:PHASES,cats:NAV_CATS,y0:YEAR_PHASE0},
+  5:{title:'{NW} Semesters',short:'{NW} semesters',phases:PHASES,cats:NAV_CATS,y0:YEAR_PHASE0},
 };
 const phaseOf=k=>PHASES.findIndex(p=>p[0]===k);  // a page's position in the current chapter
 function setChapter(n){const c=CHAPTER_PAGES[n];PHASES=c.phases;NAV_CATS=c.cats;YEAR_PHASE0=c.y0;}
-const chTitle=n=>T(CHAPTER_PAGES[n].title);
-/* The MBG Project: one stage, Two years (chapter 5). Every player-facing chapter label is built here. */
+const chTitle=n=>T(CHAPTER_PAGES[n].title,runVars());
+/* The MBG Project: one stage, Three semesters (chapter 5). Every player-facing chapter label is built here, its number
+   word from PERIODS (runVars). */
 const STAGES=[5];
 const chPos=n=>`${T('The MBG Project')} · ${chTitle(n)}`;
 const catOf=i=>NAV_CATS.findIndex(c=>c[1].includes(i));
@@ -1736,12 +1737,12 @@ function navHtml(){
     return`${n?'<span class="navsep" aria-hidden="true">›</span>':''}<button class="navs ${on?'on':done?'done':locked?'locked':''} ${live&&!on?'live':''}" ${jump?`onclick="A.view(${i})"`:'disabled'} ${on?'aria-current="page"':''} title="${esc(locked?T('Finish the current step first'):live&&!on?T('you are here'):done&&!on?T('Look back (read-only)'):pageName(i))}"><b class="navs-k">${locked?navSvg(NAV_LOCK,14):done&&!on?navSvg(NAV_TICK,14):n+1}</b><span>${pageName(i)}</span></button>`;}).join('')}</div>`;
   return`${chapterRow()}<div class="nav1">${cats}</div>${subs}`;
 }
-/* Progress above the categories: the intro chip, then the MBG Project's one stage (Two years) as a labelled group.
+/* Progress above the categories: the intro chip, then the MBG Project's one stage (Three semesters) as a labelled group.
    On phones the chips show icons only and a caption names where you are. The row only shows where you are. */
 function chapterRow(){
   const cur=G.chapter;
   const chip=n=>{const st=n<cur?'done':n===cur?'on':'locked';
-    return`<span class="navchip ${st}" ${n===cur?'aria-current="step"':''} title="${esc(chPos(n))}"><b>${st==='done'?navSvg(NAV_TICK,14):navSvg(NAV_CAT_ICON.run,14)}</b><span>${T(CHAPTER_PAGES[n].short)}</span></span>`;};
+    return`<span class="navchip ${st}" ${n===cur?'aria-current="step"':''} title="${esc(chPos(n))}"><b>${st==='done'?navSvg(NAV_TICK,14):navSvg(NAV_CAT_ICON.run,14)}</b><span>${T(CHAPTER_PAGES[n].short,runVars())}</span></span>`;};
   const intro=`<span class="navchip ${cur>0?'done':'on'}" ${cur===0?'aria-current="step"':''} title="${esc(chTitle(0))}"><b>${cur>0?navSvg(NAV_TICK,14):'i'}</b><span>${T(CHAPTER_PAGES[0].short)}</span></span>`;
   const cap=chTitle(cur);
   return`<div class="navch" aria-label="${esc(T('Progress'))}">${intro}<span class="navdiv" aria-hidden="true"></span><span class="navpart ${cur>0?'on':''}" role="group" aria-label="${esc(T('The MBG Project'))}"><span class="navpartl">${T('The MBG Project')}</span>${STAGES.map(chip).join('<span class="navchsep" aria-hidden="true"></span>')}</span></div><p class="navchcap">${cap}</p>`;
@@ -2573,7 +2574,7 @@ VIEWS.score=()=>{const L=finalLedger();const R=G.results;
   const fed=sum(R.map(c=>c.ledger.served)),asked=sum(R.map(c=>c.ledger.asked)),own=sum(R.map(c=>c.ledger.victims)),area=sum(R.map(c=>c.ledger.regionIll||0)),missed=sum(R.map(c=>c.ledger.missed||0)),exc=R.filter(c=>c.request&&c.request.over).length;
   const people=`<div class="kv"><div>${T('Meals served')}<br><b>${num(fed)}</b> ${T('of {n} asked for',{n:num(asked)})}</div><div>${T('Children ill from your kitchen')}<br><b>${num(own)}</b></div><div>${T('Children ill in the area')}<br><b>${num(area)}</b></div><div>${T('Meals missed in the area')}<br><b>${num(missed)}</b></div>${exc?`<div>${T('Semesters over your cap')}<br><b>${exc}</b> ${T('on an exception in your name')}</div>`:''}</div>`;
   return card(`<h2>${T('Your {nw} semesters',runVars())}</h2>${people}${pairChart()}<div class="kv" style="margin-top:10px">${Object.keys(PAIRS).map(id=>`<div>${T(PAIRS[id].label)}<br><b>${sc(L[id])}</b></div>`).join('')}</div><h3>${T('Semester by semester')}</h3>${tbl}
-<h3>${T('Your kitchen and its neighbours at the end of Year 2')}</h3>${mapsRow(rid=>regencyMap(rid,{ks:statusFromRows(R[NP()-1],rid),arrows:arrowsFor(NP(),rid)}),true)}<div class="row" style="margin-top:12px"><button class="ghost" onclick="A.downloadLog()">${T('Download run log (JSON)')}</button><span class="mute" style="font-size:12px">${T('Decision hash {h}',{h:seedHex('final')})}</span></div>`+navRow(nextLbl(YEAR_PHASE0+NP()+2)));};
+<h3>${T('Your kitchen and its neighbours at the end of {p}',{p:periodLabel(NP())})}</h3>${mapsRow(rid=>regencyMap(rid,{ks:statusFromRows(R[NP()-1],rid),arrows:arrowsFor(NP(),rid)}),true)}<div class="row" style="margin-top:12px"><button class="ghost" onclick="A.downloadLog()">${T('Download run log (JSON)')}</button><span class="mute" style="font-size:12px">${T('Decision hash {h}',{h:seedHex('final')})}</span></div>`+navRow(nextLbl(YEAR_PHASE0+NP()+2)));};
 
 /* The causes that actually applied to the player's incidents (incCause: the engine's values), in a fixed order. */
 function incCauseList(R){const xs=R.flatMap(c=>c.incidents.filter(i=>!i.npc).map(i=>incCause(i,c))).filter(Boolean),has=f=>xs.some(f);
@@ -2781,13 +2782,13 @@ const XPL_SCENES=[
   'The rules are strict. Food must be eaten within {h} hours of cooking. A kitchen may serve at most {cap} portions a day, or {capc} with certified cooks. Kitchens are paid {inc} for every portion served, and they cook only on school days.',
   'You are {name}, head of {kitchen} in {province}. Your team cooks, packs and drives meals to {s} schools: {n} children every school day.',
   'Cooking starts at {start}. The first trays reach schools around {first}, and every tray must be eaten within {h} hours of cooking.',
-  'For the next two years, every decision is yours, and so is every tray. First, a few questions to see where you should start.',
+  'For the next {nw} semesters, every decision is yours, and so is every tray. First, a few questions to see where you should start.',
 ];
 const youName=()=>`${PERSONA.hon[LANG]||PERSONA.hon.en} ${PLAYER_HEAD_NAME}`;  // "Ms. Ratna" / "Bu Ratna"
 function xplVars(){const reg=REGIONS.rows.find(r=>r.id===PLAYER_RID);
   return{h:num(P('HOLD_LIMIT_MIN')/60),m:num(P('REAL_BENEFICIARIES')/1e6),k:num(Math.round(P('REAL_KITCHENS')/1000)*1000),cap:num(P('CAP_STD')),capc:num(P('CAP_CERT_COOK')),inc:'Rp'+num(P('INCENTIVE_PER_PORTION')),
     name:PLAYER_FULL_NAME,kitchen:PLAYER_KITCHEN,province:PROV(reg),s:PERSONA.schools.length,n:num(personaLoad()),
-    start:hhmm(P('COOK_START_MIN')),first:hhmm(Math.round(personaFirstArrival()/5)*5)};}
+    start:hhmm(P('COOK_START_MIN')),first:hhmm(Math.round(personaFirstArrival()/5)*5),...runVars()};}
 const xplText=i=>T(XPL_SCENES[i],xplVars());
 const XPL={i:-1,playing:false,muted:false,timer:null,safety:null,utter:null,tok:0,voice:{}};  // voice: the one chosen per language
 /* Ratna's look, from the designer's companion case slide; used wherever she is drawn (the intro). */
@@ -3037,7 +3038,7 @@ const I18N={
 "Intro":{id:"Pengantar"},
 "The MBG Project":{id:"Proyek MBG"},
 "Progress":{id:"Kemajuan"},
-"Two Years":{id:"Dua Tahun"},
+"{NW} Semesters":{id:"{NW} Semester"},
 "Choose a meal":{id:"Pilih menu"},
 "Feedback":{id:"Feedback"},
 "How much did you enjoy The Four-Hour Race?":{id:"Seberapa seru The Four-Hour Race buat Anda?"},
@@ -3109,7 +3110,7 @@ const I18N={
 "Holding":{id:"Biaya simpan"},
 "short":{id:"kurang"},
 "One kitchen":{id:"Satu dapur"},
-"Two years":{id:"Dua tahun"},
+"{NW} semesters":{id:"{NW} semester"},
 "Province":{id:"Provinsi"},
 "Semester 1":{id:"Semester 1"},
 "complete":{id:"selesai"},
@@ -3640,7 +3641,7 @@ const I18N={
 "Vehicles in your fleet":{id:"Kendaraan dalam armada Anda"},
 "You start with {n} vehicles. Each one beyond them costs {x} a year.":{id:"Anda mulai dengan {n} kendaraan. Setiap kendaraan tambahan berbiaya {x} per tahun."},
 "Your kitchen":{id:"Dapur Anda"},
-"Your kitchen and its neighbours at the end of Year 2":{id:"Dapur Anda dan dapur tetangganya di akhir Tahun 2"},
+"Your kitchen and its neighbours at the end of {p}":{id:"Dapur Anda dan dapur tetangganya di akhir {p}"},
 "Your neighbours":{id:"Dapur tetangga Anda"},
 "portions a run":{id:"porsi per putaran"},
 "{kitchen} in {kab}, {province}: {s} schools, {n} children every school day. Your cooks are certified, so the kitchen may serve up to {cap} portions a day. Its hygiene certificate (SLHS) is valid until the end of {p}.":{id:"{kitchen} di {kab}, {province}: {s} sekolah, {n} anak setiap hari sekolah. Juru masak Anda bersertifikat, jadi dapur boleh melayani hingga {cap} porsi sehari. Sertifikat higienenya (SLHS) berlaku hingga akhir {p}."},
@@ -3780,7 +3781,7 @@ const I18N={
 "The rules are strict. Food must be eaten within {h} hours of cooking. A kitchen may serve at most {cap} portions a day, or {capc} with certified cooks. Kitchens are paid {inc} for every portion served, and they cook only on school days.":{id:"Aturannya ketat. Makanan harus dimakan paling lambat {h} jam setelah dimasak. Satu dapur boleh melayani paling banyak {cap} porsi sehari, atau {capc} jika memiliki juru masak bersertifikat. Dapur dibayar {inc} untuk setiap porsi yang disajikan, dan hanya memasak di hari sekolah."},
 "You are {name}, head of {kitchen} in {province}. Your team cooks, packs and drives meals to {s} schools: {n} children every school day.":{id:"Anda adalah {name}, kepala {kitchen} di {province}. Tim Anda memasak, mengemas, dan mengantar makanan ke {s} sekolah: {n} anak setiap hari sekolah."},
 "Cooking starts at {start}. The first trays reach schools around {first}, and every tray must be eaten within {h} hours of cooking.":{id:"Memasak dimulai pukul {start}. Ompreng pertama tiba di sekolah sekitar pukul {first}, dan setiap ompreng harus dimakan paling lambat {h} jam setelah dimasak."},
-"For the next two years, every decision is yours, and so is every tray. First, a few questions to see where you should start.":{id:"Dua tahun ke depan, setiap keputusan ada di tangan Anda, begitu juga setiap ompreng. Pertama, beberapa pertanyaan untuk melihat dari mana Anda sebaiknya mulai."},
+"For the next {nw} semesters, every decision is yours, and so is every tray. First, a few questions to see where you should start.":{id:"{NW} semester ke depan, setiap keputusan ada di tangan Anda, begitu juga setiap ompreng. Pertama, beberapa pertanyaan untuk melihat dari mana Anda sebaiknya mulai."},
 "Scene {n}":{id:"Adegan {n}"},
 "Voice on":{id:"Suara aktif"},
 "Voice off":{id:"Suara mati"},
