@@ -62,7 +62,7 @@ Ch5 is the full simulation (PERIODS = 4 semesters, two years; keep it, and if Ch
 | | Beginner / Pemula | Intermediate / Menengah | Advanced / Mahir |
 |---|---|---|---|
 | Set-up (vehicles: 3, 4 or 5; only those beyond the first 3 cost `COST_EXTRA_VEHICLE`) | set at 3, shown locked | pre-filled (3), marked, editable | open, default 3 |
-| Per-semester plan decisions (`LV_UNLOCK`) | weekly menu S1; delivery timing (batch, who eats last) S2; safety and process (QA checks, training, SLHS renewal) S3; nothing new S4 | menu and delivery from S1; safety and process from S2 | all from S1 |
+| Per-semester plan decisions (`LV_UNLOCK`) | weekly menu S1; delivery timing (batch, who eats last) and safety and process (QA checks, training, SLHS renewal) S2; nothing new S3 | menu and delivery from S1; safety and process from S2 | all from S1 |
 | Holding meter | bars, λ ticks, schools and eat times, per-run annotation, "why" line | bars, λ ticks, schools and eat times | bars, λ ticks, expandable S(t) formula and parameters |
 | Forecast delta chips | on, plus the "why" line | on, numbers | on, numbers |
 | Ledger (pages that touch only some pairs, `PAGE_PAIRS`: the vehicles page touches Food safety only) | other pair collapsed to its title | other pair dimmed | all at full weight |

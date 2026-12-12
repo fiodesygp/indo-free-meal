@@ -1997,10 +1997,10 @@ VIEWS.mission=()=>missionCard()+navRow(T('Start MBG'),true,'A.startMbg()');
    control keeps the value the plan already holds, so the same decisions give the same results at every level. */
 const LV=()=>G.carry.level||'advanced';
 /* Semester (Stage 2) in which each group of per-semester plan decisions opens. delivery = cooking batch and who eats
-   last; safety = QA checks, training and SLHS renewal. Beginner: the menu in S1, delivery in S2, safety in S3;
+   last; safety = QA checks, training and SLHS renewal. Beginner: the menu in S1, delivery and safety in S2;
    Intermediate: menu and delivery from S1, safety from S2; Advanced: all from S1. A "who eats" request is always
    answered, at every level, on the delivery plan the plan already holds. */
-const LV_UNLOCK={beginner:{menu:1,delivery:2,safety:3},intermediate:{menu:1,delivery:1,safety:2},advanced:{menu:1,delivery:1,safety:1}};
+const LV_UNLOCK={beginner:{menu:1,delivery:2,safety:2},intermediate:{menu:1,delivery:1,safety:2},advanced:{menu:1,delivery:1,safety:1}};
 const unlockAt=g=>G.chapter===5?LV_UNLOCK[LV()][g]:1;
 const lockText=g=>T('Using default — unlocks in Semester {n}',{n:unlockAt(g)});
 const lockNote=g=>`<div class="lockrow">${lockIcon()}<span>${lockText(g)}</span></div>`;

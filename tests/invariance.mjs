@@ -99,6 +99,11 @@ const IN_PAGE = async () => {
   //    every level; the engine calls must read the level zero times; and the results must be identical at every level.
   //    Each group must open in the fixed semester LV_UNLOCK gives, whatever incidents happened (no early unlock).
   const ui = {}, opened = {}, plans = {}, fin = { planned: 0, calm: 0 };
+  // The staging itself (three semesters): Beginner menu S1, delivery and safety S2; Intermediate menu and delivery S1,
+  // safety S2; Advanced all S1.
+  const STAGING = { beginner: { menu: 1, delivery: 2, safety: 2 }, intermediate: { menu: 1, delivery: 1, safety: 2 }, advanced: { menu: 1, delivery: 1, safety: 1 } };
+  if (JSON.stringify(LV_UNLOCK) !== JSON.stringify(STAGING)) fail.push(`LV_UNLOCK is ${JSON.stringify(LV_UNLOCK)}, not the three-semester staging`);
+  for (const lv of LEVELS) for (const g of ['menu', 'delivery', 'safety']) if (LV_UNLOCK[lv][g] > NP()) fail.push(`${g} never opens at "${lv}" (Semester ${LV_UNLOCK[lv][g]} of ${NP()})`);
   for (const lv of LEVELS) {
     trapLevel(); value = lv; ui[lv] = {}; opened[lv] = {}; plans[lv] = {};
     for (const [k, scn] of Object.entries(M.SCENARIOS)) {
@@ -112,6 +117,8 @@ const IN_PAGE = async () => {
         if (lv !== 'beginner' && plans[lv][k + y] !== plans.beginner[k + y]) fail.push(`scenario "${k}": the Semester ${y} plan page left a different plan at "${lv}" than at beginner`);
         open.push(unlockAt('safety') <= y ? 1 : 0);
         if (y > 1 && unlockAt('safety') === y && !document.querySelector('.unlockcard')) fail.push(`scenario "${k}" at "${lv}": safety opened in Semester ${y} without its card`);
+        { const fresh = ['menu', 'delivery', 'safety'].filter(g => y > 1 && unlockAt(g) === y).length, cards = document.querySelectorAll('.unlockcard').length;
+          if (cards !== fresh) fail.push(`scenario "${k}" at "${lv}": Semester ${y} shows ${cards} unlock card(s) for ${fresh} group(s) opening`); }
         for (const g of ['menu', 'delivery', 'safety']) if (unlockAt(g) !== LV_UNLOCK[lv][g]) fail.push(`scenario "${k}" at "${lv}": ${g} opens in Semester ${unlockAt(g)}, not the fixed Semester ${LV_UNLOCK[lv][g]}`);
         const fc = financeForecast(G.draft, y);
         reads = 0;
